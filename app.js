@@ -1241,7 +1241,11 @@
       var list = payActive(c.method);
       html += '<div class="og-card og-pad" style="margin-top:14px">' +
         '<div class="og-pay-ref"><span>الكود المرجعي</span><b data-latin dir="ltr">' + esc(c.ref) + '</b></div>' +
-        '<div class="og-small og-muted" style="margin:8px 0 12px">اكتب الكود ده في ملاحظات التحويل، وحوّل ' + egp(c.amount) + ' على أحد الأرقام دي:</div>' +
+        '<div class="og-pay-amounts">' +
+          '<div><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>' +
+          '<div><span>هتحوّل</span><b>' + egp(c.amount) + '</b></div>' +
+        '</div>' +
+        '<div class="og-small og-muted" style="margin:6px 0 12px">اكتب الكود ده في ملاحظات التحويل، وحوّل ' + egp(c.amount) + ' على أحد الأرقام دي:</div>' +
         list.map(function (x) {
           return '<div class="og-oc-line"><span>' + esc(x.label) + '</span><b dir="ltr" data-latin>' + esc(x.n) + '</b></div>';
         }).join('') +
@@ -1252,7 +1256,8 @@
       html += '<form class="og-settings" id="pay-form" style="margin-top:14px">' +
         '<div class="og-field"><label>الاسم</label><input class="og-input" id="pay_name" type="text" value="' + esc(ses.name || '') + '"></div>' +
         '<div class="og-field"><label>رقم الموبايل</label><input class="og-input" id="pay_phone" type="tel" inputmode="numeric" dir="ltr" value="' + esc(ses.phone || '') + '"></div>' +
-        '<div class="og-field"><label>المبلغ</label><input class="og-input" id="pay_amount" type="text" inputmode="decimal" value="' + esc(arDigits(rest || 0)) + '"></div>' +
+        '<div class="og-field"><label>المبلغ اللي هتحوّله (المتبقي عليك ' + egp(rest) + ')</label>' +
+        '<input class="og-input" id="pay_amount" type="text" inputmode="decimal" value="' + esc(arDigits(rest || 0)) + '"></div>' +
         '<div class="og-field"><label>طريقة التحويل</label><div class="og-typechips">' +
           '<button type="button" class="og-typechip' + (payState.method === 'vfcash' ? ' is-on' : '') + '" data-act="pay-method" data-m="vfcash">فودافون كاش</button>' +
           '<button type="button" class="og-typechip' + (payState.method === 'instapay' ? ' is-on' : '') + '" data-act="pay-method" data-m="instapay">إنستاباي</button>' +
@@ -3286,6 +3291,23 @@
       hitC.confirmedAt = nowISO();
       hitC.confirmedBy = (session() || {}).name || '';
       saveClaims(cList);
+      if (hitC.status === 'confirmed') {
+        var ph = digits(hitC.phone || '');
+        var left = Number(hitC.amount || 0);
+        var ords = orders();
+        var open = ords.filter(function (o) {
+          return o.paid === false && !o.settledAt && digits((o.customer || {}).phone || '') === ph && creditRemaining(o) > 0.01;
+        }).sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); });
+        open.forEach(function (o) {
+          if (left <= 0.01) return;
+          var rem = creditRemaining(o);
+          var take = Math.min(rem, left);
+          o.payments = (o.payments || []).concat([{ amount: take, ts: nowISO(), by: (session() || {}).name || '', claim: hitC.ref || hitC.id }]);
+          left = Math.round((left - take) * 100) / 100;
+          if (creditRemaining(o) <= 0.01) o.settledAt = nowISO();
+        });
+        saveOrders(ords);
+      }
       logAudit({ action: 'تأكيد تحويل', target: hitC.ref || hitC.id, before: beforeC, after: hitC.status });
       toast(hitC.status === 'confirmed' ? 'اتأكد الاستلام' : 'اتسجل إنه مش وصل');
       render();
