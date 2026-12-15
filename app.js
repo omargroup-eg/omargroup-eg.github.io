@@ -2072,7 +2072,20 @@
     if (e.target && (e.target.id === 'vf_amount' || e.target.id === 'vf_fee')) {
       var amt = numVal('vf_amount'), fee = numVal('vf_fee');
       var out = document.getElementById('vf_calc');
-      if (out) out.textContent = 'النقدي: ' + egp(Math.max(0, amt - fee)) + (fee ? ' (التحويل ' + egp(amt) + ' − عمولة ' + egp(fee) + ')' : '');
+      var dirEl = document.getElementById('vf_dir');
+      var isRecv = !dirEl || dirEl.value === 'recv';
+      var cashv = Math.max(0, isRecv ? (amt - fee) : (amt + fee));
+      if (out) out.textContent = 'النقدي: ' + egp(cashv) +
+        (fee ? (isRecv ? ' (تحويل ' + egp(amt) + ' − عمولة ' + egp(fee) + ')' : ' (تحويل ' + egp(amt) + ' + عمولة ' + egp(fee) + ')') : '');
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'vf_dir') {
+      var amt = numVal('vf_amount'), fee = numVal('vf_fee');
+      var out = document.getElementById('vf_calc');
+      var isRecv = e.target.value === 'recv';
+      if (out) out.textContent = 'النقدي: ' + egp(Math.max(0, isRecv ? (amt - fee) : (amt + fee))) +
+        (fee ? (isRecv ? ' (تحويل ' + egp(amt) + ' − عمولة ' + egp(fee) + ')' : ' (تحويل ' + egp(amt) + ' + عمولة ' + egp(fee) + ')') : '');
     }
   });
   document.addEventListener('click', function (e) {
@@ -2426,7 +2439,7 @@
       if (vfFee < 0 || vfFee >= vfAmt) { vfErr.textContent = 'العمولة لازم تكون أقل من مبلغ التحويل'; vfErr.hidden = false; return; }
       var recv = vfDir === 'recv';
       var cashDir = recv ? 'out' : 'in';
-      var cash = Math.round((vfAmt - vfFee) * 100) / 100;
+      var cash = Math.round((recv ? (vfAmt - vfFee) : (vfAmt + vfFee)) * 100) / 100;
       addOp({
         type: 'vf', customer: vfWho || 'عميل فودافون كاش',
         service: (vfSim === 1 ? 'شريحة ١' : 'شريحة ٢') + ' · ' + (recv ? 'استلمت رصيد' : 'بعت رصيد'),
