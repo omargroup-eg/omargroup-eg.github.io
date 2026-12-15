@@ -1533,6 +1533,9 @@
     return null;
   }
   function isManager() { return ((session() || {}).role) === 'manager'; }
+  function opLabelOf(rec) {
+    return [opTypeLabel(rec.type), rec.customer || '', egp(rec.amount)].filter(function (x) { return x; }).join(' · ');
+  }
 
   function simBalance(sim, code) {
     var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
@@ -2191,7 +2194,7 @@
       if (!window.confirm('حذف العملية نهائي؟')) return;
       var l2 = ops().filter(function (x) { return x.id !== did; });
       saveOps(l2);
-      logAudit({ action: 'delete', opId: did, label: opTypeLabel(rec.type) + ' · ' + (rec.customer || '') + ' · ' + egp(rec.amount), before: egp(rec.amount), after: 'محذوفة' });
+      logAudit({ action: 'delete', opId: did, label: opLabelOf(rec), before: egp(rec.amount), after: 'محذوفة' });
       toast('العملية اتحذفت');
       render();
       return;
@@ -2552,7 +2555,7 @@
       var all2 = ops();
       for (var ai = 0; ai < all2.length; ai++) if (all2[ai].id === eid) all2[ai] = rec2;
       saveOps(all2);
-      logAudit({ action: 'edit', opId: eid, label: opTypeLabel(rec2.type) + ' · ' + (rec2.customer || ''),
+      logAudit({ action: 'edit', opId: eid, label: opLabelOf(rec2),
                  before: before, after: egp(rec2.amount) + ' · ' + (rec2.customer || '') });
       toast('التعديل اتحفظ');
       location.hash = '#/manager/ops';
@@ -2567,7 +2570,7 @@
       if (ftxt.length < 4) { fxErr.textContent = 'اكتب التصحيح المطلوب'; fxErr.hidden = false; return; }
       var cl2 = corrections();
       cl2.unshift({ id: 'CR-' + Date.now(), ts: nowISO(), by: (session() || {}).name || '', opId: fid,
-        opLabel: fo ? (opTypeLabel(fo.type) + ' · ' + (fo.customer || '') + ' · ' + egp(fo.amount)) : fid,
+        opLabel: fo ? opLabelOf(fo) : fid,
         text: ftxt, status: 'open' });
       saveCorrections(cl2);
       toast('الطلب اتبعت للمدير');
