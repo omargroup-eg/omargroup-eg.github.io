@@ -438,5 +438,7 @@ body{padding-bottom:74px}
 .og-h2{font-size:16px;color:#021E18;margin:0 0 4px}
 .og-chrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .og-chrow .og-input{flex:1;min-width:0}
-.og-chpct{flex:none;width:74px;text-align:center}
 .og-chrow--new .og-select{flex:none;width:110px}
+.og-chcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.og-chcard-b{display:flex;align-items:center;gap:10px;margin-top:8px}
+.og-chpct{flex:none;width:88px;text-align:center}

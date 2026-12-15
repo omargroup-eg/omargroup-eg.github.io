@@ -1393,10 +1393,11 @@
     html += '<div class="og-sec"><h2 class="og-h2">الخدمات والأرصدة</h2>' +
       '<p class="og-small og-muted">الأسماء والنسب هنا هي اللي بتظهر للموظف في العمليات والوردية.</p>';
     channels().forEach(function (c) {
-      html += '<div class="og-chrow">' +
+      html += '<div class="og-chcard">' +
         '<input class="og-input" id="ch_name_' + esc(c.id) + '" type="text" value="' + esc(c.name) + '">' +
-        '<input class="og-input og-chpct" id="ch_pct_' + esc(c.id) + '" type="text" inputmode="decimal" value="' + esc(arDigits(c.pct || 0)) + '" title="نسبة العمولة">' +
-        '<button type="button" class="og-mini-btn og-mini-btn--del" data-act="ch-del" data-id="' + esc(c.id) + '">حذف</button>' +
+        '<div class="og-chcard-b"><span class="og-small og-muted">عمولة %</span>' +
+        '<input class="og-input og-chpct" id="ch_pct_' + esc(c.id) + '" type="text" inputmode="decimal" value="' + esc(arDigits(c.pct || 0)) + '">' +
+        '<button type="button" class="og-mini-btn og-mini-btn--del" data-act="ch-del" data-id="' + esc(c.id) + '">حذف</button></div>' +
         '</div>';
     });
     html += '<div class="og-chrow og-chrow--new">' +
