@@ -303,6 +303,9 @@ img{display:block}
 .og-op-btn b{font-size:13.5px;font-weight:800}
 .og-op-btn span{font-size:11px;color:var(--muted);line-height:1.4}
 .og-op-btn:active{border-color:#021E18}
+.og-op-tools{display:flex;gap:6px;margin:-4px 0 10px;justify-content:flex-start}
+.og-mini-btn{font-family:inherit;font-size:11px;font-weight:700;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#021E18;cursor:pointer}
+.og-mini-btn--del{border-color:#B3261E;color:#B3261E}
 .og-op-row{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .og-op-badge{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;background:#F1F5F0;color:#021E18;flex:none}
 .og-op-badge--in{background:#C7FF00;color:#021E18}

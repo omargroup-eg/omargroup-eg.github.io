@@ -1517,6 +1517,23 @@
     };
   }
 
+  var AUDK = 'og_audit_v1', CORRK = 'og_corr_v1';
+  function audit() { return read(AUDK, []) || []; }
+  function saveAudit(l) { write(AUDK, l); }
+  function logAudit(rec) {
+    var l = audit();
+    l.unshift(Object.assign({ ts: nowISO(), by: (session() || {}).name || '' }, rec));
+    saveAudit(l.slice(0, 300));
+  }
+  function corrections() { return read(CORRK, []) || []; }
+  function saveCorrections(l) { write(CORRK, l); }
+  function findOp(id) {
+    var l = ops();
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+  function isManager() { return ((session() || {}).role) === 'manager'; }
+
   function simBalance(sim, code) {
     var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
     var open = sh ? Number(sim === 1 ? sh.vf1 : sh.vf2) || 0 : 0;
@@ -1604,7 +1621,11 @@
           '<span class="og-op-amt ' + (o.dir === 'out' ? 'is-out' : o.dir === 'none' ? 'is-credit' : 'is-in') + '">' +
           (o.dir === 'out' ? '-' : o.dir === 'none' ? '' : '+') + egp(o.amount) + '</span>' +
           '<span class="og-op-time">' + fmtTime(o.ts) + '</span>' +
-          '</div>';
+          '</div>' +
+          (isMgr
+            ? '<div class="og-op-tools"><button class="og-mini-btn" data-act="op-edit" data-id="' + esc(o.id) + '">تعديل</button>' +
+              '<button class="og-mini-btn og-mini-btn--del" data-act="op-del" data-id="' + esc(o.id) + '">حذف</button></div>'
+            : '<div class="og-op-tools"><button class="og-mini-btn" data-act="op-fix" data-id="' + esc(o.id) + '">طلب تصحيح</button></div>');
       }).join('');
     }
     html += '</div></main>';
@@ -1650,6 +1671,64 @@
       html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
     }
     html += '</div></main>';
+    return html;
+  }
+
+  /* ---- تعديل عملية (المدير) ---- */
+  function renderOpEdit(id) {
+    var o = findOp(id);
+    if (!o) { return renderMissing(); }
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">تعديل عملية</h1><p class="og-sub">' + esc(opTypeLabel(o.type)) + ' · ' + esc(o.customer || '') + '</p>';
+    html += '<form class="og-settings" id="op-edit-form" data-id="' + esc(o.id) + '">';
+    html += '<div class="og-field"><label>المبلغ</label><input class="og-input" id="oe_amount" type="text" inputmode="decimal" value="' + esc(arDigits(o.amount)) + '"></div>';
+    html += '<div class="og-field"><label>الاسم</label><input class="og-input" id="oe_who" type="text" value="' + esc(o.customer || '') + '"></div>';
+    html += '<div class="og-field"><label>البيان / الملاحظات</label><textarea class="og-textarea" id="oe_note">' + esc(o.note || '') + '</textarea></div>';
+    html += '<div class="og-err" id="oe_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">حفظ التعديل</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/manager/ops">رجوع</a></form></div></main>';
+    return html;
+  }
+
+  /* ---- سجل التعديلات وطلبات التصحيح (المدير) ---- */
+  function renderAudit() {
+    var log = audit(), corr = corrections();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">سجل التعديلات</h1><p class="og-sub">كل تعديل أو حذف على عمليات الكاش.</p>';
+    html += '<div class="og-section-title"><h2>طلبات تصحيح من الموظفين</h2></div>';
+    if (!corr.length) html += '<div class="og-empty">' + ic('check') + 'مفيش طلبات.</div>';
+    corr.slice(0, 30).forEach(function (c) {
+      html += '<div class="og-op-row"><span class="og-op-badge">' + (c.status === 'done' ? 'تم' : 'مفتوح') + '</span>' +
+        '<span class="og-op-main"><b>' + esc(c.opLabel || c.opId) + '</b><span class="og-small og-muted">' + esc(c.text || '') + ' · ' + esc(c.by || '') + '</span></span>' +
+        (c.status === 'done' ? '' : '<button class="og-mini-btn" data-act="corr-done" data-id="' + esc(c.id) + '">تم</button>') + '</div>';
+    });
+    html += '<div class="og-section-title"><h2>السجل</h2></div>';
+    if (!log.length) html += '<div class="og-empty">' + ic('receipt') + 'مفيش تعديلات.</div>';
+    log.slice(0, 60).forEach(function (a) {
+      html += '<div class="og-op-row"><span class="og-op-badge">' + (a.action === 'delete' ? 'حذف' : 'تعديل') + '</span>' +
+        '<span class="og-op-main"><b>' + esc(a.label || a.opId) + '</b><span class="og-small og-muted">' + esc(a.by || '') + ' · ' + esc(fmtDate(a.ts)) + '</span></span></div>';
+      if (a.before !== undefined) {
+        html += '<div class="og-small og-muted" style="margin:-4px 0 10px 12px">قبل: ' + esc(a.before) + ' ← بعد: ' + esc(a.after) + '</div>';
+      }
+    });
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ---- طلب تصحيح (الموظف) ---- */
+  function renderFixRequest(id) {
+    var o = findOp(id);
+    if (!o) return renderMissing();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">طلب تصحيح</h1><p class="og-sub">' + esc(opTypeLabel(o.type)) + ' · ' + esc(o.customer || '') + ' · ' + egp(o.amount) + '</p>';
+    html += '<form class="og-settings" id="fix-form" data-id="' + esc(o.id) + '">';
+    html += '<div class="og-field"><label>التصحيح المطلوب</label><textarea class="og-textarea" id="fx_text" placeholder="مثال: المبلغ الصح ٣٠٠ مش ٣٥٠"></textarea></div>';
+    html += '<div class="og-err" id="fx_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">إرسال الطلب للمدير</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
     return html;
   }
 
@@ -1952,6 +2031,8 @@
         html = (parts[1] === 'setpass' && pendingManagerCode) ? renderManagerSetPass() : renderManagerLogin();
       } else if (parts[1] === 'employees') html = renderEmployees();
       else if (parts[1] === 'ops') html = renderCashOps('manager');
+      else if (parts[1] === 'op') html = renderOpEdit(parts[2]);
+      else if (parts[1] === 'audit') html = renderAudit();
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
@@ -1974,6 +2055,7 @@
       else if (parts[1] === 'advance') html = renderAdvanceOp();
       else if (parts[1] === 'cashout') html = renderCashOut();
       else if (parts[1] === 'vf') html = renderVf();
+      else if (parts[1] === 'fix') html = renderFixRequest(parts[2]);
       else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
     } else if (view === 'customer') {
@@ -2096,6 +2178,32 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('button'), function (b) { b.classList.remove('is-on'); });
       seg.classList.add('is-on');
       if (hidden) hidden.value = seg.getAttribute('data-val');
+      return;
+    }
+    var oe = e.target.closest('[data-act="op-edit"]');
+    if (oe) { location.hash = '#/manager/op/' + oe.getAttribute('data-id'); return; }
+    var od = e.target.closest('[data-act="op-del"]');
+    if (od) {
+      if (!isManager()) return;
+      var did = od.getAttribute('data-id');
+      var rec = findOp(did);
+      if (!rec) return;
+      if (!window.confirm('حذف العملية نهائي؟')) return;
+      var l2 = ops().filter(function (x) { return x.id !== did; });
+      saveOps(l2);
+      logAudit({ action: 'delete', opId: did, label: opTypeLabel(rec.type) + ' · ' + (rec.customer || '') + ' · ' + egp(rec.amount), before: egp(rec.amount), after: 'محذوفة' });
+      toast('العملية اتحذفت');
+      render();
+      return;
+    }
+    var fx = e.target.closest('[data-act="op-fix"]');
+    if (fx) { location.hash = '#/staff/fix/' + fx.getAttribute('data-id'); return; }
+    var cd = e.target.closest('[data-act="corr-done"]');
+    if (cd) {
+      var cl = corrections();
+      for (var ci = 0; ci < cl.length; ci++) if (cl[ci].id === cd.getAttribute('data-id')) cl[ci].status = 'done';
+      saveCorrections(cl);
+      render();
       return;
     }
     var tg = e.target.closest('[data-act="emp-toggle"]');
@@ -2425,6 +2533,45 @@
       cur.counted = ctAmt;
       saveShift(cur);
       toast('الفرق اتحسب');
+      render();
+      return;
+    }
+    if (f.id === 'op-edit-form') {
+      if (!isManager()) return;
+      var eid = f.getAttribute('data-id');
+      var rec2 = findOp(eid);
+      if (!rec2) return;
+      var nAmt = numVal('oe_amount');
+      var eErr = document.getElementById('oe_err');
+      if (!nAmt || nAmt <= 0) { eErr.textContent = 'اكتب المبلغ'; eErr.hidden = false; return; }
+      var before = egp(rec2.amount) + ' · ' + (rec2.customer || '');
+      rec2.amount = nAmt;
+      rec2.customer = (document.getElementById('oe_who').value || '').trim() || rec2.customer;
+      rec2.note = (document.getElementById('oe_note').value || '').trim();
+      if (rec2.type === 'vf' && rec2.vfAmount) { rec2.simDelta = rec2.dir === 'out' ? nAmt + Number(rec2.commission || 0) : -(nAmt - Number(rec2.commission || 0)); }
+      var all2 = ops();
+      for (var ai = 0; ai < all2.length; ai++) if (all2[ai].id === eid) all2[ai] = rec2;
+      saveOps(all2);
+      logAudit({ action: 'edit', opId: eid, label: opTypeLabel(rec2.type) + ' · ' + (rec2.customer || ''),
+                 before: before, after: egp(rec2.amount) + ' · ' + (rec2.customer || '') });
+      toast('التعديل اتحفظ');
+      location.hash = '#/manager/ops';
+      render();
+      return;
+    }
+    if (f.id === 'fix-form') {
+      var fid = f.getAttribute('data-id');
+      var fo = findOp(fid);
+      var ftxt = (document.getElementById('fx_text').value || '').trim();
+      var fxErr = document.getElementById('fx_err');
+      if (ftxt.length < 4) { fxErr.textContent = 'اكتب التصحيح المطلوب'; fxErr.hidden = false; return; }
+      var cl2 = corrections();
+      cl2.unshift({ id: 'CR-' + Date.now(), ts: nowISO(), by: (session() || {}).name || '', opId: fid,
+        opLabel: fo ? (opTypeLabel(fo.type) + ' · ' + (fo.customer || '') + ' · ' + egp(fo.amount)) : fid,
+        text: ftxt, status: 'open' });
+      saveCorrections(cl2);
+      toast('الطلب اتبعت للمدير');
+      location.hash = '#/staff/ops';
       render();
       return;
     }
