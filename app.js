@@ -102,7 +102,7 @@
     splash();
     render();
     if (!window.OGCloud) return;
-    window.OGCloud.ready.then(function () { cloudStart(); }).catch(function () {});
+    window.OGCloud.ready.then(function () { cloudStart(); syncStaff(); }).catch(function () {});
   }
 
   /* ---------------- icons ---------------- */
@@ -1006,7 +1006,47 @@
   function hashPass(pass, salt) { return sha256(salt + ':' + pass); }
   function codeDigits(v) { return String(v || '').replace(/[^\d]/g, ''); }
   function employees() { return authStore().employees || []; }
-  function saveEmployees(list) { saveAuth({ employees: list }); }
+  function saveEmployees(list) {
+    saveAuth({ employees: list });
+    if (window.OGCloud && window.OGCloud.pushStaff) {
+      try { window.OGCloud.pushStaff(list); } catch (e) {}
+    }
+  }
+  function mergeStaff(remote) {
+    if (!remote || !remote.length) return false;
+    var local = employees().slice();
+    var byCode = {};
+    local.forEach(function (e) { byCode[String(e.code)] = e; });
+    var changed = false;
+    remote.forEach(function (r) {
+      if (!r || !r.code || !r.hash) return;
+      var c = String(r.code);
+      var cur = byCode[c];
+      if (!cur || cur.hash !== r.hash || cur.name !== r.name || (cur.active !== false) !== (r.active !== false)) {
+        byCode[c] = { code: c, name: r.name || cur && cur.name || '', role: r.role || 'staff',
+                      salt: r.salt || '', hash: r.hash, active: r.active !== false };
+        changed = true;
+      }
+    });
+    if (changed) saveAuth({ employees: Object.keys(byCode).map(function (k) { return byCode[k]; }) });
+    return changed;
+  }
+  function syncStaff() {
+    if (!window.OGCloud || !window.OGCloud.pullStaff) return;
+    window.OGCloud.pullStaff().then(function (remote) {
+      var had = mergeStaff(remote);
+      if (had) { try { render(); } catch (e) {} }
+      // المدير هو مصدر الحقيقة: لو عنده موظفين مش موجودين في السحابة يرفعهم
+      var r = (session() || {}).role;
+      if (r === 'manager') {
+        var local = employees();
+        var remoteCodes = {};
+        (remote || []).forEach(function (x) { remoteCodes[String(x.code)] = 1; });
+        var extra = local.filter(function (e) { return !remoteCodes[String(e.code)]; });
+        if (extra.length) { try { window.OGCloud.pushStaff(local); } catch (e) {} }
+      }
+    }).catch(function () {});
+  }
   function findEmp(code) {
     var l = employees(), c = codeDigits(code);
     for (var i = 0; i < l.length; i++) if (String(l[i].code) === c) return l[i];
@@ -1816,25 +1856,39 @@
       var ecode = codeDigits(document.getElementById('emp_code').value);
       var epass = document.getElementById('emp_pass').value || '';
       var ee = document.getElementById('err_emp');
-      var emp = findEmp(ecode);
-      if (!emp || emp.active === false || (wantRole === 'supervisor' && emp.role !== 'supervisor')) {
-        ee.textContent = 'الكود أو الباسورد مش مظبوط';
+      var bad = function () { ee.textContent = 'الكود أو الباسورد مش مظبوط'; ee.hidden = false; };
+      var verify = function () {
+        var emp = findEmp(ecode);
+        if (!emp || emp.active === false || (wantRole === 'supervisor' && emp.role !== 'supervisor')) { bad(); return; }
+        hashPass(epass, emp.salt).then(function (h) {
+          if (h !== emp.hash) { bad(); return; }
+          saveSession({ role: emp.role, name: emp.name, phone: '', code: emp.code });
+          cloudSignIn(emp.role);
+          splash();
+          adminState = { filter: 'all', q: '' };
+          location.hash = emp.role === 'supervisor' ? '#/supervisor' : '#/staff';
+          render();
+        });
+      };
+      if (findEmp(ecode)) { verify(); return; }
+      // الجهاز ده لسه معندهوش القائمة: نجيبها من السحابة الأول
+      if (window.OGCloud && window.OGCloud.pullStaff) {
+        ee.textContent = 'بنجهّز الدخول…';
         ee.hidden = false;
+        var go = function () {
+          window.OGCloud.pullStaff().then(function (remote) {
+            mergeStaff(remote);
+            ee.hidden = true;
+            verify();
+          }).catch(function () { ee.hidden = true; bad(); });
+        };
+        var st = window.OGCloud.current ? window.OGCloud.current() : {};
+        if (st && st.uid) go();
+        else if (window.OGCloud.ensureCustomer) window.OGCloud.ensureCustomer('', '').then(go).catch(function () { ee.hidden = true; bad(); });
+        else { ee.hidden = true; bad(); }
         return;
       }
-      hashPass(epass, emp.salt).then(function (h) {
-        if (h !== emp.hash) {
-          ee.textContent = 'الكود أو الباسورد مش مظبوط';
-          ee.hidden = false;
-          return;
-        }
-        saveSession({ role: emp.role, name: emp.name, phone: '', code: emp.code });
-        cloudSignIn(emp.role);
-        splash();
-        adminState = { filter: 'all', q: '' };
-        location.hash = emp.role === 'supervisor' ? '#/supervisor' : '#/staff';
-        render();
-      });
+      bad();
       return;
     }
     if (f.id === 'emp-add') {

@@ -152,6 +152,39 @@
     return function () { unsub.forEach(function (u) { try { u(); } catch (e) {} }); };
   }
 
+  /* ---------- قائمة الموظفين (أكواد + هاش بس) ---------- */
+  function staffDoc() { init(); return db.collection("staff").doc("main"); }
+  function pushStaff(list) {
+    init();
+    var clean = (list || []).map(function (e) {
+      return { code: String(e.code || ""), name: e.name || "", role: e.role || "staff",
+               salt: e.salt || "", hash: e.hash || "", active: e.active !== false };
+    });
+    return staffDoc().set({
+      employees: clean,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: state.uid || null
+    }, { merge: true }).then(function () { return true; }).catch(function () { return false; });
+  }
+  function pullStaff() {
+    init();
+    return staffDoc().get({ source: "server" }).then(function (s) {
+      return s.exists ? (s.data().employees || []) : null;
+    }).catch(function () {
+      return staffDoc().get().then(function (s) {
+        return s.exists ? (s.data().employees || []) : null;
+      }).catch(function () { return null; });
+    });
+  }
+  function watchStaff(cb) {
+    init();
+    return staffDoc().onSnapshot(function (snap) {
+      if (!snap.exists) return;
+      var l = (snap.data() || {}).employees;
+      if (l && cb) cb(l);
+    }, function () {});
+  }
+
   /* ---------- طلبات العملاء ---------- */
   function addOrder(o) {
     init();
@@ -215,6 +248,7 @@
     init: init, ready: ready,
     ensureCustomer: ensureCustomer, signInStaff: signInStaff, signOut: signOut, current: current,
     pull: pull, push: push, watch: watch, addOrder: addOrder,
+    pushStaff: pushStaff, pullStaff: pullStaff, watchStaff: watchStaff,
     createDispute: createDispute, listDisputes: listDisputes, resolveDispute: resolveDispute
   };
 })();
