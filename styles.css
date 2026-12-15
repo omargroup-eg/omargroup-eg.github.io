@@ -405,7 +405,7 @@ img{display:block}
 .og-item-ic--logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:6px}
 
 /* ---- شريط المصحف ---- */
-body{padding-bottom:74px}
+body{padding-bottom:calc(var(--qbar-h, 74px) + 20px)}
 .og-qbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:10px;
   background:#021E18;border-top:1px solid rgba(199,255,0,.18);padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .og-qbar-btn{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:#C7FF00;color:#021E18;

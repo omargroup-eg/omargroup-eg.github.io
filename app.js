@@ -2519,7 +2519,11 @@
     }
     appEl.innerHTML = html;
     try { localizeDigits(appEl); } catch (e) {}
-    try { quranBar(); quranPaint(); } catch (e) {}
+    try {
+      quranBar(); quranPaint();
+      var qb = document.getElementById('og-quran-bar');
+      if (qb) document.documentElement.style.setProperty('--qbar-h', qb.offsetHeight + 'px');
+    } catch (e) {}
     try {
       var ac = appEl.querySelector('.og-typechip.is-on');
       if (ac && ac.scrollIntoView) ac.scrollIntoView({ block: 'nearest', inline: 'center' });
