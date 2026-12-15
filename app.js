@@ -1226,8 +1226,8 @@
     } else {
       html += '<div class="og-shift-box">' +
         '<div class="og-shift-line"><span>افتتاحي الدرج</span><b>' + egp(sh.opening) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ١</span><b>' + egp(sh.vf1) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢</span><b>' + egp(sh.vf2) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ١</span><b>' + egp(simBalance(1).now) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢</span><b>' + egp(simBalance(2).now) + '</b></div>' +
         '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
     }
     html += '<a class="og-cash-tile" href="#/staff/ops">' +
@@ -1238,6 +1238,7 @@
       '<a class="og-tile" href="#/staff/service"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>خدمات عامة</b><span>فاتورة أو خدمة حكومية</span></span></a>' +
       '<a class="og-tile" href="#/staff/advance"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></span></a>' +
       '<a class="og-tile" href="#/staff/cashout"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>الخارج</b><span>كاش خرج من الدرج</span></span></a>' +
+      '<a class="og-tile" href="#/staff/vf"><span class="og-tile-ic">' + ic('phone') + '</span><span><b>فودافون كاش</b><span>تحويل على شريحة</span></span></a>' +
       '<a class="og-tile" href="#/staff/credit"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>شحن آجل</b><span>طلب آجل باسم اللي خده</span></span></a>' +
       '<a class="og-tile" href="#/staff/settle"><span class="og-tile-ic">' + ic('check') + '</span><span><b>تسجيل سداد</b><span>' + openCredits().length + ' آجل مفتوح</span></span></a>' +
       '</div>';
@@ -1419,7 +1420,8 @@
     settle:  { label: 'تسجيل سداد', dir: 'in' },
     service: { label: 'خدمات عامة', dir: 'in' },
     advance: { label: 'تحصيل سلفة', dir: 'in' },
-    cashout: { label: 'الخارج',    dir: 'out' }
+    cashout: { label: 'الخارج',    dir: 'out' },
+    vf:      { label: 'فودافون كاش', dir: 'in' }
   };
   var CASHOUT_REASONS = ['تحويل كاش لعميل (فودافون كاش/محفظة)', 'مصروف محل', 'رد مبلغ لعميل', 'سلفة لموظف', 'أخرى'];
   function ops() { return read(OPK, []) || []; }
@@ -1514,6 +1516,15 @@
     };
   }
 
+  function simBalance(sim, code) {
+    var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
+    var open = sh ? Number(sim === 1 ? sh.vf1 : sh.vf2) || 0 : 0;
+    var delta = 0;
+    var list = opsOfDay(new Date()).filter(function (o) { return o.type === 'vf' && Number(o.sim) === Number(sim) && (!code || o.employeeCode === code); });
+    list.forEach(function (o) { delta += Number(o.simDelta || 0); });
+    return { open: open, delta: delta, now: Math.round((open + delta) * 100) / 100 };
+  }
+
   /* ---- عمليات الكاش: الشاشة ---- */
   function renderCashOps(scope) {
     var isMgr = scope === 'manager';
@@ -1528,7 +1539,7 @@
     html += '<div class="og-cash">' +
       '<div class="og-cash-cell"><span>داخل</span><b>' + egp(t.in) + '</b></div>' +
       '<div class="og-cash-cell"><span>خارج</span><b>' + egp(t.out) + '</b></div>' +
-      '<div class="og-cash-cell og-cash-cell--net"><span>الصافي</span><b>' + egp(t.net) + '</b></div>' +
+      '<div class="og-cash-cell og-cash-cell--net"><span>صافي الحركة</span><b>' + egp(t.net) + '</b></div>' +
       '</div>' +
       '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>';
     var sum = shiftSummary();
@@ -1637,6 +1648,28 @@
       html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
     }
     html += '</div></main>';
+    return html;
+  }
+
+  /* ---- فودافون كاش: تحويل على شريحة ---- */
+  function renderVf() {
+    var b1 = simBalance(1), b2 = simBalance(2);
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">فودافون كاش</h1><p class="og-sub">كل تحويل بيتسجل على شريحة، ورصيدها بيتحرك مع العملية.</p>';
+    html += '<div class="og-sim-bal"><span>شريحة ١<b>' + egp(b1.now) + '</b></span><span>شريحة ٢<b>' + egp(b2.now) + '</b></span></div>';
+    html += '<form class="og-settings" id="vf-form">';
+    html += '<div class="og-field"><label>الشريحة <span style="color:#C0392B">*</span></label>' +
+      '<select class="og-select" id="vf_sim"><option value="1">شريحة ١</option><option value="2">شريحة ٢</option></select></div>';
+    html += '<div class="og-field"><label>نوع العملية <span style="color:#C0392B">*</span></label>' +
+      '<select class="og-select" id="vf_dir">' +
+      '<option value="recv">عميل بعتلي رصيد (الشريحة تزيد، كاش بيطلع للعميل)</option>' +
+      '<option value="send">بعت رصيد لعميل (الشريحة تنقص، كاش بيدخل)</option></select></div>';
+    html += '<div class="og-field"><label>اسم العميل</label><input class="og-input" id="vf_who" type="text" placeholder="اسم العميل"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="vf_amount" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-err" id="vf_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">تسجيل التحويل</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
     return html;
   }
 
@@ -1936,6 +1969,7 @@
       else if (parts[1] === 'service') html = renderServiceOp();
       else if (parts[1] === 'advance') html = renderAdvanceOp();
       else if (parts[1] === 'cashout') html = renderCashOut();
+      else if (parts[1] === 'vf') html = renderVf();
       else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
     } else if (view === 'customer') {
@@ -2367,6 +2401,25 @@
       cur.counted = ctAmt;
       saveShift(cur);
       toast('الفرق اتحسب');
+      render();
+      return;
+    }
+    if (f.id === 'vf-form') {
+      var vfSim = Number(document.getElementById('vf_sim').value);
+      var vfDir = document.getElementById('vf_dir').value;
+      var vfWho = (document.getElementById('vf_who').value || '').trim();
+      var vfAmt = numVal('vf_amount');
+      var vfErr = document.getElementById('vf_err');
+      if (!vfAmt || vfAmt <= 0) { vfErr.textContent = 'اكتب المبلغ'; vfErr.hidden = false; return; }
+      var recv = vfDir === 'recv';
+      var cashDir = recv ? 'out' : 'in';
+      addOp({
+        type: 'vf', customer: vfWho || 'عميل فودافون كاش',
+        service: (vfSim === 1 ? 'شريحة ١' : 'شريحة ٢') + ' · ' + (recv ? 'استلمت رصيد' : 'بعت رصيد'),
+        amount: vfAmt, dir: cashDir, sim: vfSim, simDelta: recv ? vfAmt : -vfAmt
+      });
+      toast((recv ? 'الرصيد زاد والكاش خرج: ' : 'الرصيد نقص والكاش دخل: ') + egp(vfAmt));
+      location.hash = '#/staff/ops';
       render();
       return;
     }

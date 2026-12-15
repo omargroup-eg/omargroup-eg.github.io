@@ -314,6 +314,9 @@ img{display:block}
 .og-op-amt.is-out{color:#B3261E}
 .og-op-amt.is-credit{color:#5C6B64}
 .og-ops-actions a:nth-child(5){grid-column:1/-1}
+.og-sim-bal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.og-sim-bal span{background:#021E18;color:#9FB3A9;border-radius:14px;padding:10px 12px;font-size:11px;display:block}
+.og-sim-bal b{display:block;color:#C7FF00;font-size:15px;font-weight:800;margin-top:4px}
 .og-shift-start{display:block;margin-top:14px;padding:16px;background:#C7FF00;border-radius:18px;text-decoration:none;color:#021E18}
 .og-shift-start b{display:block;font-size:15px;font-weight:800;margin-bottom:4px}
 .og-shift-start span{display:block;font-size:12px;line-height:1.5}
