@@ -1455,14 +1455,64 @@
   }
 
   /* ---- عمليات الكاش ---- */
+  /* ---- الخدمات/الماكينات وأرصدتها ---- */
+  var DEFAULT_CHANNELS = [
+    { id: 'drawer',   name: 'كاش الدرج',              kind: 'cash',    pct: 0 },
+    { id: 'vf1',      name: 'فودافون كاش شريحة ١',    kind: 'wallet',  pct: 0 },
+    { id: 'vf2',      name: 'فودافون كاش شريحة ٢',    kind: 'wallet',  pct: 0 },
+    { id: 'superpay', name: 'سوبر باي',               kind: 'machine', pct: 0 },
+    { id: 'talqa',    name: 'طلقة',                   kind: 'machine', pct: 0 },
+    { id: 'basata',   name: 'بساطة',                  kind: 'machine', pct: 0 },
+    { id: 'fawry',    name: 'فوري',                   kind: 'machine', pct: 0 }
+  ];
+  function channels() {
+    var c = settings().channels;
+    if (!c || !c.length) return DEFAULT_CHANNELS.map(function (x) { return Object.assign({}, x); });
+    return c;
+  }
+  function saveChannels(list) { saveSettings({ channels: list }); }
+  function channelById(id) {
+    var l = channels();
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+  function channelName(id) { var c = channelById(id); return c ? c.name : ''; }
+  function shiftBalances(sh) {
+    var b = (sh && sh.bal) ? Object.assign({}, sh.bal) : {};
+    if (sh && !sh.bal) {
+      if (sh.opening != null) b.drawer = Number(sh.opening) || 0;
+      if (sh.vf1 != null) b.vf1 = Number(sh.vf1) || 0;
+      if (sh.vf2 != null) b.vf2 = Number(sh.vf2) || 0;
+    }
+    return b;
+  }
+  function channelBalance(id, code) {
+    var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
+    var open = Number(shiftBalances(sh)[id] || 0);
+    var delta = 0;
+    var list = opsOfDay(new Date()).filter(function (o) { return o.channel === id && (!code || o.employeeCode === code); });
+    list.forEach(function (o) { delta += Number(o.channelDelta || 0); });
+    return { open: open, delta: delta, now: Math.round((open + delta) * 100) / 100 };
+  }
+  function channelDeltas(list) {
+    var out = {};
+    list.forEach(function (o) {
+      if (!o.channel) return;
+      out[o.channel] = Math.round(((out[o.channel] || 0) + Number(o.channelDelta || 0)) * 100) / 100;
+    });
+    return out;
+  }
+
   var OPK = 'og_ops_v1';
   var OP_TYPES = {
     credit:  { label: 'شحن آجل',   dir: 'none' },
     settle:  { label: 'تسجيل سداد', dir: 'in' },
     service: { label: 'خدمات عامة', dir: 'in' },
     advance: { label: 'تحصيل سلفة', dir: 'in' },
-    cashout: { label: 'الخارج',    dir: 'out' },
-    vf:      { label: 'فودافون كاش', dir: 'in' }
+    cashout: { label: 'مصروفات يومية', dir: 'out' },
+    vf:      { label: 'فودافون كاش', dir: 'in' },
+    vfbuy:   { label: 'استلام فودافون كاش (شراء)', dir: 'out' },
+    vfsell:  { label: 'فودافون كاش (بيع)', dir: 'in' }
   };
   var CASHOUT_REASONS = ['تحويل كاش لعميل (فودافون كاش/محفظة)', 'مصروف محل', 'رد مبلغ لعميل', 'سلفة لموظف', 'أخرى'];
   function ops() { return read(OPK, []) || []; }
@@ -1476,6 +1526,15 @@
       employeeCode: ses.code || '',
       dir: (OP_TYPES[o.type] || {}).dir || 'in'
     }, o);
+    if (rec.channel == null && rec.type !== 'credit') rec.channel = 'drawer';
+    if (rec.channelDelta == null) {
+      var ch = channelById(rec.channel);
+      var amt = Number(rec.amount || 0);
+      if (!ch) rec.channelDelta = 0;
+      else if (ch.kind === 'cash') rec.channelDelta = rec.dir === 'out' ? -amt : (rec.dir === 'in' ? amt : 0);
+      else if (ch.kind === 'machine') rec.channelDelta = rec.dir === 'in' ? -amt : 0;
+      else rec.channelDelta = 0;
+    }
     var l = ops(); l.unshift(rec); saveOps(l);
     return rec;
   }
@@ -2142,7 +2201,7 @@
     var txt;
     if (Q.err) txt = 'تعذّر التشغيل، جرّب سورة تانية';
     else if (Q.blocked) txt = 'دوس تشغيل عشان تبدأ التلاوة';
-    else txt = surahName(n) + ' · ' + arDigits(n);
+    else txt = 'سورة ' + surahName(n);
     bar.innerHTML =
       '<button class="og-qbar-btn" data-act="q-toggle" aria-label="تشغيل/إيقاف">' + (Q.playing ? ic('pause') : ic('play')) + '</button>' +
       '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span><span class="og-qbar-s">الشيخ مشاري راشد العفاسي</span></a>' +
@@ -2155,7 +2214,7 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">المصحف</h1><p class="og-sub">تلاوة كاملة بصوت الشيخ مشاري راشد العفاسي.</p>';
     html += '<div class="og-qnow">' +
-      '<div class="og-qnow-t">' + esc(surahName(cur)) + ' · ' + arDigits(cur) + '</div>' +
+      '<div class="og-qnow-t">سورة ' + esc(surahName(cur)) + ' <span class="og-qnow-n">(' + arDigits(cur) + ')</span></div>' +
       '<div class="og-qnow-btns">' +
       '<button class="og-btn og-btn--primary og-btn--sm" data-act="q-toggle">' + (Q.playing ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="og-btn og-btn--ghost og-btn--sm" data-act="q-next">السورة اللي بعدها</button>' +
