@@ -10,13 +10,6 @@
     brand: 'عمر جروب',
     tagline: 'شحن · فواتير · تحويل · تكنولوجيا',
     whatsapp: CFG.whatsapp || '201000000000',
-    managerCode: '085246',
-    managerHash: '',
-    managerSalt: '',
-    employees: [
-      { code: '655660', name: 'موظف تجريبي', role: 'staff', salt: 'og2026x',
-        hash: '8012a7e5ece3160fe8b72271b412adc454c7ab48d390e2f21e9513dfd25f8bd3', active: true, temp: true }
-    ],
     staffUser: 'staff',
     staffPass: '1234',
     managerUser: 'manager',
@@ -976,6 +969,24 @@
 
   /* ---------------- الدخول بالأكواد ---------------- */
   var pendingManagerCode = null;
+  var KA = 'og_auth_v1';
+  function authStore() {
+    var a = read(KA, null);
+    if (!a) a = {};
+    if (!a.managerCode) a.managerCode = '085246';
+    if (!a.managerHash) a.managerHash = '';
+    if (!a.managerSalt) a.managerSalt = '';
+    if (!a.employees) a.employees = [{
+      code: '655660', name: 'موظف تجريبي', role: 'staff', salt: 'og2026x',
+      hash: '8012a7e5ece3160fe8b72271b412adc454c7ab48d390e2f21e9513dfd25f8bd3', active: true, temp: true
+    }];
+    return a;
+  }
+  function saveAuth(patch) {
+    var a = Object.assign(authStore(), patch || {});
+    write(KA, a);
+    return a;
+  }
 
   function sha256(str) {
     var data = new TextEncoder().encode(str);
@@ -994,8 +1005,8 @@
   }
   function hashPass(pass, salt) { return sha256(salt + ':' + pass); }
   function codeDigits(v) { return String(v || '').replace(/[^\d]/g, ''); }
-  function employees() { return settings().employees || []; }
-  function saveEmployees(list) { saveSettings({ employees: list }); }
+  function employees() { return authStore().employees || []; }
+  function saveEmployees(list) { saveAuth({ employees: list }); }
   function findEmp(code) {
     var l = employees(), c = codeDigits(code);
     for (var i = 0; i < l.length; i++) if (String(l[i].code) === c) return l[i];
@@ -1006,13 +1017,13 @@
     for (var i = 0; i < l.length; i++) used[String(l[i].code)] = 1;
     for (var t = 0; t < 50; t++) {
       var n = String(Math.floor(100000 + Math.random() * 900000));
-      if (!used[n] && n !== String(settings().managerCode)) return n;
+      if (!used[n] && n !== String(authStore().managerCode)) return n;
     }
     return String(Math.floor(100000 + Math.random() * 900000));
   }
 
   function renderManagerLogin() {
-    var cfg = settings();
+    var cfg = authStore();
     var first = !cfg.managerHash;
     var html = topbar({ right: ordersBtn() });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
@@ -1749,7 +1760,7 @@
       return;
     }
     if (f.id === 'mgr-form') {
-      var cfg0 = settings();
+      var cfg0 = authStore();
       var code = codeDigits(document.getElementById('mgr_code').value);
       var er = document.getElementById('err_mgr');
       if (code !== codeDigits(cfg0.managerCode)) {
@@ -1788,7 +1799,7 @@
       if (p1 !== p2) { es.textContent = 'الباسوردين مش زي بعض'; es.hidden = false; return; }
       var salt = newSalt();
       hashPass(p1, salt).then(function (h) {
-        saveSettings({ managerHash: h, managerSalt: salt });
+        saveAuth({ managerHash: h, managerSalt: salt });
         pendingManagerCode = null;
         saveSession({ role: 'manager', name: 'المدير', phone: '' });
         cloudSignIn('manager');
@@ -1834,7 +1845,7 @@
       var eea = document.getElementById('err_emp_add');
       if (!nm) { eea.textContent = 'اكتب اسم الموظف'; eea.hidden = false; return; }
       if (np.length < 6) { eea.textContent = 'الباسورد لازم ٦ حروف أو أرقام على الأقل'; eea.hidden = false; return; }
-      if (findEmp(cd) || cd === codeDigits(settings().managerCode)) { eea.textContent = 'الكود ده مستخدم، اختار كود تاني'; eea.hidden = false; return; }
+      if (findEmp(cd) || cd === codeDigits(authStore().managerCode)) { eea.textContent = 'الكود ده مستخدم، اختار كود تاني'; eea.hidden = false; return; }
       var sl = newSalt();
       hashPass(np, sl).then(function (h) {
         var l = employees();
