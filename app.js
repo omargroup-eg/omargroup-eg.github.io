@@ -260,32 +260,32 @@
       id: 'tickets', title: 'تذاكر وتحويلات', icon: 'plane',
       desc: 'طيران · قطارات · تحويل فلوس',
       services: [
-        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', fields: [
+        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', img: './icons/egyptair.png?v=1', fields: [
           F('entity', 'شركة الطيران', 'text', { optional: true }),
           F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
           F('amount', 'الميزانية أو المبلغ', 'amount', { optional: true })
         ]},
-        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', fields: [
+        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', img: './icons/enr.png?v=1', fields: [
           F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
           F('amount', 'المبلغ', 'amount', { optional: true })
         ]},
-        { id: 'vodafone-cash', name: 'فودافون كاش', icon: 'transfer', fields: [
+        { id: 'vodafone-cash', name: 'فودافون كاش', icon: 'transfer', img: './icons/tel_vodafone.png?v=2', fields: [
           F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]},
-        { id: 'orange-cash', name: 'أورنج كاش', icon: 'transfer', fields: [
+        { id: 'orange-cash', name: 'أورنج كاش', icon: 'transfer', img: './icons/tel_orange.png?v=2', fields: [
           F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]},
-        { id: 'etisalat-money', name: 'اتصالات موني', icon: 'transfer', fields: [
+        { id: 'etisalat-money', name: 'اتصالات موني', icon: 'transfer', img: './icons/tel_etisalat.png?v=4', fields: [
           F('target', 'رقم المحفظة اللي هتحول عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]},
-        { id: 'we-pay', name: 'وي كاش / وي باي', icon: 'transfer', fields: [
+        { id: 'we-pay', name: 'وي كاش / وي باي', icon: 'transfer', img: './icons/tel_we.png?v=2', fields: [
           F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]},
@@ -311,15 +311,15 @@
       id: 'more', title: 'كروت وتبرعات', icon: 'doc',
       desc: 'ألعاب، كروت، تبرعات',
       services: [
-        { id: 'psn', name: 'بلايستيشن', icon: 'gamepad', fields: [
+        { id: 'psn', name: 'بلايستيشن', icon: 'gamepad', img: './icons/playstation.png?v=1', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', { placeholder: 'مثال: 10$ / Plus' }),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
-        { id: 'xbox', name: 'إكس بوكس', icon: 'gamepad', fields: [
+        { id: 'xbox', name: 'إكس بوكس', icon: 'gamepad', img: './icons/xbox.png?v=1', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', {}),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
-        { id: 'steam', name: 'ستيم', icon: 'gamepad', fields: [
+        { id: 'steam', name: 'ستيم', icon: 'gamepad', img: './icons/steam.png?v=1', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', {}),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
