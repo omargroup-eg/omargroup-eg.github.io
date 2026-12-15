@@ -932,9 +932,9 @@
       '<h1 style="font-size:24px">ادخل من الباب بتاعك</h1>' +
       '<p>موظف، أو عميل، أو المدير.</p></div>';
     html += '<div class="og-doors">' +
-      '<a class="og-door" href="#/staff"><span class="og-tile-ic">' + ic('user') + '</span><b>موظف</b><span>كود وباسورد من المدير</span></a>' +
-      '<a class="og-door" href="#/customer"><span class="og-tile-ic">' + ic('bag') + '</span><b>عميل</b><span>تسجيل جديد أو دخول</span></a>' +
-      '<a class="og-door" href="#/manager"><span class="og-tile-ic">' + ic('gear') + '</span><b>المدير</b><span>كود وباسورد</span></a>' +
+      '<a class="og-door" href="#/staff"><span class="og-door-ic">' + ic('user') + '</span><b>موظف</b></a>' +
+      '<a class="og-door" href="#/customer"><span class="og-door-ic">' + ic('bag') + '</span><b>عميل</b></a>' +
+      '<a class="og-door" href="#/manager"><span class="og-door-ic">' + ic('gear') + '</span><b>المدير</b></a>' +
       '</div>';
     if (!isStandalone()) {
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
