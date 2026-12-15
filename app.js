@@ -481,14 +481,29 @@
     lines.push('التاريخ: ' + fmtDate(o.ts));
     return lines.join('\n');
   }
+  /* أي رقم واتساب بيتحول لدولي: 01227372220 ← 201227372220 */
+  function waNumber(v) {
+    var n = digits(v);
+    if (!n) return '';
+    while (n.charAt(0) === '0') n = n.slice(1);
+    if (!n) return '';
+    if (n.indexOf('20') === 0) return n;
+    if (n.length === 10 && n.charAt(0) === '1') return '20' + n;
+    return n;
+  }
+  function waValid(n) {
+    if (!n) return false;
+    if (/^20[1][0125][0-9]{8}$/.test(n)) return true;   // موبايل مصري
+    return n.length >= 11 && n.length <= 15;            // دولي
+  }
   function waLink(text) {
-    var n = digits(settings().whatsapp);
+    var n = waNumber(settings().whatsapp);
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
   }
   /* الرقم المؤقت: مش بنفتح واتساب على رقم مش حقيقي */
   function waReady() {
-    var n = digits(settings().whatsapp);
-    return n.length >= 10 && n !== '201000000000';
+    var n = waNumber(settings().whatsapp);
+    return waValid(n) && n !== '201000000000';
   }
 
   /* ---------------- chrome ---------------- */
@@ -1519,7 +1534,8 @@
     html += '<form class="og-settings" id="set-form">';
     html += '<div class="og-field"><label>رقم واتساب استقبال الطلبات</label>' +
       '<input class="og-input" id="st_wa" type="tel" inputmode="numeric" dir="ltr" value="' + esc(s.whatsapp) + '">' +
-      '<div class="og-hint">بالصيغة الدولية بدون + (مثال: 201012345678). افتح نفس الرقم على واتساب الويب في المحل عشان الإشعار ييجي على الكمبيوتر. الرقم الافتراضي لكل الأجهزة في <b>config.js</b>.</div></div>';
+      '<div class="og-err" id="err_wa" hidden></div>' +
+      '<div class="og-hint">اكتبه محلي <span dir="ltr" data-latin>01227372220</span> أو دولي <span dir="ltr" data-latin>201227372220</span> — التطبيق بيحوّله لوحده للصيغة الدولية. افتح نفس الرقم على واتساب الويب في المحل عشان الإشعار ييجي على الكمبيوتر. الرقم الافتراضي لكل الأجهزة في <b>config.js</b>.</div></div>';
     html += '<div class="og-field"><label>نسبة العمولة على المدفوعات (%)</label>' +
       '<input class="og-input" id="st_pct" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionPercent)) + '">' +
       '<div class="og-hint">٠ = مفيش عمولة. لو حطيت نسبة، بتتحسب على مبلغ الطلب وتظهر في المراجعة.</div></div>';
@@ -2809,6 +2825,8 @@
     if (waReady()) {
       var url = waLink(orderText(o));
       try { window.open(url, '_blank'); } catch (e) {}
+    } else {
+      toast('الطلب اتحفظ. رقم واتساب المحل ناقص، فالمحل لازم يظبطه من الإعدادات.');
     }
     location.hash = '#/done/' + o.id;
   }
@@ -3256,13 +3274,21 @@
       return;
     }
     if (f.id === 'set-form') {
+      var waRaw = document.getElementById('st_wa').value || '';
+      var waNorm = waNumber(waRaw);
+      var waErr = document.getElementById('err_wa');
+      if (waRaw.trim() && !waValid(waNorm)) {
+        if (waErr) { waErr.textContent = 'رقم الواتساب ناقص. اكتبه محلي (01227372220) أو دولي (201227372220).'; waErr.hidden = false; }
+        return;
+      }
+      if (waErr) waErr.hidden = true;
       var presets = (document.getElementById('st_presets').value || '')
         .replace(/[\u066C\u060C]/g, ',')
         .split(',')
         .map(function (x) { return Number(latinDigits(String(x).trim())); })
         .filter(function (n) { return n > 0; });
       var patch = {
-        whatsapp: digits(document.getElementById('st_wa').value),
+        whatsapp: waNorm,
         commissionPercent: numVal('st_pct'),
         commissionFixed: numVal('st_fixed'),
         rechargePresets: presets.length ? presets : DEFAULT_SETTINGS.rechargePresets,
