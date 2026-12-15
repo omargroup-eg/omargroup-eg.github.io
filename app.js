@@ -1291,6 +1291,9 @@
     return html;
   }
 
+  function statusLabel(st) {
+    return st === 'done' ? 'تم التنفيذ' : (st === 'cancel' ? 'ملغي' : (st === 'new' ? 'جديد' : (st || '')));
+  }
   function orderCard(o) {
     var pill = pillFor(o);
     var cls = pill.cls, label = pill.label;
@@ -2992,7 +2995,7 @@
       var lst = orders(), ord = null;
       for (var oi = 0; oi < lst.length; oi++) if (lst[oi].id === oid) ord = lst[oi];
       if (!ord) return;
-      var before = (ord.customer && ord.customer.name || '') + ' · ' + egp(ord.amount || 0) + ' · ' + (ord.status || '');
+      var before = (ord.customer && ord.customer.name || '') + ' · ' + egp(ord.amount || 0) + ' · ' + statusLabel(ord.status);
       var nAmtO = numVal('or_amount');
       var nNameO = (document.getElementById('or_name').value || '').trim();
       var nPhoneO = (document.getElementById('or_phone').value || '').trim();
@@ -3007,7 +3010,7 @@
       ord.status = document.getElementById('or_status').value;
       saveOrders(lst);
       logAudit({ action: 'edit', opId: oid, label: 'طلب ' + oid, before: before,
-                 after: nNameO + ' · ' + egp(nAmtO) + ' · ' + ord.status });
+                 after: nNameO + ' · ' + egp(nAmtO) + ' · ' + statusLabel(ord.status) });
       toast('الطلب اتعدل');
       location.hash = '#/manager'; render(); return;
     }
