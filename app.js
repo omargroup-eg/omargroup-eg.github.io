@@ -482,12 +482,85 @@
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
     }, 1000);
   }
+  var WHEEL = { rot: 0, drag: null, timer: null, idx: 0 };
+  function wheelPos(root) {
+    var items = root.querySelectorAll('.og-wheel-item');
+    var n = items.length;
+    if (!n) return;
+    var w = root.clientWidth || 360;
+    var R = Math.max(120, Math.min(340, w * 0.42));
+    var step = 360 / n;
+    for (var i = 0; i < n; i++) {
+      var a = (i * step + WHEEL.rot) * Math.PI / 180;
+      var x = Math.sin(a) * R;
+      var c = Math.cos(a);
+      var el = items[i];
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+      el.style.opacity = c > -0.2 ? (0.42 + 0.58 * Math.max(0, c)) : 0;
+      el.style.zIndex = String(100 + Math.round(c * 50));
+    }
+    var front = ((Math.round(-WHEEL.rot / step) % n) + n) % n;
+    WHEEL.idx = front;
+    var dots = root.parentElement ? root.parentElement.querySelectorAll('.og-wheel-dots i') : [];
+    for (var d = 0; d < dots.length; d++) dots[d].className = d === front ? 'on' : '';
+  }
+  function wheelMove(root, dir) {
+    var n = root.querySelectorAll('.og-wheel-item').length || 6;
+    WHEEL.rot -= dir * (360 / n);
+    wheelPos(root);
+  }
+  function initWheel() {
+    var root = document.querySelector('.og-wheel');
+    if (!root) return;
+    var n = root.querySelectorAll('.og-wheel-item').length;
+    if (!n) return;
+    WHEEL.rot = 0; WHEEL.drag = null;
+    wheelPos(root);
+    clearInterval(WHEEL.timer);
+    WHEEL.timer = setInterval(function () {
+      if (!document.body.contains(root)) { clearInterval(WHEEL.timer); return; }
+      if (WHEEL.drag) return;
+      wheelMove(root, 1);
+    }, 2800);
+    root.addEventListener('pointerdown', function (e) {
+      WHEEL.drag = { x: e.clientX, rot: WHEEL.rot, moved: 0 };
+      root.classList.add('is-dragging');
+    });
+    root.addEventListener('pointermove', function (e) {
+      if (!WHEEL.drag) return;
+      var dx = e.clientX - WHEEL.drag.x;
+      WHEEL.drag.moved = Math.abs(dx);
+      WHEEL.rot = WHEEL.drag.rot + dx * 0.35;
+      wheelPos(root);
+    });
+    function end() {
+      if (!WHEEL.drag) return;
+      var moved = WHEEL.drag.moved;
+      WHEEL.drag = null;
+      root.classList.remove('is-dragging');
+      var step = 360 / n;
+      WHEEL.rot = Math.round(WHEEL.rot / step) * step;
+      wheelPos(root);
+      root.setAttribute('data-moved', moved > 8 ? '1' : '0');
+    }
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+    root.addEventListener('pointerleave', end);
+    root.addEventListener('click', function (e) {
+      if (root.getAttribute('data-moved') === '1') {
+        e.preventDefault();
+        root.setAttribute('data-moved', '0');
+      }
+    }, true);
+    window.addEventListener('resize', function () { wheelPos(root); });
+  }
   function wheelHTML() {
     var cats = CATS.slice(0, 6);
     return '<div class="og-wheel">' + cats.map(function (c) {
       return '<a class="og-wheel-item" href="#/cat/' + c.id + '">' +
         '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      '<div class="og-wheel-dots">' + cats.map(function () { return '<i></i>'; }).join('') + '</div>';
   }
 
   function renderHome(query) {
@@ -1332,6 +1405,7 @@
       html = renderMissing();
     }
     appEl.innerHTML = html;
+    if (document.querySelector('.og-wheel')) initWheel();
     var q = document.getElementById('q');
     if (q && homeQuery) { q.focus(); try { q.setSelectionRange(homeQuery.length, homeQuery.length); } catch (e) {} }
     var aq = document.getElementById('aq');
