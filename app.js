@@ -1203,6 +1203,18 @@
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news.length + '</b></div>' +
       '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div></div>';
     var todayT = opsTotals(opsOfDay(new Date()));
+    var sh = currentShift();
+    if (!sh) {
+      html += '<a class="og-shift-start" href="#/staff/shift">' +
+        '<b>ابدأ ورديتك</b><span>اكتب كاش الدرج ورصيد فودافون كاش قبل ما تبدأ.</span>' +
+        '<span class="og-shift-cta">تسجيل الافتتاحي</span></a>';
+    } else {
+      html += '<div class="og-shift-box">' +
+        '<div class="og-shift-line"><span>افتتاحي الدرج</span><b>' + egp(sh.opening) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ١</span><b>' + egp(sh.vf1) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢</span><b>' + egp(sh.vf2) + '</b></div>' +
+        '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
+    }
     html += '<a class="og-cash-tile" href="#/staff/ops">' +
       '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
@@ -1454,6 +1466,39 @@
     return html;
   }
 
+  /* ---- الوردية: الرصيد الافتتاحي ---- */
+  var SHK = 'og_shifts_v1';
+  function shifts() { return read(SHK, {}) || {}; }
+  function saveShifts(o) { write(SHK, o); }
+  function shiftKey(code) {
+    var d = new Date();
+    var day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    return (code || (session() || {}).code || 'x') + '|' + day;
+  }
+  function currentShift() { return shifts()[shiftKey()] || null; }
+  function saveShift(rec) {
+    var all = shifts();
+    all[shiftKey()] = rec;
+    saveShifts(all);
+    return rec;
+  }
+  function shiftCounts(code) {
+    var day = new Date();
+    return opsOfDay(day).filter(function (o) { return !code || o.employeeCode === code; });
+  }
+  function shiftSummary(code) {
+    var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
+    var list = shiftCounts(code);
+    var t = opsTotals(list);
+    var opening = sh ? Number(sh.opening || 0) : 0;
+    return {
+      shift: sh, totals: t, opening: opening,
+      expected: Math.round((opening + t.in - t.out) * 100) / 100,
+      counted: sh && sh.counted != null ? Number(sh.counted) : null,
+      diff: sh && sh.counted != null ? Math.round((Number(sh.counted) - (opening + t.in - t.out)) * 100) / 100 : null
+    };
+  }
+
   /* ---- عمليات الكاش: الشاشة ---- */
   function renderCashOps(scope) {
     var isMgr = scope === 'manager';
@@ -1471,6 +1516,22 @@
       '<div class="og-cash-cell og-cash-cell--net"><span>الصافي</span><b>' + egp(t.net) + '</b></div>' +
       '</div>' +
       '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>';
+    var sum = shiftSummary();
+    html += '<div class="og-expect">' +
+      '<div class="og-expect-line"><span>الافتتاحي</span><b>' + egp(sum.opening) + '</b></div>' +
+      '<div class="og-expect-line"><span>المتوقع في الدرج</span><b>' + egp(sum.expected) + '</b></div>' +
+      '<div class="og-expect-hint">الافتتاحي + داخل − خارج</div>';
+    if (!isMgr) {
+      html += '<form class="og-expect-form" id="count-form">' +
+        '<div class="og-field"><label>عدّ الدرج آخر اليوم</label>' +
+        '<input class="og-input" id="ct_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ اللي عدّيته" value="' + (sum.counted != null ? sum.counted : '') + '"></div>' +
+        '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">حساب الفرق</button></form>';
+    }
+    if (sum.counted != null) {
+      var dcls = sum.diff === 0 ? 'ok' : (sum.diff > 0 ? 'plus' : 'minus');
+      html += '<div class="og-diff og-diff--' + dcls + '"><span>' + (sum.diff === 0 ? 'مطابق' : (sum.diff > 0 ? 'زيادة' : 'عجز')) + '</span><b>' + egp(Math.abs(sum.diff)) + '</b></div>';
+    }
+    html += '</div>';
     if (!isMgr) {
       html += '<div class="og-ops-actions">' +
         '<a class="og-op-btn" href="#/staff/service"><b>خدمات عامة</b><span>فاتورة كهربا/مياه/غاز أو خدمة حكومية</span></a>' +
@@ -1487,17 +1548,23 @@
         var byEmp = {};
         today.forEach(function (o) {
           var k = o.employee || 'غير معروف';
-          if (!byEmp[k]) byEmp[k] = { in: 0, out: 0, n: 0 };
-          if (o.dir === 'out') byEmp[k].out += Number(o.amount || 0); else byEmp[k].in += Number(o.amount || 0);
+          if (!byEmp[k]) byEmp[k] = { in: 0, out: 0, n: 0, code: o.employeeCode || '' };
+          if (o.dir === 'out') byEmp[k].out += Number(o.amount || 0);
+          else if (o.dir === 'in') byEmp[k].in += Number(o.amount || 0);
           byEmp[k].n++;
         });
         html += '<div class="og-section-title"><h2>كل الموظفين النهاردة</h2></div>';
         Object.keys(byEmp).forEach(function (k) {
           var v = byEmp[k];
+          var s2 = shiftSummary(v.code);
+          var exp = Math.round((s2.opening + v.in - v.out) * 100) / 100;
           html += '<div class="og-order" style="margin-bottom:8px"><div class="og-order-top"><b>' + esc(k) + '</b>' +
             '<span class="og-pill og-pill--done">' + v.n + ' عملية</span></div>' +
-            '<div class="og-spread" style="margin-top:6px"><span class="og-small og-muted">داخل ' + egp(v.in) + ' · خارج ' + egp(v.out) + '</span>' +
-            '<b style="font-size:13px">' + egp(v.in - v.out) + '</b></div></div>';
+            '<div class="og-mini"><span>افتتاحي<b>' + egp(s2.opening) + '</b></span>' +
+            '<span>داخل<b>' + egp(v.in) + '</b></span>' +
+            '<span>خارج<b>' + egp(v.out) + '</b></span></div>' +
+            '<div class="og-mini"><span>المتوقع<b>' + egp(exp) + '</b></span>' +
+            '<span>الفرق<b>' + (s2.counted != null ? egp(Math.round((s2.counted - exp) * 100) / 100) : '—') + '</b></span></div></div>';
         });
         html += '<div class="og-section-title"><h2>آخر العمليات</h2></div>';
       }
@@ -1532,6 +1599,29 @@
     html += '<div class="og-err" id="so_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل العملية</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
+    return html;
+  }
+
+  /* ---- بداية الوردية ---- */
+  function renderShiftStart() {
+    var sh = currentShift();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">بداية الوردية</h1><p class="og-sub">اكتب اللي بتستلمه النهاردة، وده اللي الحركة هتتحسب عليه.</p>';
+    html += '<form class="og-settings" id="shift-form">';
+    html += '<div class="og-field"><label>كاش الدرج اللي بتستلمه <span style="color:#C0392B">*</span></label>' +
+      '<input class="og-input" id="sh_open" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? sh.opening : '') + '"></div>';
+    html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ١</label>' +
+      '<input class="og-input" id="sh_vf1" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf1 : '') + '"></div>';
+    html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ٢</label>' +
+      '<input class="og-input" id="sh_vf2" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf2 : '') + '"></div>';
+    html += '<div class="og-err" id="sh_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
+    if (sh) {
+      html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
+    }
+    html += '</div></main>';
     return html;
   }
 
@@ -1831,6 +1921,7 @@
       else if (parts[1] === 'service') html = renderServiceOp();
       else if (parts[1] === 'advance') html = renderAdvanceOp();
       else if (parts[1] === 'cashout') html = renderCashOut();
+      else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
     } else if (view === 'customer') {
       if (role === 'customer') { location.hash = '#/'; return; }
@@ -2224,6 +2315,30 @@
       saveOrders(all);
       addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id });
       toast('السداد اتسجل، ' + egp(sAmt));
+      render();
+      return;
+    }
+    if (f.id === 'shift-form') {
+      var shOpen = Number(document.getElementById('sh_open').value || 0);
+      var shVf1 = Number(document.getElementById('sh_vf1').value || 0);
+      var shVf2 = Number(document.getElementById('sh_vf2').value || 0);
+      var shErr = document.getElementById('sh_err');
+      if (!shOpen || shOpen <= 0) { shErr.textContent = 'اكتب كاش الدرج اللي بتستلمه'; shErr.hidden = false; return; }
+      var prev = currentShift();
+      saveShift({ opening: shOpen, vf1: shVf1, vf2: shVf2, startedAt: (prev && prev.startedAt) || nowISO(),
+                  by: (session() || {}).name || '', code: (session() || {}).code || '', counted: prev ? prev.counted : null });
+      toast('الوردية بدأت، افتتاحي ' + egp(shOpen));
+      location.hash = '#/staff';
+      render();
+      return;
+    }
+    if (f.id === 'count-form') {
+      var ctAmt = Number(document.getElementById('ct_amount').value || 0);
+      var cur = currentShift();
+      if (!cur) { toast('ابدأ الوردية الأول من «بداية الوردية»'); return; }
+      cur.counted = ctAmt;
+      saveShift(cur);
+      toast('الفرق اتحسب');
       render();
       return;
     }
