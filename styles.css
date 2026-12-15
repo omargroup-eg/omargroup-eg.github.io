@@ -202,6 +202,8 @@ img{display:block}
 .og-total b{font-size:20px}
 .og-note{margin-top:12px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
 .og-note svg{width:15px;height:15px;flex:none;margin-top:2px}
+.og-warn{margin-top:12px;font-size:12.5px;line-height:1.6;color:#7A4A00;background:#FFF4E0;border:1px solid #F0D9AE;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.og-warn svg{width:15px;height:15px;flex:none;margin-top:2px;color:#B26A00}
 
 /* ---------- done ---------- */
 .og-done{text-align:center;padding:30px 20px}
@@ -260,10 +262,13 @@ img{display:block}
 .og-toast.is-on{opacity:1;transform:translateY(0)}
 
 /* ---------- install ---------- */
-.og-install{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;
+.og-install{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;width:100%;
+  text-align:right;font-family:inherit;cursor:pointer;
   background:#fff;border:1px dashed #D9D2C4;border-radius:14px;font-size:12.5px;color:var(--muted)}
+.og-install:hover{border-color:#C62828;background:#FFFDF9}
 .og-install svg{width:22px;height:22px;color:var(--amber-deep);flex:none}
-.og-install b{color:var(--ink);display:block;font-size:13px}
+.og-install b{color:var(--ink);display:block;font-size:13px;margin-bottom:2px}
+.og-install span{display:block;line-height:1.55}
 
 @media(min-width:960px){
   .og-hero{padding:30px 28px}

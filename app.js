@@ -385,13 +385,13 @@
       ' - ' + pad(h12) + ':' + pad(d.getMinutes()) + ' ' + ap;
   }
   function fmtDateHTML(ts) { return '<span dir="ltr">' + esc(fmtDate(ts)) + '</span>'; }
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = document.getElementById('toast');
     if (!t) return;
     t.textContent = msg;
     t.classList.add('is-on');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
+    toast._t = setTimeout(function () { t.classList.remove('is-on'); }, ms || 2600);
   }
   function isMobile(v) { return /^01[0125][0-9]{8}$/.test(digits(v)); }
   function isLandline(v) { return /^0[2-9][0-9]{6,8}$/.test(digits(v)); }
@@ -430,6 +430,11 @@
   function waLink(text) {
     var n = digits(settings().whatsapp);
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
+  }
+  /* الرقم المؤقت: مش بنفتح واتساب على رقم مش حقيقي */
+  function waReady() {
+    var n = digits(settings().whatsapp);
+    return n.length >= 10 && n !== '201000000000';
   }
 
   /* ---------------- chrome ---------------- */
@@ -614,11 +619,41 @@
     }
 
     if (!isStandalone()) {
-      html += '<div class="og-install">' + ic('install') +
-        '<div><b>ثبّت التطبيق على موبايلك</b>من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»، هيشتغل زي أي أبليكيشن.</div></div>';
+      html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
+        '<div><b>ثبّت التطبيق على الجهاز</b><span>' + (deferredPrompt ? 'دوس هنا وهيتثبت على طول، ويفتح في نافذة لوحده.' : 'دوس هنا وهنقولك الخطوة الأخيرة في المتصفح.') + '</span></div></button>';
     }
     html += footer() + '</div></main>';
     return html;
+  }
+
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    try { render(); } catch (err) {}
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    try { toast('اتثبت على الجهاز'); render(); } catch (err) {}
+  });
+
+  function doInstall() {
+    if (deferredPrompt) {
+      var p = deferredPrompt;
+      deferredPrompt = null;
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) p.userChoice.then(function () { try { render(); } catch (e) {} });
+      return;
+    }
+    var ua = navigator.userAgent || '';
+    var isEdge = /Edg\//.test(ua);
+    var isIOS = /iPad|iPhone|iPod/.test(ua);
+    var msg = isIOS
+      ? 'من سفاري: زرار المشاركة تحت، بعدين «إضافة إلى الشاشة الرئيسية».'
+      : (isEdge
+        ? 'من إيدج: زرار «…» فوق على اليمين، بعدين «Apps» وبعدها «Install this site as an app».'
+        : 'من كروم: أيقونة التثبيت اللي جنب العنوان فوق (شكل شاشة صغيرة)، أو من القائمة «⋮» اختار «تثبيت التطبيق».');
+    toast(msg, 6500);
   }
 
   function isStandalone() {
@@ -817,8 +852,12 @@
       html += '<div class="og-note">' + ic('info') + '<span>المبلغ هيتحدد من المحل ويتبعتلك على واتساب قبل التنفيذ.</span></div>';
     }
     html += '</div>';
-    html += '<div class="og-note">' + ic('wa') + '<span>الطلب هيتفتح في واتساب ' + esc(s.brand) + ' كرسالة جاهزة، ابعت الرسالة عشان الطلب يوصل.</span></div>';
-    html += '<div class="og-cta-bar"><button class="og-btn og-btn--wa" data-act="confirm">' + ic('wa') + 'إرسال الطلب على واتساب</button>' +
+    if (waReady()) {
+      html += '<div class="og-note">' + ic('wa') + '<span>الطلب هيتفتح في واتساب ' + esc(s.brand) + ' كرسالة جاهزة، ابعت الرسالة عشان الطلب يوصل.</span></div>';
+    } else {
+      html += '<div class="og-warn">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط في الإعدادات. الطلب هيتحفظ في «طلباتي»، بس مش هيتبعت لحد. قول للمسؤول يحط الرقم من شاشة الإعدادات.</span></div>';
+    }
+    html += '<div class="og-cta-bar"><button class="og-btn og-btn--wa" data-act="confirm">' + ic('wa') + (waReady() ? 'إرسال الطلب على واتساب' : 'حفظ الطلب') + '</button>' +
       '<button class="og-btn og-btn--ghost" data-act="edit" style="margin-top:8px">تعديل البيانات</button></div>';
     html += '</div></main>';
     return html;
@@ -835,12 +874,16 @@
     html += '<div class="og-card og-done">' +
       '<div class="og-done-ic">' + ic('check') + '</div>' +
       '<h1 class="og-h1">الطلب اتحفظ في «طلباتي»</h1>' +
-      '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة، كده الطلب يوصل للمحل.</p>' +
+      (waReady()
+        ? '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة، كده الطلب يوصل للمحل.</p>'
+        : '<p class="og-sub">الطلب محفوظ عندك، بس لسه مش هيتبعت للمحل.</p>') +
       '<div class="og-code">' + esc(o.id) + '</div>' +
-      '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'فتح واتساب تاني</a></div>' +
+      (waReady()
+        ? '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'فتح واتساب تاني</a></div>'
+        : '<div class="og-warn" style="margin-top:16px">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيوصل لحد دلوقتي. قول للمسؤول يحط الرقم من شاشة الإعدادات، وبعدها ابعت الطلب من «طلباتي».</span></div>') +
       '<div style="margin-top:8px"><a class="og-btn og-btn--ghost" href="#/">العودة للرئيسية</a></div>' +
       '</div>';
-    html += '<div class="og-note">' + ic('info') + '<span>لو الواتساب مفتحش، اضغط «فتح واتساب تاني». الطلب محفوظ في «طلباتي» على الجهاز ده.</span></div>';
+    if (waReady()) html += '<div class="og-note">' + ic('info') + '<span>لو الواتساب مفتحش، اضغط «فتح واتساب تاني». الطلب محفوظ في «طلباتي» على الجهاز ده.</span></div>';
     html += '</div></main>';
     return html;
   }
@@ -964,7 +1007,9 @@
         (o.amount != null ? '<div class="og-rowline"><dt>المبلغ</dt><dd>' + egp(o.amount) + '</dd></div>' : '') +
         (o.commission > 0 ? '<div class="og-rowline"><dt>العمولة</dt><dd>' + egp(o.commission) + '</dd></div>' : '') +
         '</dl>' +
-        '<div style="margin-top:10px"><a class="og-btn og-btn--ghost og-btn--sm" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'إرسال على واتساب</a></div>' +
+        '<div style="margin-top:10px">' + (waReady()
+          ? '<a class="og-btn og-btn--ghost og-btn--sm" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'إرسال على واتساب</a>'
+          : '<div class="og-warn">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيتبعت لحد دلوقتي.</span></div>') + '</div>' +
       '</details>' +
       '<div class="og-status-btns">' +
         '<button class="og-chip' + (o.status === 'new' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="new">جديد</button>' +
@@ -1454,8 +1499,10 @@
     saveOrders(list);
     cloudAddOrder(o);
     write(K.draft, null);
-    var url = waLink(orderText(o));
-    try { window.open(url, '_blank'); } catch (e) {}
+    if (waReady()) {
+      var url = waLink(orderText(o));
+      try { window.open(url, '_blank'); } catch (e) {}
+    }
     location.hash = '#/done/' + o.id;
   }
 
@@ -1470,6 +1517,8 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var inst = e.target.closest('[data-act="install"]');
+    if (inst) { doInstall(); return; }
     var chip = e.target.closest('[data-chips] button');
     if (chip) {
       var key = chip.parentElement.getAttribute('data-chips');
