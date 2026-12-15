@@ -1202,7 +1202,14 @@
     html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news.length + '</b></div>' +
       '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div></div>';
+    var todayT = opsTotals(opsOfDay(new Date()));
+    html += '<a class="og-cash-tile" href="#/staff/ops">' +
+      '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
+      '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
+      '</a>';
     html += '<div class="og-navtiles">' +
+      '<a class="og-tile" href="#/staff/service"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>خدمات عامة</b><span>فاتورة أو خدمة حكومية</span></span></a>' +
+      '<a class="og-tile" href="#/staff/advance"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></span></a>' +
       '<a class="og-tile" href="#/staff/credit"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>شحن آجل</b><span>طلب آجل باسم اللي خده</span></span></a>' +
       '<a class="og-tile" href="#/staff/settle"><span class="og-tile-ic">' + ic('check') + '</span><span><b>تسجيل سداد</b><span>' + openCredits().length + ' آجل مفتوح</span></span></a>' +
       '</div>';
@@ -1377,6 +1384,50 @@
     return { cls: 'new', label: 'جديد' };
   }
 
+  /* ---- عمليات الكاش ---- */
+  var OPK = 'og_ops_v1';
+  var OP_TYPES = {
+    credit:  { label: 'شحن آجل',   dir: 'out' },
+    settle:  { label: 'تسجيل سداد', dir: 'in' },
+    service: { label: 'خدمات عامة', dir: 'in' },
+    advance: { label: 'تحصيل سلفة', dir: 'in' }
+  };
+  function ops() { return read(OPK, []) || []; }
+  function saveOps(l) { write(OPK, l); }
+  function addOp(o) {
+    var ses = session() || {};
+    var rec = Object.assign({
+      id: 'OP-' + Date.now(),
+      ts: nowISO(),
+      employee: ses.name || '',
+      employeeCode: ses.code || '',
+      dir: (OP_TYPES[o.type] || {}).dir || 'in'
+    }, o);
+    var l = ops(); l.unshift(rec); saveOps(l);
+    return rec;
+  }
+  function sameDay(iso, d) {
+    var a = new Date(iso), b = d || new Date();
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+  function opsOfDay(day) { return ops().filter(function (o) { return sameDay(o.ts, day); }); }
+  function opsTotals(list) {
+    var t = { in: 0, out: 0 };
+    list.forEach(function (o) {
+      var v = Number(o.amount || 0);
+      if (o.dir === 'out') t.out += v; else t.in += v;
+    });
+    t.net = t.in - t.out;
+    return t;
+  }
+  function opTypeLabel(t) { return (OP_TYPES[t] || {}).label || t; }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+  }
+
   /* ---- staff: طلب آجل ---- */
   function renderCreditForm() {
     var ses = session() || {};
@@ -1396,6 +1447,99 @@
     html += '<div class="og-err" id="cr_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل الطلب آجل</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form></div></main>';
+    return html;
+  }
+
+  /* ---- عمليات الكاش: الشاشة ---- */
+  function renderCashOps(scope) {
+    var isMgr = scope === 'manager';
+    var list = opsOfDay(new Date());
+    if (isMgr) list = ops(); // المدير يشوف الكل، بس المجاميع لليوم
+    var today = opsOfDay(new Date());
+    var t = opsTotals(today);
+    var back = isMgr ? '#/manager' : '#/staff';
+    var html = topbar({ right: '<a class="og-iconbtn" href="' + back + '" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">عمليات الكاش</h1><p class="og-sub">' + (isMgr ? 'كل الموظفين' : 'حركتك النهاردة') + ' · ' + fmtDate(nowISO()) + '</p>';
+    html += '<div class="og-cash">' +
+      '<div class="og-cash-cell"><span>داخل</span><b>' + egp(t.in) + '</b></div>' +
+      '<div class="og-cash-cell"><span>خارج</span><b>' + egp(t.out) + '</b></div>' +
+      '<div class="og-cash-cell og-cash-cell--net"><span>الصافي</span><b>' + egp(t.net) + '</b></div>' +
+      '</div>';
+    if (!isMgr) {
+      html += '<div class="og-ops-actions">' +
+        '<a class="og-op-btn" href="#/staff/service"><b>خدمات عامة</b><span>فاتورة كهربا/مياه/غاز أو خدمة حكومية</span></a>' +
+        '<a class="og-op-btn" href="#/staff/advance"><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></a>' +
+        '<a class="og-op-btn" href="#/staff/credit"><b>شحن آجل</b><span>بضاعة بفلوس لسه</span></a>' +
+        '<a class="og-op-btn" href="#/staff/settle"><b>تسجيل سداد</b><span>عميل بيدفع اللي عليه</span></a>' +
+        '</div>';
+    }
+    if (!list.length) {
+      html += '<div class="og-empty">' + ic('receipt') + 'مفيش عمليات لسه.</div>';
+    } else {
+      if (isMgr) {
+        var byEmp = {};
+        today.forEach(function (o) {
+          var k = o.employee || 'غير معروف';
+          if (!byEmp[k]) byEmp[k] = { in: 0, out: 0, n: 0 };
+          if (o.dir === 'out') byEmp[k].out += Number(o.amount || 0); else byEmp[k].in += Number(o.amount || 0);
+          byEmp[k].n++;
+        });
+        html += '<div class="og-section-title"><h2>كل الموظفين النهاردة</h2></div>';
+        Object.keys(byEmp).forEach(function (k) {
+          var v = byEmp[k];
+          html += '<div class="og-order" style="margin-bottom:8px"><div class="og-order-top"><b>' + esc(k) + '</b>' +
+            '<span class="og-pill og-pill--done">' + v.n + ' عملية</span></div>' +
+            '<div class="og-spread" style="margin-top:6px"><span class="og-small og-muted">داخل ' + egp(v.in) + ' · خارج ' + egp(v.out) + '</span>' +
+            '<b style="font-size:13px">' + egp(v.in - v.out) + '</b></div></div>';
+        });
+        html += '<div class="og-section-title"><h2>آخر العمليات</h2></div>';
+      }
+      html += list.slice(0, 60).map(function (o) {
+        return '<div class="og-op-row">' +
+          '<span class="og-op-badge og-op-badge--' + (o.dir === 'out' ? 'out' : 'in') + '">' + esc(opTypeLabel(o.type)) + '</span>' +
+          '<span class="og-op-main"><b>' + esc(o.customer || '') + '</b>' +
+          '<span class="og-small og-muted">' + esc(o.service || '') + (isMgr && o.employee ? ' · ' + esc(o.employee) : '') + '</span></span>' +
+          '<span class="og-op-amt ' + (o.dir === 'out' ? 'is-out' : 'is-in') + '">' + (o.dir === 'out' ? '-' : '+') + egp(o.amount) + '</span>' +
+          '<span class="og-op-time">' + fmtTime(o.ts) + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ---- خدمة عامة ---- */
+  function renderServiceOp() {
+    var opts = allServices().map(function (x) {
+      return '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>';
+    }).join('');
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">خدمات عامة</h1><p class="og-sub">فاتورة أو خدمة حكومية خلصها المحل للعميل.</p>';
+    html += '<form class="og-settings" id="service-op-form">';
+    html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="so_svc">' + opts + '</select></div>';
+    html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="so_name" type="text" placeholder="اسم العميل"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="so_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="so_note" placeholder="رقم العداد أو أي تفاصيل"></textarea></div>';
+    html += '<div class="og-err" id="so_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">تسجيل العملية</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
+    return html;
+  }
+
+  /* ---- تحصيل سلفة ---- */
+  function renderAdvanceOp() {
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">تحصيل سلفة</h1><p class="og-sub">فلوس كانت طلعت سلفة ورجعت تاني.</p>';
+    html += '<form class="og-settings" id="advance-op-form">';
+    html += '<div class="og-field"><label>اسم الشخص <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_name" type="text" placeholder="اسم اللي رجّع السلفة"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="ad_note" placeholder="أي تفاصيل"></textarea></div>';
+    html += '<div class="og-err" id="ad_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">تسجيل التحصيل</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
     return html;
   }
 
@@ -1641,6 +1785,7 @@
       if (role !== 'manager') {
         html = (parts[1] === 'setpass' && pendingManagerCode) ? renderManagerSetPass() : renderManagerLogin();
       } else if (parts[1] === 'employees') html = renderEmployees();
+      else if (parts[1] === 'ops') html = renderCashOps('manager');
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
@@ -1658,6 +1803,9 @@
       if (role !== 'staff' && role !== 'manager' && role !== 'supervisor') html = renderEmpLogin('staff');
       else if (parts[1] === 'credit') html = renderCreditForm();
       else if (parts[1] === 'settle') html = renderSettle();
+      else if (parts[1] === 'ops') html = renderCashOps('staff');
+      else if (parts[1] === 'service') html = renderServiceOp();
+      else if (parts[1] === 'advance') html = renderAdvanceOp();
       else html = renderStaffHome();
     } else if (view === 'customer') {
       if (role === 'customer') { location.hash = '#/'; return; }
@@ -2027,6 +2175,7 @@
         executedBy: (session() || {}).name || '', executedAt: nowISO()
       };
       var list = orders(); list.unshift(o); saveOrders(list);
+      addOp({ type: 'credit', customer: cName, phone: digits(cPhone), service: svc.svc.name, amount: cAmt, note: cNote, orderId: o.id });
       toast('الطلب اتسجل آجل، ' + egp(cAmt));
       location.hash = '#/staff';
       render();
@@ -2048,7 +2197,36 @@
       target.payments.push({ ts: nowISO(), amount: sAmt, by: sBy });
       if (creditRemaining(target) <= 0.01) target.settledAt = nowISO();
       saveOrders(all);
+      addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id });
       toast('السداد اتسجل، ' + egp(sAmt));
+      render();
+      return;
+    }
+    if (f.id === 'service-op-form') {
+      var soKey = document.getElementById('so_svc').value;
+      var soName = (document.getElementById('so_name').value || '').trim();
+      var soAmt = Number(document.getElementById('so_amount').value || 0);
+      var soNote = (document.getElementById('so_note').value || '').trim();
+      var soErr = document.getElementById('so_err');
+      if (soName.length < 2) { soErr.textContent = 'اكتب اسم العميل'; soErr.hidden = false; return; }
+      if (!soAmt || soAmt <= 0) { soErr.textContent = 'اكتب المبلغ'; soErr.hidden = false; return; }
+      var soSvc = findService(soKey);
+      addOp({ type: 'service', customer: soName, service: soSvc ? soSvc.svc.name : '', catTitle: soSvc ? soSvc.cat.title : '', amount: soAmt, note: soNote });
+      toast('العملية اتسجلت، ' + egp(soAmt));
+      location.hash = '#/staff/ops';
+      render();
+      return;
+    }
+    if (f.id === 'advance-op-form') {
+      var adName = (document.getElementById('ad_name').value || '').trim();
+      var adAmt = Number(document.getElementById('ad_amount').value || 0);
+      var adNote = (document.getElementById('ad_note').value || '').trim();
+      var adErr = document.getElementById('ad_err');
+      if (adName.length < 2) { adErr.textContent = 'اكتب اسم الشخص'; adErr.hidden = false; return; }
+      if (!adAmt || adAmt <= 0) { adErr.textContent = 'اكتب المبلغ'; adErr.hidden = false; return; }
+      addOp({ type: 'advance', customer: adName, service: 'سلفة', amount: adAmt, note: adNote });
+      toast('التحصيل اتسجل، ' + egp(adAmt));
+      location.hash = '#/staff/ops';
       render();
       return;
     }
