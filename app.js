@@ -2782,8 +2782,10 @@
       return;
     }
     if (f.id === 'set-form') {
-      var presets = latinDigits(document.getElementById('st_presets').value || '')
-        .split(/[,\u066C\u060C]/).map(function (x) { return Number(String(x).trim()); })
+      var presets = (document.getElementById('st_presets').value || '')
+        .replace(/[\u066C\u060C]/g, ',')
+        .split(',')
+        .map(function (x) { return Number(latinDigits(String(x).trim())); })
         .filter(function (n) { return n > 0; });
       var patch = {
         whatsapp: digits(document.getElementById('st_wa').value),
