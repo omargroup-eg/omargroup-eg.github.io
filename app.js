@@ -1480,6 +1480,7 @@
   function opTypeLabel(t) { return (OP_TYPES[t] || {}).label || t; }
   function fmtTime(iso) {
     var d = new Date(iso);
+    if (!iso || isNaN(d.getTime())) return '—';
     var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م';
     var h12 = h % 12; if (h12 === 0) h12 = 12;
     return arDigits(h12 + ':' + (m < 10 ? '0' + m : m)) + ' ' + ap;
@@ -1694,7 +1695,10 @@
     html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
     if (sh) {
-      html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
+      var sAt = sh && sh.startedAt ? new Date(sh.startedAt) : null;
+      if (sAt && !isNaN(sAt.getTime())) {
+        html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
+      }
     }
     html += '</div></main>';
     return html;

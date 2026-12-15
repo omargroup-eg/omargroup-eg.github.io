@@ -1,4 +1,4 @@
-const CACHE = 'omargroup-v46';
+const CACHE = 'omargroup-v47';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './config.js', './firebase-sync.js',
   './manifest.webmanifest',
