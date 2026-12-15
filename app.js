@@ -2381,6 +2381,7 @@
     var a = quranAudio();
     var n = Number(quranCfg().surah) || 1;
     if (!a.getAttribute('src') || a.getAttribute('src').indexOf('/' + n + '.mp3') === -1) { Q.alt = false; a.src = quranSrc(n); }
+    Q.startedAt = Date.now();
     var pr = a.play();
     if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); });
   }
@@ -2390,11 +2391,19 @@
     if (n > 114) n = 1;
     quranLoad(n, true);
   }
-  function quranToggle() { if (Q.playing) quranPause(); else quranPlay(); }
+  function quranToggle() {
+    var a = Q.audio;
+    var startedRecently = Q.startedAt && (Date.now() - Q.startedAt < 900);
+    var reallyPlaying = a && !a.paused && !a.ended;
+    if (reallyPlaying || startedRecently) { if (reallyPlaying) quranPause(); return; }
+    quranPlay();
+  }
   function quranArm() {
     if (Q.armed) return;
     Q.armed = true;
-    var once = function () {
+    var once = function (ev) {
+      var t = ev && ev.target;
+      if (t && t.closest && t.closest('[data-act="q-toggle"]')) return; // الزرار بيتعامل مع نفسه
       document.removeEventListener('pointerdown', once, true);
       document.removeEventListener('keydown', once, true);
       document.removeEventListener('touchstart', once, true);
