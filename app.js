@@ -148,10 +148,10 @@
       id: 'recharge', title: 'شحن رصيد', icon: 'phone',
       desc: 'أورنج · فودافون · اتصالات · وي',
       services: [
-        { id: 'orange', name: 'أورنج', kind: 'recharge' },
-        { id: 'vodafone', name: 'فودافون', kind: 'recharge' },
-        { id: 'etisalat', name: 'اتصالات', kind: 'recharge' },
-        { id: 'we', name: 'وي', kind: 'recharge' }
+        { id: 'orange', name: 'أورنج', kind: 'recharge', img: './icons/tel_orange.png' },
+        { id: 'vodafone', name: 'فودافون', kind: 'recharge', img: './icons/tel_vodafone.png' },
+        { id: 'etisalat', name: 'اتصالات', kind: 'recharge', img: './icons/tel_etisalat.png' },
+        { id: 'we', name: 'وي', kind: 'recharge', img: './icons/tel_we.png' }
       ]
     },
     {
@@ -643,7 +643,8 @@
           '<span class="og-pill og-pill--new">قريبًا</span></div>';
       }
       return '<a class="og-item" href="#/svc/' + c.id + '/' + sv.id + '">' +
-        '<span class="og-item-ic">' + ic(sv.icon || c.icon) + '</span>' +
+        (sv.img ? '<span class="og-item-ic og-item-ic--logo"><img src="' + sv.img + '" alt="' + esc(sv.name) + '"></span>'
+                : '<span class="og-item-ic">' + ic(sv.icon || c.icon) + '</span>') +
         '<span class="og-item-txt"><b>' + esc(sv.name) + '</b></span>' +
         ic('chevron', 'og-chev') + '</a>';
     }).join('') + '</div>';

@@ -315,3 +315,6 @@ img{display:block}
 
 .og-more-links{display:flex;gap:10px;justify-content:center;margin:10px 0 4px}
 .og-more-links a{font-size:12.5px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid rgba(11,27,43,.12);color:#0B1B2B;text-decoration:none}
+
+.og-item-ic--logo{background:#fff;border:1px solid rgba(11,27,43,.10);overflow:hidden;padding:3px}
+.og-item-ic--logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:6px}
