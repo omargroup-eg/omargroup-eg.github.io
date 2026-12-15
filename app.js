@@ -391,6 +391,27 @@
     var v = Number(n || 0);
     return arDigits(v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
   }
+  function localizeDigits(root) {
+    if (!root) return;
+    var skip = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function (t) {
+      var p = t.parentNode;
+      if (!p || skip[p.nodeName]) return;
+      var v = t.nodeValue, c = v;
+      c = c.replace(/([0-9]),(?=[0-9]{3}(?![0-9]))/g, '$1\u066C');
+      c = c.replace(/([\u0660-\u0669]),(?=[\u0660-\u0669]{3}(?![\u0660-\u0669]))/g, '$1\u066C');
+      c = c.replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+      if (c !== v) t.nodeValue = c;
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('input[inputmode="decimal"],input[inputmode="numeric"]'), function (el) {
+      if (el.type === 'tel' || el.type === 'date') return;
+      if (el.value) el.value = arDigits(el.value);
+      if (el.placeholder) el.placeholder = arDigits(el.placeholder);
+    });
+  }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(ts) {
     var d = new Date(ts);
@@ -755,7 +776,7 @@
     } else if (f.type === 'date') {
       out += '<input class="og-input" id="' + id + '" type="date" value="' + esc(v) + '">';
     } else if (f.type === 'number') {
-      out += '<input class="og-input" id="' + id + '" type="number" inputmode="numeric" min="1" placeholder="' + esc(f.placeholder || '') + '" value="' + esc(v) + '">';
+      out += '<input class="og-input" id="' + id + '" type="text" inputmode="numeric" placeholder="' + esc(f.placeholder || '') + '" value="' + esc(arDigits(v)) + '">';
     } else {
       var it = f.type === 'tel' || f.type === 'landline' ? 'tel' : 'text';
       out += '<input class="og-input" id="' + id + '" type="' + it + '" inputmode="' + (it === 'tel' ? 'numeric' : 'text') + '" ' +
@@ -783,7 +804,8 @@
     var values = {}, errors = {};
     flds.forEach(function (f) {
       var el = document.getElementById('f_' + f.key);
-      var val = el ? String(el.value || '').trim() : '';
+      var rawv = el ? String(el.value || '').trim() : '';
+      var val = (f.type === 'amount' || f.type === 'number') ? latinDigits(rawv) : rawv;
       if (f.type === 'amount') {
         var unknown = document.querySelector('[data-unknown="' + f.key + '"]');
         if (unknown && unknown.checked) { values[f.key] = '?'; return; }
@@ -1342,10 +1364,10 @@
       '<input class="og-input" id="st_wa" type="tel" inputmode="numeric" dir="ltr" value="' + esc(s.whatsapp) + '">' +
       '<div class="og-hint">بالصيغة الدولية بدون + (مثال: 201012345678). افتح نفس الرقم على واتساب الويب في المحل عشان الإشعار ييجي على الكمبيوتر. الرقم الافتراضي لكل الأجهزة في <b>config.js</b>.</div></div>';
     html += '<div class="og-field"><label>نسبة العمولة على المدفوعات (%)</label>' +
-      '<input class="og-input" id="st_pct" type="number" min="0" step="0.5" value="' + esc(s.commissionPercent) + '">' +
+      '<input class="og-input" id="st_pct" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionPercent)) + '">' +
       '<div class="og-hint">٠ = مفيش عمولة. لو حطيت نسبة، بتتحسب على مبلغ الطلب وتظهر في المراجعة.</div></div>';
     html += '<div class="og-field"><label>عمولة ثابتة لكل طلب (ج.م)</label>' +
-      '<input class="og-input" id="st_fixed" type="number" min="0" step="0.5" value="' + esc(s.commissionFixed) + '"></div>';
+      '<input class="og-input" id="st_fixed" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionFixed)) + '"></div>';
     html += '<div class="og-field"><label>فئات الشحن السريع (بالجنيه، مفصولة بفاصلة)</label>' +
       '<input class="og-input" id="st_presets" type="text" dir="ltr" value="' + esc((s.rechargePresets || []).join(',')) + '"></div>';
     html += '<div class="og-field"><label>ملاحظة المنتجات</label>' +
@@ -1572,7 +1594,7 @@
     if (!isMgr) {
       html += '<form class="og-expect-form" id="count-form">' +
         '<div class="og-field"><label>عدّ الدرج آخر اليوم</label>' +
-        '<input class="og-input" id="ct_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ اللي عدّيته" value="' + (sum.counted != null ? sum.counted : '') + '"></div>' +
+        '<input class="og-input" id="ct_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ اللي عدّيته" value="' + (sum.counted != null ? arDigits(sum.counted) : '') + '"></div>' +
         '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">حساب الفرق</button></form>';
     }
     if (sum.counted != null) {
@@ -1662,11 +1684,11 @@
     html += '<h1 class="og-h1">بداية الوردية</h1><p class="og-sub">اكتب اللي بتستلمه النهاردة، وده اللي الحركة هتتحسب عليه.</p>';
     html += '<form class="og-settings" id="shift-form">';
     html += '<div class="og-field"><label>كاش الدرج اللي بتستلمه <span style="color:#C0392B">*</span></label>' +
-      '<input class="og-input" id="sh_open" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? sh.opening : '') + '"></div>';
+      '<input class="og-input" id="sh_open" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? arDigits(sh.opening) : '') + '"></div>';
     html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ١</label>' +
-      '<input class="og-input" id="sh_vf1" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf1 : '') + '"></div>';
+      '<input class="og-input" id="sh_vf1" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? arDigits(sh.vf1) : '') + '"></div>';
     html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ٢</label>' +
-      '<input class="og-input" id="sh_vf2" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf2 : '') + '"></div>';
+      '<input class="og-input" id="sh_vf2" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? arDigits(sh.vf2) : '') + '"></div>';
     html += '<div class="og-err" id="sh_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
@@ -2084,6 +2106,7 @@
       html = renderMissing();
     }
     appEl.innerHTML = html;
+    try { localizeDigits(appEl); } catch (e) {}
     if (document.querySelector('.og-wheel')) initWheel();
     var q = document.getElementById('q');
     if (q && homeQuery) { q.focus(); try { q.setSelectionRange(homeQuery.length, homeQuery.length); } catch (e) {} }
@@ -2448,8 +2471,8 @@
         .filter(function (n) { return n > 0; });
       var patch = {
         whatsapp: digits(document.getElementById('st_wa').value),
-        commissionPercent: Number(document.getElementById('st_pct').value || 0),
-        commissionFixed: Number(document.getElementById('st_fixed').value || 0),
+        commissionPercent: numVal('st_pct'),
+        commissionFixed: numVal('st_fixed'),
         rechargePresets: presets.length ? presets : DEFAULT_SETTINGS.rechargePresets,
         storeNote: document.getElementById('st_store').value || DEFAULT_SETTINGS.storeNote
       };
