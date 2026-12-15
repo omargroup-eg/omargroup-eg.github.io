@@ -50,7 +50,7 @@
 
   /* ---------------- طبقة المزامنة (Firestore) ---------------- */
   var hydrating = false;
-  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1 };
+  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1, 'og_payclaims_v1': 1 };
   function isShop() {
     var r = (session() || {}).role;
     return r === 'staff' || r === 'supervisor' || r === 'manager';
@@ -1183,6 +1183,148 @@
     setInterval(function () { try { adhanTick(); } catch (e) {} }, 30000);
   }
 
+
+  /* ---------------- أرقام السداد وتأكيد التحويل ---------------- */
+  var CLAIMK = 'og_payclaims_v1';
+  var PAY_DEFAULT = {
+    vfcash: [{ n: '01000000001', label: 'شريحة ١ (رقم مؤقت)', on: true }, { n: '01000000002', label: 'شريحة ٢ (رقم مؤقت)', on: true }],
+    instapay: [{ n: '01000000003', label: 'إنستاباي ١ (رقم مؤقت)', on: true }, { n: '01000000004', label: 'إنستاباي ٢ (رقم مؤقت)', on: true }]
+  };
+  function payNumbers() {
+    var p = settings().pay || {};
+    return { vfcash: p.vfcash || PAY_DEFAULT.vfcash, instapay: p.instapay || PAY_DEFAULT.instapay };
+  }
+  function savePayNumbers(p) { saveSettings({ pay: p }); }
+  function payActive(kind) { return (payNumbers()[kind] || []).filter(function (x) { return x.on !== false; }); }
+  function claims() { return read(CLAIMK, []) || []; }
+  function saveClaims(l) { write(CLAIMK, l); }
+  function pendingClaims() { return claims().filter(function (c) { return c.status === 'pending'; }); }
+  function myClaims() {
+    var p = digits((session() || {}).phone || '');
+    return claims().filter(function (c) { return digits(c.phone) === p; });
+  }
+  function refCode() {
+    var a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    var t = '';
+    for (var i = 0; i < 4; i++) t += a.charAt(Math.floor(Math.random() * a.length));
+    return 'OG-' + t;
+  }
+  function methodLabel(m) { return m === 'instapay' ? 'إنستاباي' : 'فودافون كاش'; }
+  var payState = { step: 1, claim: null, method: 'vfcash' };
+
+  function renderCustomerPay() {
+    var ses = session() || {};
+    var rest = myCreditOrders().reduce(function (a, o) { return a + creditRemaining(o); }, 0);
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">سدّد</h1><p class="og-sub">حوّل المبلغ على أحد الأرقام، وبعدها المحل يأكد الاستلام.</p>';
+    html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
+    if (payState.step === 2 && payState.claim) {
+      var c = payState.claim;
+      var list = payActive(c.method);
+      html += '<div class="og-card og-pad" style="margin-top:14px">' +
+        '<div class="og-pay-ref"><span>الكود المرجعي</span><b data-latin dir="ltr">' + esc(c.ref) + '</b></div>' +
+        '<div class="og-small og-muted" style="margin:8px 0 12px">اكتب الكود ده في ملاحظات التحويل، وحوّل ' + egp(c.amount) + ' على أحد الأرقام دي:</div>' +
+        list.map(function (x) {
+          return '<div class="og-oc-line"><span>' + esc(x.label) + '</span><b dir="ltr" data-latin>' + esc(x.n) + '</b></div>';
+        }).join('') +
+        '<button class="og-btn og-btn--primary" style="margin-top:14px" data-act="pay-sent" type="button">تم التحويل</button>' +
+        '<div class="og-small og-muted" style="margin-top:8px">مش بنعلن إنه مدفوع — الحالة هتفضل «بانتظار التأكيد» لحد ما الموظف يشوف التحويل.</div>' +
+        '</div>';
+    } else {
+      html += '<form class="og-settings" id="pay-form" style="margin-top:14px">' +
+        '<div class="og-field"><label>الاسم</label><input class="og-input" id="pay_name" type="text" value="' + esc(ses.name || '') + '"></div>' +
+        '<div class="og-field"><label>رقم الموبايل</label><input class="og-input" id="pay_phone" type="tel" inputmode="numeric" dir="ltr" value="' + esc(ses.phone || '') + '"></div>' +
+        '<div class="og-field"><label>المبلغ</label><input class="og-input" id="pay_amount" type="text" inputmode="decimal" value="' + esc(arDigits(rest || 0)) + '"></div>' +
+        '<div class="og-field"><label>طريقة التحويل</label><div class="og-typechips">' +
+          '<button type="button" class="og-typechip' + (payState.method === 'vfcash' ? ' is-on' : '') + '" data-act="pay-method" data-m="vfcash">فودافون كاش</button>' +
+          '<button type="button" class="og-typechip' + (payState.method === 'instapay' ? ' is-on' : '') + '" data-act="pay-method" data-m="instapay">إنستاباي</button>' +
+        '</div></div>' +
+        '<div class="og-err" id="pay_err" hidden></div>' +
+        '<button class="og-btn og-btn--primary" type="submit">التالي</button></form>';
+    }
+    var mine = myClaims();
+    if (mine.length) {
+      html += '<div class="og-section-title"><h2>تحويلاتي</h2></div>';
+      html += mine.map(function (c) {
+        var st = c.status === 'confirmed'
+          ? '<span class="og-pill og-pill--done">متأكد</span>'
+          : c.status === 'rejected' ? '<span class="og-pill og-pill--cancel">مرفوض</span>'
+          : '<span class="og-pill og-pill--new">بانتظار التأكيد</span>';
+        return '<div class="og-oc"><div class="og-oc-row">' +
+          '<b class="og-oc-t">' + esc(methodLabel(c.method)) + '</b>' +
+          '<span class="og-oc-meta" data-latin dir="ltr">' + esc(c.ref) + ' · ' + fmtDateHTML(c.ts) + '</span>' +
+          '<span class="og-oc-pill">' + st + '</span>' +
+          '<b class="og-oc-amt">' + egp(c.amount) + '</b><span></span></div></div>';
+      }).join('');
+    }
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderPayClaims() {
+    var list = claims().slice().sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
+    var pend = list.filter(function (c) { return c.status === 'pending'; });
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">تحويلات العملاء</h1><p class="og-sub">العميل بيقول إنه حوّل — أكّد الاستلام بعد ما تشوف التحويل.</p>';
+    html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
+      '<div class="og-stat"><span>بانتظار التأكيد</span><b>' + pend.length + '</b></div>' +
+      '<div class="og-stat"><span>إجمالي</span><b>' + list.length + '</b></div></div>';
+    if (!list.length) html += '<div class="og-empty" style="margin-top:18px">' + ic('check') + 'مفيش تحويلات لسه.</div>';
+    else {
+      html += list.map(function (c) {
+        var st = c.status === 'confirmed'
+          ? '<span class="og-pill og-pill--done">متأكد</span>'
+          : c.status === 'rejected' ? '<span class="og-pill og-pill--cancel">مرفوض</span>'
+          : '<span class="og-pill og-pill--new">بانتظار التأكيد</span>';
+        return '<div class="og-order-admin"><div class="og-order-top"><div><b>' + esc(c.name || '') + '</b>' +
+          '<div class="og-small og-muted">' + esc(methodLabel(c.method)) + ' · <span data-latin dir="ltr">' + esc(c.ref) + '</span> · ' + fmtDateHTML(c.ts) + '</div></div>' + st + '</div>' +
+          '<div class="og-oc-line"><span>الموبايل</span><b dir="ltr" data-latin>' + esc(c.phone) + '</b></div>' +
+          '<div class="og-oc-line"><span>المبلغ</span><b>' + egp(c.amount) + '</b></div>' +
+          (c.status === 'pending' ? '<div class="og-status-btns">' +
+            '<button class="og-chip" data-act="claim-ok" data-id="' + esc(c.id) + '">تأكيد الاستلام</button>' +
+            '<button class="og-chip" data-act="claim-no" data-id="' + esc(c.id) + '">مش وصلك</button></div>' : '') +
+          '</div>';
+      }).join('');
+    }
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderPayNumbers() {
+    var p = payNumbers();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">أرقام السداد</h1><p class="og-sub">الأرقام اللي العميل بيحوّل عليها. أي تعديل بيتسجل باسمك ووقته.</p>';
+    ['vfcash', 'instapay'].forEach(function (kind) {
+      html += '<div class="og-sec"><h2 class="og-h2">' + methodLabel(kind) + '</h2>';
+      html += '<form class="og-settings" id="paynum_' + kind + '" data-kind="' + kind + '">';
+      (p[kind] || []).forEach(function (x, i) {
+        html += '<div class="og-payrow">' +
+          '<input class="og-input" data-pn="' + kind + '|' + i + '" dir="ltr" inputmode="numeric" type="tel" value="' + esc(x.n) + '">' +
+          '<input class="og-input" data-pl="' + kind + '|' + i + '" type="text" value="' + esc(x.label || '') + '" placeholder="اسم الرقم">' +
+          '<label class="og-check"><input type="checkbox" data-pon="' + kind + '|' + i + '"' + (x.on !== false ? ' checked' : '') + '> شغال</label>' +
+          '</div>';
+      });
+      html += '<div class="og-payrow og-payrow--new">' +
+        '<input class="og-input" id="pn_new_' + kind + '" dir="ltr" inputmode="numeric" type="tel" placeholder="رقم جديد">' +
+        '<input class="og-input" id="pl_new_' + kind + '" type="text" placeholder="اسم الرقم">' +
+        '<button class="og-mini-btn" type="button" data-act="paynum-add" data-kind="' + kind + '">إضافة</button></div>';
+      html += '<button class="og-btn og-btn--primary" type="submit">حفظ ' + methodLabel(kind) + '</button></form></div>';
+    });
+    var logs = audit().filter(function (a) { return a.action === 'أرقام السداد'; }).slice(0, 12);
+    if (logs.length) {
+      html += '<div class="og-sec"><h2 class="og-h2">سجل التعديلات</h2>' +
+        logs.map(function (l) {
+          return '<div class="og-small og-muted" style="padding:7px 0;border-bottom:1px dashed #EDF1EC">' +
+            esc(l.by || '') + ' · ' + fmtDateHTML(l.ts) + '<br>' + esc(l.before || '') + ' ← ' + esc(l.after || '') + '</div>';
+        }).join('') + '</div>';
+    }
+    html += '</div></main>';
+    return html;
+  }
+
   /* ---------------- حساب العميل ---------------- */
   function renderCustomerAccount() {
     var ses = session() || {};
@@ -1194,6 +1336,7 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">حسابي</h1><p class="og-sub">آجل المحل عليك، وكل عملية، وتقدر تعترض على أي عملية.</p>';
     html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
+    if (rest > 0.01) html += '<a class="og-btn og-btn--primary" href="#/customer/pay" style="margin-bottom:14px">سدّد ' + egp(rest) + '</a>';
     html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
       '<div class="og-stat"><span>إجمالي الآجل</span><b style="font-size:17px">' + egp(total) + '</b></div>' +
       '<div class="og-stat"><span>دفعت منّه</span><b style="font-size:17px">' + egp(paid) + '</b></div>' +
@@ -1566,8 +1709,8 @@
     } else {
       html += '<div class="og-shift-box">' +
         '<div class="og-shift-line"><span>افتتاحي الدرج</span><b>' + egp(sh.opening) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ١</span><b>' + egp(simBalance(1).now) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢</span><b>' + egp(simBalance(2).now) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ١' + (sh.sims && sh.sims[0] ? ' · <span dir="ltr" data-latin>' + esc(sh.sims[0]) + '</span>' : '') + '</span><b>' + egp(simBalance(1).now) + '</b></div>' +
+        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢' + (sh.sims && sh.sims[1] ? ' · <span dir="ltr" data-latin>' + esc(sh.sims[1]) + '</span>' : '') + '</span><b>' + egp(simBalance(2).now) + '</b></div>' +
         '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
     }
     html += sect('البيع والطلبات',
@@ -1578,7 +1721,8 @@
     html += sect('الكاش والوردية',
       tile('#/staff/cashout','transfer','مصروفات يومية','كاش خرج من الدرج') +
       tile('#/staff/advance','transfer','تحصيل سلفة','فلوس رجعت من سلفة') +
-      tile('#/staff/settle','check','تسجيل سداد', openCredits().length + ' آجل مفتوح'));
+      tile('#/staff/settle','check','تسجيل سداد', openCredits().length + ' آجل مفتوح') +
+      tile('#/staff/payments','check','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد'));
     html += sect('الخدمات والأرصدة',
       tile('#/staff/balances','wallet','أرصدة الخدمات','رصيد كل خدمة بعد الحركة'));
     html += '<a class="og-cash-tile" href="#/staff/ops">' +
@@ -1671,7 +1815,9 @@
       tile('#/manager/employees','user','الموظفين والأكواد','إضافة موظف وباسورداته') +
       tile('#/manager/accounts','receipt','الحسابات','بند بند: كاش وآجل') +
       tile('#/manager/audit','check','سجل التعديلات','كل تعديل ومين عمله') +
-      tile('#/manager/disputes','receipt','اعتراضات العملاء', openDisputes().length + ' مستني رد'));
+      tile('#/manager/disputes','receipt','اعتراضات العملاء', openDisputes().length + ' مستني رد') +
+      tile('#/manager/payments','check','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد') +
+      tile('#/manager/paynumbers','wallet','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي'));
     html += sect('الكاش والعهد',
       tile('#/manager/handover','transfer','تسليم نقد','عهدة للمحل') +
       tile('#/handovers','check','العهد','تأكيد الاستلام'));
@@ -2175,6 +2321,15 @@
       html += '<div class="og-field"><label>' + esc(ch.name) + (ch.kind === 'cash' ? ' <span style="color:#C0392B">*</span>' : '') + '</label>' +
         '<input class="og-input" id="shb_' + esc(ch.id) + '" data-ch="' + esc(ch.id) + '" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه" value="' + (v != null ? esc(arDigits(v)) : '') + '"></div>';
     });
+    var simsList = payActive('vfcash');
+    var cur1 = (sh && sh.sims && sh.sims[0]) || (simsList[0] && simsList[0].n) || '';
+    var cur2 = (sh && sh.sims && sh.sims[1]) || (simsList[1] && simsList[1].n) || cur1;
+    html += '<div class="og-field"><label>الشريحة الأولى اللي شغال بيها</label><select class="og-select" id="sh_sim1" dir="ltr">' +
+      simsList.map(function (x) { return '<option value="' + esc(x.n) + '"' + (x.n === cur1 ? ' selected' : '') + '>' + esc(x.n) + ' — ' + esc(x.label) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="og-field"><label>الشريحة التانية</label><select class="og-select" id="sh_sim2" dir="ltr">' +
+      simsList.map(function (x) { return '<option value="' + esc(x.n) + '"' + (x.n === cur2 ? ' selected' : '') + '>' + esc(x.n) + ' — ' + esc(x.label) + '</option>'; }).join('') +
+      '</select></div>';
     html += '<div class="og-err" id="sh_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
@@ -2871,6 +3026,8 @@
       else if (parts[1] === 'op') html = renderOpEdit(parts[2]);
       else if (parts[1] === 'audit') html = renderAudit();
       else if (parts[1] === 'disputes') html = renderDisputes();
+      else if (parts[1] === 'paynumbers') html = renderPayNumbers();
+      else if (parts[1] === 'payments') html = renderPayClaims();
       else if (parts[1] === 'order') html = renderOrderEdit(parts[2]);
       else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'settings') html = renderManagerSettings();
@@ -2899,7 +3056,11 @@
       else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'op-new') html = renderUnifiedOp();
       else if (parts[1] === 'shift') html = renderShiftStart();
+      else if (parts[1] === 'payments') html = renderPayClaims();
       else html = renderStaffHome();
+    } else if (view === 'customer' && parts[1] === 'pay') {
+      if (role !== 'customer') html = renderCustomerAuth('login');
+      else html = renderCustomerPay();
     } else if (view === 'customer' && parts[1] === 'account') {
       if (role !== 'customer') html = renderCustomerAuth('login');
       else html = renderCustomerAccount();
@@ -3083,6 +3244,48 @@
       if (what === 'adhan-test' || what === 'adhan-play') playAdhan(nextPrayer() ? nextPrayer().name : 'تجربة');
       else if (what === 'adhan-stop') { var au = document.getElementById('og-adhan-audio'); if (au) au.pause(); closeAdhanCard(); }
       else closeAdhanCard();
+      return;
+    }
+    var pm2 = e.target.closest('[data-act="pay-method"]');
+    if (pm2) { payState.method = pm2.getAttribute('data-m'); render(); return; }
+    var psent = e.target.closest('[data-act="pay-sent"]');
+    if (psent) {
+      var cl = claims(), cid = payState.claim && payState.claim.id;
+      cl.forEach(function (x) { if (x.id === cid) x.sentAt = nowISO(); });
+      saveClaims(cl);
+      toast('وصل للمحل، الحالة: بانتظار التأكيد');
+      payState.step = 1; payState.claim = null;
+      location.hash = '#/customer/account'; render();
+      return;
+    }
+    var cAct = e.target.closest('[data-act="claim-ok"],[data-act="claim-no"]');
+    if (cAct) {
+      var cList = claims(), cId = cAct.getAttribute('data-id'), hitC = null;
+      cList.forEach(function (x) { if (x.id === cId) hitC = x; });
+      if (!hitC) return;
+      var beforeC = hitC.status;
+      hitC.status = cAct.getAttribute('data-act') === 'claim-ok' ? 'confirmed' : 'rejected';
+      hitC.confirmedAt = nowISO();
+      hitC.confirmedBy = (session() || {}).name || '';
+      saveClaims(cList);
+      logAudit({ action: 'تأكيد تحويل', target: hitC.ref || hitC.id, before: beforeC, after: hitC.status });
+      toast(hitC.status === 'confirmed' ? 'اتأكد الاستلام' : 'اتسجل إنه مش وصل');
+      render();
+      return;
+    }
+    var pna = e.target.closest('[data-act="paynum-add"]');
+    if (pna) {
+      if (!isManager()) return;
+      var kindA = pna.getAttribute('data-kind');
+      var nEl = document.getElementById('pn_new_' + kindA), lEl = document.getElementById('pl_new_' + kindA);
+      var nv = digits(nEl ? nEl.value : '');
+      if (!waValid(waNumber(nv))) { toast('رقم غير صحيح'); return; }
+      var pn = payNumbers();
+      pn[kindA] = (pn[kindA] || []).concat([{ n: nv, label: (lEl && lEl.value) || '', on: true }]);
+      savePayNumbers(pn);
+      logAudit({ action: 'أرقام السداد', target: methodLabel(kindA), before: '—', after: 'إضافة ' + nv });
+      toast('اتضاف');
+      render();
       return;
     }
     var dnew = e.target.closest('[data-act="dispute-new"]');
@@ -3276,6 +3479,40 @@
       });
       saveDisputes(dlist);
       toast('وصل اعتراضك للمحل');
+      render();
+      return;
+    }
+    if (f.id === 'pay-form') {
+      var pe = document.getElementById('pay_err');
+      var nm2 = (document.getElementById('pay_name').value || '').trim();
+      var ph2 = digits(document.getElementById('pay_phone').value || '');
+      var am2 = numVal('pay_amount');
+      var showE = function (m) { pe.textContent = m; pe.hidden = false; };
+      if (nm2.length < 2) { showE('اكتب اسمك'); return; }
+      if (!isMobile(ph2)) { showE('رقم الموبايل مش صح'); return; }
+      if (!am2 || am2 <= 0) { showE('اكتب المبلغ اللي هتحوّله'); return; }
+      var cObj = { id: 'C-' + (1001 + claims().length), name: nm2, phone: ph2, amount: am2, method: payState.method, ref: refCode(), ts: nowISO(), status: 'pending' };
+      var cl2 = claims(); cl2.unshift(cObj); saveClaims(cl2);
+      payState.step = 2; payState.claim = cObj;
+      render();
+      return;
+    }
+    if (f.id && f.id.indexOf('paynum_') === 0) {
+      if (!isManager()) return;
+      var kindS = f.getAttribute('data-kind');
+      var pnS = payNumbers();
+      var before = (pnS[kindS] || []).map(function (x) { return x.n; }).join(', ');
+      var arr = [];
+      (pnS[kindS] || []).forEach(function (x, i) {
+        var nIn = document.querySelector('[data-pn="' + kindS + '|' + i + '"]');
+        var lIn = document.querySelector('[data-pl="' + kindS + '|' + i + '"]');
+        var oIn = document.querySelector('[data-pon="' + kindS + '|' + i + '"]');
+        arr.push({ n: digits(nIn ? nIn.value : x.n), label: (lIn ? lIn.value : x.label) || '', on: !!(oIn && oIn.checked) });
+      });
+      pnS[kindS] = arr;
+      savePayNumbers(pnS);
+      logAudit({ action: 'أرقام السداد', target: methodLabel(kindS), before: before, after: arr.map(function (x) { return x.n; }).join(', ') });
+      toast('اتحفظ');
       render();
       return;
     }
@@ -3670,9 +3907,15 @@
       var shErr = document.getElementById('sh_err');
       if (!balIn.drawer || balIn.drawer <= 0) { shErr.textContent = 'اكتب كاش الدرج اللي بتستلمه'; shErr.hidden = false; return; }
       var prev = currentShift();
-      saveShift({ bal: balIn, opening: balIn.drawer, vf1: balIn.vf1, vf2: balIn.vf2,
+      var sim1 = (document.getElementById('sh_sim1') || {}).value || '';
+      var sim2 = (document.getElementById('sh_sim2') || {}).value || '';
+      var oldSims = (prev && prev.sims) ? prev.sims.join(' / ') : '';
+      saveShift({ bal: balIn, opening: balIn.drawer, vf1: balIn.vf1, vf2: balIn.vf2, sims: [sim1, sim2],
                   startedAt: (prev && prev.startedAt) || nowISO(),
                   by: (session() || {}).name || '', code: (session() || {}).code || '', counted: prev ? prev.counted : null });
+      if (oldSims && oldSims !== (sim1 + ' / ' + sim2)) {
+        logAudit({ action: 'تغيير شرائح الوردية', target: (session() || {}).name || '', before: oldSims, after: sim1 + ' / ' + sim2 });
+      }
       toast('الوردية بدأت، كاش الدرج ' + egp(balIn.drawer));
       location.hash = '#/staff';
       render();

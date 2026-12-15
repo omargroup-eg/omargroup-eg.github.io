@@ -545,3 +545,11 @@ body{padding-bottom:20px}
 .og-adhan-txt b{color:#C7FF00;font-size:14px;font-weight:800}
 .og-adhan-txt span{color:#fff;font-size:12px;line-height:1.6}
 .og-adhan-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-size:16px;cursor:pointer}
+
+/* ---- السداد ---- */
+.og-pay-ref{display:flex;justify-content:space-between;align-items:center;background:#021E18;border-radius:12px;padding:12px 14px}
+.og-pay-ref span{color:#C7FF00;font-size:12px;font-weight:800}
+.og-pay-ref b{color:#fff;font-size:20px;letter-spacing:2px;font-weight:800}
+.og-payrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.og-payrow--new{grid-template-columns:1fr 1fr auto;padding-top:6px;border-top:1px dashed #EDF1EC}
+@media(max-width:560px){.og-payrow,.og-payrow--new{grid-template-columns:1fr auto}}
