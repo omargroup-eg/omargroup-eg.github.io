@@ -365,6 +365,9 @@ img{display:block}
 
 .og-navtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 @media(min-width:640px){.og-navtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.og-debt{background:#021E18;color:#fff;border-radius:14px;padding:16px 18px;margin:14px 0;display:flex;justify-content:space-between;align-items:center}
+.og-debt span{font-size:13px;font-weight:700;color:#C7FF00}
+.og-debt b{font-size:24px;font-weight:800}
 .og-oc{background:#fff;border:1px solid #EAE4D6;border-radius:12px;margin:0 0 8px;overflow:hidden}
 .og-oc-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto auto auto;grid-template-areas:"t meta pill amt btn";gap:10px;align-items:center;padding:9px 12px}
 .og-oc-t{grid-area:t;font-size:13.5px;font-weight:800;color:#021E18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

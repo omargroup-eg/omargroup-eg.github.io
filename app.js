@@ -50,7 +50,7 @@
 
   /* ---------------- طبقة المزامنة (Firestore) ---------------- */
   var hydrating = false;
-  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1 };
+  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1 };
   function isShop() {
     var r = (session() || {}).role;
     return r === 'staff' || r === 'supervisor' || r === 'manager';
@@ -659,7 +659,10 @@
     var s = settings();
     var ses = session();
     var q = (query || '').trim();
-    var html = topbar({ right: ordersBtn() });
+    var homeRight = (ses && (!ses.role || ses.role === 'customer'))
+      ? ('<a class="og-iconbtn" href="#/customer/account" aria-label="حسابي">' + ic('wallet') + '</a>' + ordersBtn())
+      : ordersBtn();
+    var html = topbar({ right: homeRight });
     html += '<main class="og-main"><div class="og-wrap">';
 
     html += '<section class="og-hero">' +
@@ -1001,6 +1004,81 @@
       }).join('') + '</div>';
     }
     html += footer() + '</div></main>';
+    return html;
+  }
+
+  /* ---------------- حساب العميل ---------------- */
+  function renderCustomerAccount() {
+    var ses = session() || {};
+    var list = myCreditOrders().slice().sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
+    var total = list.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0);
+    var paid = list.reduce(function (a, o) { return a + paidOnCredit(o); }, 0);
+    var rest = list.reduce(function (a, o) { return a + creditRemaining(o); }, 0);
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">حسابي</h1><p class="og-sub">آجل المحل عليك، وكل عملية، وتقدر تعترض على أي عملية.</p>';
+    html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
+    html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
+      '<div class="og-stat"><span>إجمالي الآجل</span><b style="font-size:17px">' + egp(total) + '</b></div>' +
+      '<div class="og-stat"><span>دفعت منّه</span><b style="font-size:17px">' + egp(paid) + '</b></div>' +
+      '</div>';
+    if (!list.length) {
+      html += '<div class="og-empty" style="margin-top:20px">' + ic('receipt') + 'مفيش آجل مسجل عليك.<br>أي عملية آجل هتظهر هنا.</div>';
+    } else {
+      html += '<div class="og-section-title"><h2>كشف الحساب</h2></div>';
+      html += list.map(function (o) {
+        var d = disputeOf(o.id);
+        var rem = creditRemaining(o);
+        var pill = d ? '<span class="og-pill og-pill--' + (d.status === 'done' ? 'done' : d.status === 'reject' ? 'cancel' : 'new') + '">' + disputeLabel(d) + '</span>'
+          : (rem <= 0.01 ? '<span class="og-pill og-pill--done">مسدّد</span>' : '<span class="og-pill og-pill--credit">متبقي ' + egp(rem) + '</span>');
+        var canDispute = !d && rem > 0.01;
+        return '<div class="og-oc">' +
+          '<div class="og-oc-row">' +
+            '<b class="og-oc-t">' + esc(o.serviceName) + '</b>' +
+            '<span class="og-oc-meta">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</span>' +
+            '<span class="og-oc-pill">' + pill + '</span>' +
+            '<b class="og-oc-amt">' + egp(o.amount != null ? o.amount : o.total) + '</b>' +
+            (canDispute ? '<button class="og-oc-btn" data-act="dispute-new" data-id="' + esc(o.id) + '">اعتراض</button>' : '<span></span>') +
+          '</div>' +
+          (canDispute ? '<form class="og-oc-more" id="df_' + esc(o.id) + '" data-order="' + esc(o.id) + '" hidden>' +
+            '<div class="og-field"><label>اكتب اعتراضك</label>' +
+            '<input class="og-input" name="note" type="text" placeholder="مثال: المبلغ مش صح، أو الخدمة ما اتنفذتش"></div>' +
+            '<button class="og-btn og-btn--primary og-btn--sm" type="submit">ابعت الاعتراض</button></form>' : '') +
+          '</div>';
+      }).join('');
+    }
+    html += footer() + '</div></main>';
+    return html;
+  }
+
+  /* ---------------- اعتراضات العملاء (مدير) ---------------- */
+  function renderDisputes() {
+    var list = disputes().slice().sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
+    var open = list.filter(function (d) { return d.status === 'open'; });
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">اعتراضات العملاء</h1><p class="og-sub">كل اعتراض على عملية آجل، ومين اتحل ومين لسه.</p>';
+    html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
+      '<div class="og-stat"><span>مستني رد</span><b>' + open.length + '</b></div>' +
+      '<div class="og-stat"><span>إجمالي الاعتراضات</span><b>' + list.length + '</b></div></div>';
+    if (!list.length) html += '<div class="og-empty" style="margin-top:20px">' + ic('check') + 'مفيش اعتراضات.</div>';
+    else {
+      html += list.map(function (d) {
+        var st = d.status === 'done' ? '<span class="og-pill og-pill--done">اتحل</span>'
+          : d.status === 'reject' ? '<span class="og-pill og-pill--cancel">مرفوض</span>'
+          : '<span class="og-pill og-pill--new">مستني رد</span>';
+        return '<div class="og-order-admin"><div class="og-order-top"><div><b>' + esc(d.name || '') + '</b>' +
+          '<div class="og-small og-muted">' + codeHTML(d.orderId) + ' · ' + fmtDateHTML(d.ts) + '</div></div>' + st + '</div>' +
+          '<div class="og-oc-line"><span>الموبايل</span><b dir="ltr" data-latin>' + esc(d.phone || '-') + '</b></div>' +
+          '<div class="og-oc-line"><span>المبلغ</span><b>' + egp(d.amount || 0) + '</b></div>' +
+          (d.note ? '<div class="og-oc-line"><span>الاعتراض</span><b>' + esc(d.note) + '</b></div>' : '') +
+          (d.status === 'open' ? '<div class="og-status-btns">' +
+            '<button class="og-chip" data-act="dispute-done" data-id="' + esc(d.id) + '">تم الحل</button>' +
+            '<button class="og-chip" data-act="dispute-reject" data-id="' + esc(d.id) + '">رفض</button></div>' : '') +
+          '</div>';
+      }).join('');
+    }
+    html += '</div></main>';
     return html;
   }
 
@@ -1415,7 +1493,8 @@
     html += sect('الإدارة',
       tile('#/manager/employees','user','الموظفين والأكواد','إضافة موظف وباسورداته') +
       tile('#/manager/accounts','receipt','الحسابات','بند بند: كاش وآجل') +
-      tile('#/manager/audit','check','سجل التعديلات','كل تعديل ومين عمله'));
+      tile('#/manager/audit','check','سجل التعديلات','كل تعديل ومين عمله') +
+      tile('#/manager/disputes','receipt','اعتراضات العملاء', openDisputes().length + ' مستني رد'));
     html += sect('الكاش والعهد',
       tile('#/manager/handover','transfer','تسليم نقد','عهدة للمحل') +
       tile('#/handovers','check','العهد','تأكيد الاستلام'));
@@ -1526,6 +1605,26 @@
     return (o.payments || []).reduce(function (a, p) { return a + Number(p.amount || 0); }, 0);
   }
   function creditRemaining(o) { return Math.round((Number(o.amount || 0) - paidOnCredit(o)) * 100) / 100; }
+  var DISK = 'og_disputes_v1';
+  function disputes() { return read(DISK, []) || []; }
+  function saveDisputes(l) { write(DISK, l); }
+  function disputeOf(orderId) {
+    var l = disputes();
+    for (var i = 0; i < l.length; i++) if (l[i].orderId === orderId) return l[i];
+    return null;
+  }
+  function openDisputes() { return disputes().filter(function (d) { return d.status === 'open'; }); }
+  function myCreditOrders() {
+    var ses = session() || {}, p = digits(ses.phone || '');
+    if (!p) return [];
+    return creditOrders().filter(function (o) { return digits((o.customer || {}).phone || '') === p; });
+  }
+  function disputeLabel(d) {
+    if (!d) return '';
+    if (d.status === 'done') return 'الاعتراض اتحل';
+    if (d.status === 'reject') return 'الاعتراض اترفض';
+    return 'اعتراضك وصل، مستني رد المحل';
+  }
   function svcEdits() { return settings().svcEdits || {}; }
   function svcHidden() { return settings().svcHidden || []; }
   function allServices(includeHidden) {
@@ -2593,6 +2692,7 @@
       else if (parts[1] === 'ops') html = renderCashOps('manager');
       else if (parts[1] === 'op') html = renderOpEdit(parts[2]);
       else if (parts[1] === 'audit') html = renderAudit();
+      else if (parts[1] === 'disputes') html = renderDisputes();
       else if (parts[1] === 'order') html = renderOrderEdit(parts[2]);
       else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'settings') html = renderManagerSettings();
@@ -2622,6 +2722,9 @@
       else if (parts[1] === 'op-new') html = renderUnifiedOp();
       else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
+    } else if (view === 'customer' && parts[1] === 'account') {
+      if (role !== 'customer') html = renderCustomerAuth('login');
+      else html = renderCustomerAccount();
     } else if (view === 'customer') {
       if (role === 'customer') { location.hash = '#/'; return; }
       html = renderCustomerAuth(parts[1] === 'new' ? 'new' : 'login');
@@ -2792,6 +2895,28 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var dnew = e.target.closest('[data-act="dispute-new"]');
+    if (dnew) {
+      var df = document.getElementById('df_' + dnew.getAttribute('data-id'));
+      if (df) { df.hidden = false; var inp = df.querySelector('input'); if (inp) inp.focus(); }
+      return;
+    }
+    var ddone = e.target.closest('[data-act="dispute-done"],[data-act="dispute-reject"]');
+    if (ddone) {
+      if (!isManager()) return;
+      var dl = disputes(), did = ddone.getAttribute('data-id'), hit = null;
+      dl.forEach(function (x) { if (x.id === did) hit = x; });
+      if (!hit) return;
+      var before = hit.status;
+      hit.status = ddone.getAttribute('data-act') === 'dispute-done' ? 'done' : 'reject';
+      hit.resolvedAt = nowISO();
+      hit.resolvedBy = (session() || {}).name || '';
+      saveDisputes(dl);
+      logAudit({ action: 'اعتراض', target: hit.orderId, before: before, after: hit.status });
+      toast(hit.status === 'done' ? 'الاعتراض اتحل' : 'الاعتراض اترفض');
+      render();
+      return;
+    }
     var ocm = e.target.closest('[data-act="oc-more"]');
     if (ocm) {
       var card = ocm.closest('.og-oc');
@@ -2944,6 +3069,26 @@
   document.addEventListener('submit', function (e) {
     var f = e.target;
     e.preventDefault();
+    if (f.id && f.id.indexOf('df_') === 0) {
+      var oid = f.getAttribute('data-order');
+      var noteEl = f.querySelector('input[name="note"]');
+      var note = noteEl ? (noteEl.value || '').trim() : '';
+      if (note.length < 3) { toast('اكتب سبب الاعتراض'); return; }
+      var oo = null;
+      orders().forEach(function (x) { if (x.id === oid) oo = x; });
+      if (!oo) { toast('العملية مش موجودة'); return; }
+      if (disputeOf(oid)) { toast('الاعتراض اتبعت قبل كده'); return; }
+      var dlist = disputes();
+      dlist.unshift({
+        id: 'D-' + (1001 + dlist.length), orderId: oid, phone: (oo.customer || {}).phone || '',
+        name: (oo.customer || {}).name || '', amount: oo.amount != null ? oo.amount : oo.total,
+        note: note, ts: nowISO(), status: 'open', by: (session() || {}).name || ''
+      });
+      saveDisputes(dlist);
+      toast('وصل اعتراضك للمحل');
+      render();
+      return;
+    }
     if (f.id === 'cust-form') {
       var mode = f.getAttribute('data-mode');
       var ec = document.getElementById('err_cust');
