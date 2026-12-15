@@ -101,6 +101,11 @@
   function boot() {
     splash();
     render();
+    try {
+      quranBar();
+      if (quranCfg().on !== false) { quranPlay(); }
+      quranArm();
+    } catch (e) {}
     if (!window.OGCloud) return;
     window.OGCloud.ready.then(function () { cloudStart(); syncStaff(); }).catch(function () {});
   }
@@ -130,6 +135,10 @@
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/>',
     user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.4c0-3.6 3.2-5.8 7.2-5.8s7.2 2.2 7.2 5.8"/>',
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M4.6 7.9l1.9 1.1M17.5 15l1.9 1.1M4.6 16.1l1.9-1.1M17.5 9l1.9-1.1"/>',
+    play: '<path d="M8 5.2 19 12 8 18.8V5.2z"/>',
+    pause: '<path d="M9 5.5v13M15 5.5v13"/>',
+    next: '<path d="M6 5.5 14 12 6 18.5z"/><path d="M18 5.5v13"/>',
+    book: '<path d="M4.5 5.2c3-1.2 5.6-1.2 7.5 0 1.9-1.2 4.5-1.2 7.5 0v13.4c-3-1.2-5.6-1.2-7.5 0-1.9-1.2-4.5-1.2-7.5 0V5.2z"/><path d="M12 5.4v13.2"/>',
     trash: '<path d="M4.8 7h14.4"/><path d="M9.4 7V5.2h5.2V7"/><path d="M6.6 7l.9 12.8h9l.9-12.8"/>'
   };
   function ic(name, cls) {
@@ -1379,6 +1388,9 @@
       '<input class="og-input" id="st_presets" type="text" dir="ltr" value="' + esc((s.rechargePresets || []).join(',')) + '"></div>';
     html += '<div class="og-field"><label>ملاحظة المنتجات</label>' +
       '<textarea class="og-textarea" id="st_store">' + esc(s.storeNote) + '</textarea></div>';
+    html += '<div class="og-field"><label>تشغيل القرآن مع فتح التطبيق</label>' +
+      '<label class="og-check"><input type="checkbox" id="st_quran"' + (quranCfg().on !== false ? ' checked' : '') + '> شغّل التلاوة أول ما التطبيق يفتح</label>' +
+      '<div class="og-hint">المتصفحات والأندرويد بتمنع الصوت من غير لمسة من المستخدم، فالتلاوة بتبدأ مع أول لمسة لو المتصفح رفض التشغيل التلقائي.</div></div>';
     html += '<div class="og-field"><label>كلمة سر الموظف الجديدة</label>' +
       '<input class="og-input" id="st_staff" type="password" dir="ltr" placeholder="سيبها فاضية لو مش عايز تغيّرها"></div>';
     html += '<div class="og-field"><label>كلمة سر المدير الجديدة</label>' +
@@ -2049,6 +2061,115 @@
   }
 
   /* ---------------- router ---------------- */
+  /* ---------------- المصحف: تلاوة الشيخ مشاري راشد العفاسي ---------------- */
+  var QK = 'og_quran_v1';
+  var Q = { audio: null, playing: false, blocked: false, err: false, alt: false, armed: false };
+  function quranCfg() { return read(QK, null) || { surah: 1, on: true }; }
+  function quranSave(patch) { write(QK, Object.assign(quranCfg(), patch)); }
+  function surahs() { return (window.OG_SURAHS || []); }
+  function surahName(n) {
+    var l = surahs();
+    for (var i = 0; i < l.length; i++) if (l[i].n === Number(n)) return l[i].name;
+    return '';
+  }
+  function quranSrc(n) { return 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/' + Number(n) + '.mp3'; }
+  function quranAlt(n) { return 'https://server8.mp3quran.net/afs/' + ('00' + Number(n)).slice(-3) + '.mp3'; }
+  function quranAudio() {
+    if (Q.audio) return Q.audio;
+    var a = document.createElement('audio');
+    a.id = 'og-quran-audio';
+    a.preload = 'auto';
+    a.setAttribute('playsinline', '');
+    a.addEventListener('ended', function () { quranNext(); });
+    a.addEventListener('play', function () { Q.playing = true; Q.blocked = false; Q.err = false; quranPaint(); });
+    a.addEventListener('pause', function () { Q.playing = false; quranPaint(); });
+    a.addEventListener('error', function () {
+      var n = Number(quranCfg().surah) || 1;
+      if (!Q.alt) { Q.alt = true; a.src = quranAlt(n); var pr = a.play(); if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); }); }
+      else { Q.err = true; Q.playing = false; quranPaint(); }
+    });
+    document.body.appendChild(a);
+    Q.audio = a;
+    return a;
+  }
+  function quranLoad(n, autoplay) {
+    var a = quranAudio();
+    Q.alt = false; Q.err = false;
+    a.src = quranSrc(n);
+    quranSave({ surah: Number(n) });
+    if (autoplay) quranPlay();
+    quranPaint();
+  }
+  function quranPlay() {
+    var a = quranAudio();
+    var n = Number(quranCfg().surah) || 1;
+    if (!a.getAttribute('src') || a.getAttribute('src').indexOf('/' + n + '.mp3') === -1) { Q.alt = false; a.src = quranSrc(n); }
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); });
+  }
+  function quranPause() { if (Q.audio) Q.audio.pause(); }
+  function quranNext() {
+    var n = (Number(quranCfg().surah) || 1) + 1;
+    if (n > 114) n = 1;
+    quranLoad(n, true);
+  }
+  function quranToggle() { if (Q.playing) quranPause(); else quranPlay(); }
+  function quranArm() {
+    if (Q.armed) return;
+    Q.armed = true;
+    var once = function () {
+      document.removeEventListener('pointerdown', once, true);
+      document.removeEventListener('keydown', once, true);
+      document.removeEventListener('touchstart', once, true);
+      if (quranCfg().on !== false) quranPlay();
+    };
+    document.addEventListener('pointerdown', once, true);
+    document.addEventListener('keydown', once, true);
+    document.addEventListener('touchstart', once, true);
+  }
+  function quranBar() {
+    if (document.getElementById('og-quran-bar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'og-quran-bar';
+    bar.className = 'og-qbar';
+    document.body.appendChild(bar);
+    quranPaint();
+  }
+  function quranPaint() {
+    var bar = document.getElementById('og-quran-bar');
+    if (!bar) return;
+    var n = Number(quranCfg().surah) || 1;
+    var txt;
+    if (Q.err) txt = 'تعذّر التشغيل، جرّب سورة تانية';
+    else if (Q.blocked) txt = 'دوس تشغيل عشان تبدأ التلاوة';
+    else txt = surahName(n) + ' · ' + arDigits(n);
+    bar.innerHTML =
+      '<button class="og-qbar-btn" data-act="q-toggle" aria-label="تشغيل/إيقاف">' + (Q.playing ? ic('pause') : ic('play')) + '</button>' +
+      '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span><span class="og-qbar-s">الشيخ مشاري راشد العفاسي</span></a>' +
+      '<button class="og-qbar-btn" data-act="q-next" aria-label="السورة اللي بعدها">' + ic('next') + '</button>';
+  }
+  function renderQuran() {
+    var cur = Number(quranCfg().surah) || 1;
+    var list = surahs();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">المصحف</h1><p class="og-sub">تلاوة كاملة بصوت الشيخ مشاري راشد العفاسي.</p>';
+    html += '<div class="og-qnow">' +
+      '<div class="og-qnow-t">' + esc(surahName(cur)) + ' · ' + arDigits(cur) + '</div>' +
+      '<div class="og-qnow-btns">' +
+      '<button class="og-btn og-btn--primary og-btn--sm" data-act="q-toggle">' + (Q.playing ? 'إيقاف' : 'تشغيل') + '</button>' +
+      '<button class="og-btn og-btn--ghost og-btn--sm" data-act="q-next">السورة اللي بعدها</button>' +
+      '</div></div>';
+    html += '<div class="og-field"><input class="og-input" id="qs" type="search" placeholder="دوّر على سورة…" autocomplete="off"></div>';
+    html += '<div class="og-qlist" id="og-qlist">';
+    list.forEach(function (s) {
+      html += '<button class="og-qrow' + (s.n === cur ? ' is-on' : '') + '" data-act="q-pick" data-n="' + s.n + '">' +
+        '<span class="og-qrow-n">' + arDigits(s.n) + '</span><span class="og-qrow-t">' + esc(s.name) + '</span></button>';
+    });
+    html += '</div></div></main>';
+    return html;
+  }
+
   var appEl = document.getElementById('app');
   var homeQuery = '';
 
@@ -2062,7 +2183,9 @@
     var ses = session();
     var role = ses ? (ses.role || 'customer') : null;
     var html;
-    if (view === 'manager' || view === 'admin') {
+    if (view === 'quran') {
+      html = renderQuran();
+    } else if (view === 'manager' || view === 'admin') {
       if (role !== 'manager') {
         html = (parts[1] === 'setpass' && pendingManagerCode) ? renderManagerSetPass() : renderManagerLogin();
       } else if (parts[1] === 'employees') html = renderEmployees();
@@ -2118,6 +2241,7 @@
     }
     appEl.innerHTML = html;
     try { localizeDigits(appEl); } catch (e) {}
+    try { quranBar(); quranPaint(); } catch (e) {}
     if (document.querySelector('.og-wheel')) initWheel();
     var q = document.getElementById('q');
     if (q && homeQuery) { q.focus(); try { q.setSelectionRange(homeQuery.length, homeQuery.length); } catch (e) {} }
@@ -2217,6 +2341,12 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var qt = e.target.closest('[data-act="q-toggle"]');
+    if (qt) { quranToggle(); if (location.hash.indexOf('quran') >= 0) render(); return; }
+    var qn = e.target.closest('[data-act="q-next"]');
+    if (qn) { quranNext(); if (location.hash.indexOf('quran') >= 0) render(); return; }
+    var qp = e.target.closest('[data-act="q-pick"]');
+    if (qp) { quranLoad(Number(qp.getAttribute('data-n')), true); render(); return; }
     var oe = e.target.closest('[data-act="op-edit"]');
     if (oe) { location.hash = '#/manager/op/' + oe.getAttribute('data-id'); return; }
     var od = e.target.closest('[data-act="op-del"]');
@@ -2487,6 +2617,8 @@
         rechargePresets: presets.length ? presets : DEFAULT_SETTINGS.rechargePresets,
         storeNote: document.getElementById('st_store').value || DEFAULT_SETTINGS.storeNote
       };
+      var qEl = document.getElementById('st_quran');
+      quranSave({ on: qEl ? !!qEl.checked : true });
       var np = document.getElementById('st_pass').value;
       if (np) patch.managerPass = np;
       var nsp = document.getElementById('st_staff').value;
