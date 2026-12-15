@@ -372,17 +372,32 @@
     });
   }
   function digits(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  function arDigits(v) {
+    return String(v == null ? '' : v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; })
+      .replace(/,/g, '٬');
+  }
+  function latinDigits(v) {
+    return String(v == null ? '' : v).replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); })
+      .replace(/[٬،]/g, '').replace(/,/g, '');
+  }
+  function numVal(id) {
+    var el = document.getElementById(id);
+    if (!el) return 0;
+    var raw = latinDigits(el.value).replace(/[^0-9.]/g, '');
+    return Number(raw || 0);
+  }
   function egp(n) {
     var v = Number(n || 0);
-    return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+    return arDigits(v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return '';
     var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12;
-    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
-      ' - ' + pad(h12) + ':' + pad(d.getMinutes()) + ' ' + ap;
+    return arDigits(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
+      ' - ' + pad(h12) + ':' + pad(d.getMinutes())) + ' ' + ap;
   }
   function fmtDateHTML(ts) { return '<span dir="ltr">' + esc(fmtDate(ts)) + '</span>'; }
   function toast(msg, ms) {
@@ -723,7 +738,7 @@
       }).join('') + '</div><input type="hidden" id="' + id + '" value="' + esc(v) + '">';
     } else if (f.type === 'amount') {
       var presets = f.presets || settings().rechargePresets || [];
-      out += '<div class="og-amount-wrap"><input class="og-input" id="' + id + '" type="number" inputmode="decimal" min="0" step="0.5" ' +
+      out += '<div class="og-amount-wrap"><input class="og-input" id="' + id + '" type="text" inputmode="decimal" min="0" step="0.5" ' +
         'placeholder="' + esc(f.placeholder || 'اكتب المبلغ') + '" value="' + esc(v) + '"><span class="og-input" style="flex:none;width:auto;background:#F1F5F0;border-color:#E1E7E0">ج.م</span></div>';
       out += '<div class="og-chips" data-chips="' + f.key + '">' + presets.map(function (p) {
         return '<button type="button" class="og-chip' + (String(v) === String(p) ? ' is-on' : '') + '" data-val="' + p + '">' + p + '</button>';
@@ -1441,7 +1456,7 @@
     var d = new Date(iso);
     var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م';
     var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
+    return arDigits(h12 + ':' + (m < 10 ? '0' + m : m)) + ' ' + ap;
   }
 
   /* ---- staff: طلب آجل ---- */
@@ -1457,7 +1472,7 @@
     html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_name" type="text" placeholder="اسم العميل"></div>';
     html += '<div class="og-field"><label>رقم الموبايل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_phone" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"></div>';
     html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="cr_svc">' + opts + '</select></div>';
-    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-field"><label>مين خد الآجل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_who" type="text" placeholder="اسم اللي خد الآجل" value="' + esc(ses.name || '') + '"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="cr_note" placeholder="أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="cr_err" hidden></div>';
@@ -1524,7 +1539,7 @@
     if (!isMgr) {
       html += '<form class="og-expect-form" id="count-form">' +
         '<div class="og-field"><label>عدّ الدرج آخر اليوم</label>' +
-        '<input class="og-input" id="ct_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ اللي عدّيته" value="' + (sum.counted != null ? sum.counted : '') + '"></div>' +
+        '<input class="og-input" id="ct_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ اللي عدّيته" value="' + (sum.counted != null ? sum.counted : '') + '"></div>' +
         '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">حساب الفرق</button></form>';
     }
     if (sum.counted != null) {
@@ -1594,7 +1609,7 @@
     html += '<form class="og-settings" id="service-op-form">';
     html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="so_svc">' + opts + '</select></div>';
     html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="so_name" type="text" placeholder="اسم العميل"></div>';
-    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="so_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="so_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="so_note" placeholder="رقم العداد أو أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="so_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل العملية</button>';
@@ -1610,11 +1625,11 @@
     html += '<h1 class="og-h1">بداية الوردية</h1><p class="og-sub">اكتب اللي بتستلمه النهاردة، وده اللي الحركة هتتحسب عليه.</p>';
     html += '<form class="og-settings" id="shift-form">';
     html += '<div class="og-field"><label>كاش الدرج اللي بتستلمه <span style="color:#C0392B">*</span></label>' +
-      '<input class="og-input" id="sh_open" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? sh.opening : '') + '"></div>';
+      '<input class="og-input" id="sh_open" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? sh.opening : '') + '"></div>';
     html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ١</label>' +
-      '<input class="og-input" id="sh_vf1" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf1 : '') + '"></div>';
+      '<input class="og-input" id="sh_vf1" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf1 : '') + '"></div>';
     html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ٢</label>' +
-      '<input class="og-input" id="sh_vf2" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf2 : '') + '"></div>';
+      '<input class="og-input" id="sh_vf2" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? sh.vf2 : '') + '"></div>';
     html += '<div class="og-err" id="sh_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
@@ -1635,7 +1650,7 @@
       '<select class="og-select" id="co_reason">' + CASHOUT_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>';
     html += '<div class="og-field"><label>البيان <span style="color:#C0392B">*</span></label><input class="og-input" id="co_note" type="text" placeholder="مثال: عميل بعت ٥٠٠ فودافون كاش واديت له كاش"></div>';
     html += '<div class="og-field"><label>اسم العميل أو الشخص</label><input class="og-input" id="co_who" type="text" placeholder="اختياري"></div>';
-    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="co_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="co_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-err" id="co_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل الخارج</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
@@ -1649,7 +1664,7 @@
     html += '<h1 class="og-h1">تحصيل سلفة</h1><p class="og-sub">فلوس كانت طلعت سلفة ورجعت تاني.</p>';
     html += '<form class="og-settings" id="advance-op-form">';
     html += '<div class="og-field"><label>اسم الشخص <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_name" type="text" placeholder="اسم اللي رجّع السلفة"></div>';
-    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="ad_note" placeholder="أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="ad_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل التحصيل</button>';
@@ -1672,7 +1687,7 @@
         open.map(function (o) {
           return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>';
         }).join('') + '</select></div>';
-      html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
+      html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
       html += '<div class="og-field"><label>اسم اللي سدّد <span style="color:#C0392B">*</span></label><input class="og-input" id="st_by" type="text" placeholder="اسم اللي دفع"></div>';
       html += '<div class="og-err" id="st_err" hidden></div>';
       html += '<button class="og-btn og-btn--primary" type="submit">تسجيل السداد</button></form>';
@@ -1695,12 +1710,12 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">تسليم نقد للمحل</h1><p class="og-sub">اكتب المبلغ اللي سايبه والتفصيل، المسؤول يأكد الاستلام.</p>';
     html += '<form class="og-settings" id="handover-form">';
-    html += '<div class="og-field"><label>المبلغ الإجمالي <span style="color:#C0392B">*</span></label><input class="og-input" id="hv_total" type="number" inputmode="decimal" min="0" step="0.5" placeholder="مثال: 5000"></div>';
+    html += '<div class="og-field"><label>المبلغ الإجمالي <span style="color:#C0392B">*</span></label><input class="og-input" id="hv_total" type="text" inputmode="decimal" min="0" step="0.5" placeholder="مثال: 5000"></div>';
     html += '<div class="og-field"><label>التفصيل (عدد الأوراق)</label><div class="og-hv-grid">' +
       [['n200', '200'], ['n100', '100'], ['n50', '50'], ['n20', '20'], ['n10', '10'], ['n5', '5']].map(function (d) {
         return '<label class="og-hv-cell"><span>فئة ' + d[1] + '</span><input class="og-input" id="hv_' + d[0] + '" type="number" inputmode="numeric" min="0" step="1" data-hv="' + d[0] + '" placeholder="0"></label>';
       }).join('') + '</div></div>';
-    html += '<div class="og-field"><label>الفضة (جنيه)</label><input class="og-input" id="hv_coins" type="number" inputmode="decimal" min="0" step="0.5" data-hv="coins" placeholder="مثال: 30"></div>';
+    html += '<div class="og-field"><label>الفضة (جنيه)</label><input class="og-input" id="hv_coins" type="text" inputmode="decimal" min="0" step="0.5" data-hv="coins" placeholder="مثال: 30"></div>';
     html += '<div class="og-total" style="background:#F1F5F0;color:#021E18"><span style="color:#5C6B64">مجموع التفصيل</span><b id="hv_sum">0 ج.م</b></div>';
     html += '<div class="og-small og-muted" id="hv_diff" style="margin-top:6px"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="hv_note" placeholder="أي تفاصيل"></textarea></div>';
@@ -1785,7 +1800,7 @@
     html += '<form class="og-settings" id="machine-form" style="margin-top:16px">';
     html += '<div class="og-field"><label>الماكينة</label><select class="og-select" id="mc_id">' +
       list.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('') + '</select></div>';
-    html += '<div class="og-field"><label>الرصيد الحالي (ج.م)</label><input class="og-input" id="mc_bal" type="number" inputmode="decimal" min="0" step="0.5" placeholder="الرصيد"></div>';
+    html += '<div class="og-field"><label>الرصيد الحالي (ج.م)</label><input class="og-input" id="mc_bal" type="text" inputmode="decimal" min="0" step="0.5" placeholder="الرصيد"></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تحديث الرصيد</button></form>';
     if (logs.length) {
       html += '<div class="og-section-title"><h2>آخر التحديثات</h2></div>' +
@@ -2002,6 +2017,19 @@
   }
 
   /* ---------------- events ---------------- */
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || !el.matches) return;
+    if (!el.matches('input[inputmode="decimal"], input[inputmode="numeric"].og-input')) return;
+    if (el.type === 'tel') return;
+    var pos = el.selectionStart;
+    var before = el.value;
+    var converted = before.replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+    if (converted !== before) {
+      el.value = converted;
+      try { el.setSelectionRange(pos, pos); } catch (err) {}
+    }
+  });
   document.addEventListener('click', function (e) {
     var seg = e.target.closest('[data-seg] button');
     if (seg) {
@@ -2270,7 +2298,7 @@
       var cName = (document.getElementById('cr_name').value || '').trim();
       var cPhone = (document.getElementById('cr_phone').value || '').trim();
       var cKey = document.getElementById('cr_svc').value;
-      var cAmt = Number(document.getElementById('cr_amount').value || 0);
+      var cAmt = numVal('cr_amount');
       var cWho = (document.getElementById('cr_who').value || '').trim();
       var cNote = (document.getElementById('cr_note').value || '').trim();
       var cErr = document.getElementById('cr_err');
@@ -2299,7 +2327,7 @@
     }
     if (f.id === 'settle-form') {
       var sId = document.getElementById('st_credit').value;
-      var sAmt = Number(document.getElementById('st_amount').value || 0);
+      var sAmt = numVal('st_amount');
       var sBy = (document.getElementById('st_by').value || '').trim();
       var sErr = document.getElementById('st_err');
       var target = null, all = orders();
@@ -2319,9 +2347,9 @@
       return;
     }
     if (f.id === 'shift-form') {
-      var shOpen = Number(document.getElementById('sh_open').value || 0);
-      var shVf1 = Number(document.getElementById('sh_vf1').value || 0);
-      var shVf2 = Number(document.getElementById('sh_vf2').value || 0);
+      var shOpen = numVal('sh_open');
+      var shVf1 = numVal('sh_vf1');
+      var shVf2 = numVal('sh_vf2');
       var shErr = document.getElementById('sh_err');
       if (!shOpen || shOpen <= 0) { shErr.textContent = 'اكتب كاش الدرج اللي بتستلمه'; shErr.hidden = false; return; }
       var prev = currentShift();
@@ -2333,7 +2361,7 @@
       return;
     }
     if (f.id === 'count-form') {
-      var ctAmt = Number(document.getElementById('ct_amount').value || 0);
+      var ctAmt = numVal('ct_amount');
       var cur = currentShift();
       if (!cur) { toast('ابدأ الوردية الأول من «بداية الوردية»'); return; }
       cur.counted = ctAmt;
@@ -2346,7 +2374,7 @@
       var coReason = document.getElementById('co_reason').value;
       var coNote = (document.getElementById('co_note').value || '').trim();
       var coWho = (document.getElementById('co_who').value || '').trim();
-      var coAmt = Number(document.getElementById('co_amount').value || 0);
+      var coAmt = numVal('co_amount');
       var coErr = document.getElementById('co_err');
       if (coNote.length < 4) { coErr.textContent = 'لازم تكتب البيان: خرج في إيه'; coErr.hidden = false; return; }
       if (!coAmt || coAmt <= 0) { coErr.textContent = 'اكتب المبلغ'; coErr.hidden = false; return; }
@@ -2359,7 +2387,7 @@
     if (f.id === 'service-op-form') {
       var soKey = document.getElementById('so_svc').value;
       var soName = (document.getElementById('so_name').value || '').trim();
-      var soAmt = Number(document.getElementById('so_amount').value || 0);
+      var soAmt = numVal('so_amount');
       var soNote = (document.getElementById('so_note').value || '').trim();
       var soErr = document.getElementById('so_err');
       if (soName.length < 2) { soErr.textContent = 'اكتب اسم العميل'; soErr.hidden = false; return; }
@@ -2373,7 +2401,7 @@
     }
     if (f.id === 'advance-op-form') {
       var adName = (document.getElementById('ad_name').value || '').trim();
-      var adAmt = Number(document.getElementById('ad_amount').value || 0);
+      var adAmt = numVal('ad_amount');
       var adNote = (document.getElementById('ad_note').value || '').trim();
       var adErr = document.getElementById('ad_err');
       if (adName.length < 2) { adErr.textContent = 'اكتب اسم الشخص'; adErr.hidden = false; return; }
