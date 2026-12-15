@@ -621,12 +621,41 @@
       '<div class="og-wheel-dots">' + cats.map(function () { return '<i></i>'; }).join('') + '</div>';
   }
 
+  var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  function fmtClock(hhmm) {
+    var p2 = String(hhmm).split(':'), h = Number(p2[0] || 0), m = Number(p2[1] || 0);
+    var ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
+    return arDigits(h12 + ':' + (m < 10 ? '0' + m : m)) + ' ' + ap;
+  }
+  function fixturesCard() {
+    var fx = window.OG_FIXTURES;
+    if (!fx || !fx.matches || !fx.matches.length) return '';
+    var now = Date.now() - 3 * 3600 * 1000;
+    var up = fx.matches.filter(function (m) {
+      var t = new Date(m.date + 'T' + (m.time || '00:00') + ':00').getTime();
+      return t >= now;
+    }).slice(0, 5);
+    if (!up.length) return '';
+    var html = '<div class="og-fx"><div class="og-fx-head"><b>مباريات الزمالك</b><span>بيتحدث</span></div>';
+    up.forEach(function (m) {
+      var d = new Date(m.date + 'T00:00:00');
+      html += '<div class="og-fx-row">' +
+        '<div class="og-fx-date"><b>' + arDigits(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + '</b><span>' + AR_DAYS[d.getDay()] + '</span></div>' +
+        '<div class="og-fx-mid"><b>' + esc(m.home) + ' × ' + esc(m.away) + '</b><span>' + esc(m.comp) + (m.venue ? ' · ' + esc(m.venue) : '') + '</span></div>' +
+        '<div class="og-fx-time">' + (m.time ? fmtClock(m.time) : '—') + '</div></div>';
+    });
+    html += '<div class="og-fx-foot">آخر تحديث ' + arDigits('15/12/2026') + ' · ' + esc(fx.note || '') + '</div></div>';
+    return html;
+  }
+
   function renderHome(query) {
     var s = settings();
     var ses = session();
     var q = (query || '').trim();
     var html = topbar({ right: ordersBtn() });
     html += '<main class="og-main"><div class="og-wrap">';
+    html += fixturesCard();
 
     html += '<section class="og-hero">' +
       '<span class="og-eyebrow">' + (ses ? 'أهلاً بيك تاني' : 'خدمات الدفع والشحن') + '</span>' +
@@ -1273,6 +1302,7 @@
       '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
       '</a>';
+    html += fixturesCard();
     html += '<div class="og-navtiles">' +
       '<a class="og-tile" href="#/staff/service"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>خدمات عامة</b><span>فاتورة أو خدمة حكومية</span></span></a>' +
       '<a class="og-tile" href="#/staff/advance"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></span></a>' +
