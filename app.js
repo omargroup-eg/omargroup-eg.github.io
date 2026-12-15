@@ -411,6 +411,7 @@
     nodes.forEach(function (t) {
       var p = t.parentNode;
       if (!p || skip[p.nodeName]) return;
+      if (p.closest && p.closest('[data-latin]')) return;
       var v = t.nodeValue, c = v;
       c = c.replace(/([0-9]),(?=[0-9]{3}(?![0-9]))/g, '$1\u066C');
       c = c.replace(/([\u0660-\u0669]),(?=[\u0660-\u0669]{3}(?![\u0660-\u0669]))/g, '$1\u066C');
@@ -423,7 +424,7 @@
       if (el.placeholder) el.placeholder = arDigits(el.placeholder);
     });
   }
-  function codeHTML(id) { return '<span dir="ltr" style="unicode-bidi:isolate">' + esc(id) + '</span>'; }
+  function codeHTML(id) { return '<span dir="ltr" data-latin style="unicode-bidi:isolate">' + esc(id) + '</span>'; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(ts) {
     var d = new Date(ts);
@@ -927,7 +928,7 @@
       '<div><b style="font-size:15px">' + esc(p.serviceName) + '</b><div class="og-small og-muted">' + esc(p.catTitle) + '</div></div></div>';
     html += '<dl class="og-rows">';
     html += '<div class="og-rowline"><dt>العميل</dt><dd>' + esc(ses.name || '-') + '</dd></div>';
-    html += '<div class="og-rowline"><dt>رقم الموبايل</dt><dd dir="ltr">' + esc(ses.phone || '-') + '</dd></div>';
+    html += '<div class="og-rowline"><dt>رقم الموبايل</dt><dd dir="ltr" data-latin>' + esc(ses.phone || '-') + '</dd></div>';
     p.rows.forEach(function (r) {
       html += '<div class="og-rowline"><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) + '</dd></div>';
     });
@@ -1249,7 +1250,7 @@
     list.forEach(function (e, i) {
       html += '<div class="og-order-admin" style="margin-bottom:10px">' +
         '<div class="og-spread"><div><b>' + esc(e.name || 'بدون اسم') + '</b>' +
-        '<div class="og-small og-muted">كود <span dir="ltr">' + esc(e.code) + '</span> · ' + (e.role === 'supervisor' ? 'مسؤول' : 'موظف') +
+        '<div class="og-small og-muted">كود <span dir="ltr" data-latin>' + esc(e.code) + '</span> · ' + (e.role === 'supervisor' ? 'مسؤول' : 'موظف') +
         (e.active === false ? ' · موقوف' : '') + (e.temp ? ' · تجريبي' : '') + '</div></div>' +
         '<button class="og-btn og-btn--ghost og-btn--sm" data-act="emp-toggle" data-code="' + esc(e.code) + '">' +
         (e.active === false ? 'تشغيل' : 'إيقاف') + '</button></div>' +
@@ -1280,6 +1281,15 @@
   }
 
   /* ---------------- staff ---------------- */
+  function tile(href, icon, title, sub, primary) {
+    return '<a class="og-tile' + (primary ? ' og-tile--primary' : '') + '" href="' + href + '">' +
+      '<span class="og-tile-ic">' + ic(icon) + '</span><span><b>' + esc(title) + '</b><span>' + sub + '</span></span></a>';
+  }
+  function sect(title, tiles) {
+    return '<div class="og-sect"><h2 class="og-sect-h">' + esc(title) + '</h2>' +
+      '<div class="og-navtiles">' + tiles + '</div></div>';
+  }
+
   function renderStaffHome() {
     var ses = session() || {};
     var all = orders().slice().sort(function (x, y) { return new Date(y.ts) - new Date(x.ts); });
@@ -1306,20 +1316,22 @@
         '<div class="og-shift-line"><span>فودافون كاش شريحة ٢</span><b>' + egp(simBalance(2).now) + '</b></div>' +
         '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
     }
+    html += sect('البيع والطلبات',
+      tile('#/staff/op-new','bolt','عملية جديدة','كل العمليات من شاشة واحدة', true) +
+      tile('#/staff/service','receipt','خدمات عامة','فاتورة أو خدمة حكومية') +
+      tile('#/staff/vf','phone','فودافون كاش','تحويل على شريحة') +
+      tile('#/staff/credit','receipt','شحن آجل','طلب آجل باسم اللي خده'));
+    html += sect('الكاش والوردية',
+      tile('#/staff/cashout','transfer','مصروفات يومية','كاش خرج من الدرج') +
+      tile('#/staff/advance','transfer','تحصيل سلفة','فلوس رجعت من سلفة') +
+      tile('#/staff/settle','check','تسجيل سداد', openCredits().length + ' آجل مفتوح'));
+    html += sect('الخدمات والأرصدة',
+      tile('#/staff/balances','wallet','أرصدة الخدمات','رصيد كل خدمة بعد الحركة'));
     html += '<a class="og-cash-tile" href="#/staff/ops">' +
       '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
       '</a>';
     html += fixturesCard();
-    html += '<div class="og-navtiles">' +
-      '<a class="og-tile" href="#/staff/service"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>خدمات عامة</b><span>فاتورة أو خدمة حكومية</span></span></a>' +
-      '<a class="og-tile" href="#/staff/advance"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></span></a>' +
-      '<a class="og-tile" href="#/staff/cashout"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>الخارج</b><span>كاش خرج من الدرج</span></span></a>' +
-      '<a class="og-tile" href="#/staff/vf"><span class="og-tile-ic">' + ic('phone') + '</span><span><b>فودافون كاش</b><span>تحويل على شريحة</span></span></a>' +
-      '<a class="og-tile" href="#/staff/credit"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>شحن آجل</b><span>طلب آجل باسم اللي خده</span></span></a>' +
-      '<a class="og-tile" href="#/staff/balances"><span class="og-tile-ic">' + ic('wallet') + '</span><span><b>أرصدة الخدمات</b><span>رصيد كل خدمة بعد الحركة</span></span></a>' +
-      '<a class="og-tile" href="#/staff/settle"><span class="og-tile-ic">' + ic('check') + '</span><span><b>تسجيل سداد</b><span>' + openCredits().length + ' آجل مفتوح</span></span></a>' +
-      '</div>';
     if (!all.length) {
       html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات لسه على الجهاز ده.<br>الطلبات بتوصل كمان على واتساب المحل.</div>';
     } else {
@@ -1339,7 +1351,7 @@
       '<div class="og-order-top"><div><b>' + esc(o.serviceName) + '</b>' +
       '<div class="og-small og-muted">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</div></div>' +
       '<span class="og-pill og-pill--' + cls + '">' + label + '</span></div>' +
-      '<div class="og-spread" style="margin-top:8px"><span class="og-small">' + esc(o.customer.name) + ' · <span dir="ltr">' + esc(o.customer.phone) + '</span></span>' +
+      '<div class="og-spread" style="margin-top:8px"><span class="og-small">' + esc(o.customer.name) + ' · <span dir="ltr" data-latin>' + esc(o.customer.phone) + '</span></span>' +
       '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div>' +
       (o.executedBy ? '<div class="og-small og-muted" style="margin-top:4px">نُفّذ بواسطة: ' + esc(o.executedBy) + '</div>' : '') +
       '<details class="og-details"><summary class="og-small" style="cursor:pointer;color:#5C6B64;font-weight:700">التفاصيل</summary>' +
@@ -1387,7 +1399,7 @@
       '<p class="og-sub">كل الطلبات اللي جت واتنفذت، ومين نفّذها.</p></div>' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' + ic('gear') + 'الإعدادات</a></div>';
     html += '<div class="og-banner" style="margin-top:14px">' + ic('info') +
-      '<div>رقم واتساب استقبال الطلبات: <code>+' + esc(digits(s.whatsapp)) + '</code>' +
+      '<div>رقم واتساب استقبال الطلبات: <code data-latin>+' + esc(digits(s.whatsapp)) + '</code>' +
       (digits(s.whatsapp) === digits(CFG.whatsapp || '') ? '، الرقم مؤقت (من إعدادات التطبيق).' : '، متغيّر على الجهاز ده.') +
       '</div></div>';
     html += '<div class="og-stats">' +
@@ -1396,13 +1408,15 @@
       '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div>' +
       '<div class="og-stat"><span>عمولات محصّلة</span><b style="font-size:17px">' + egp(comm) + '</b></div>' +
       '</div>';
-    html += '<div class="og-navtiles">' +
-      '<a class="og-tile" href="#/manager/employees"><span class="og-tile-ic">' + ic('user') + '</span><span><b>الموظفين والأكواد</b><span>إضافة موظف وباسورداته</span></span></a>' +
-      '<a class="og-tile" href="#/manager/accounts"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>الحسابات</b><span>بند بند: كاش وآجل</span></span></a>' +
-      '<a class="og-tile" href="#/manager/handover"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تسليم نقد</b><span>عهدة للمحل</span></span></a>' +
-      '<a class="og-tile" href="#/handovers"><span class="og-tile-ic">' + ic('check') + '</span><span><b>العهد</b><span>تأكيد الاستلام</span></span></a>' +
-      '<a class="og-tile" href="#/machines"><span class="og-tile-ic">' + ic('bolt') + '</span><span><b>أرصدة الماكينات</b><span>تحديث الأرصدة</span></span></a>' +
-      '</div>';
+    html += sect('الإدارة',
+      tile('#/manager/employees','user','الموظفين والأكواد','إضافة موظف وباسورداته') +
+      tile('#/manager/accounts','receipt','الحسابات','بند بند: كاش وآجل') +
+      tile('#/manager/audit','check','سجل التعديلات','كل تعديل ومين عمله'));
+    html += sect('الكاش والعهد',
+      tile('#/manager/handover','transfer','تسليم نقد','عهدة للمحل') +
+      tile('#/handovers','check','العهد','تأكيد الاستلام'));
+    html += sect('الخدمات والأرصدة',
+      tile('#/machines','bolt','أرصدة الماكينات','تحديث الأرصدة'));
     html += '<div class="og-search" style="margin:6px 0 12px">' + ic('search') +
       '<input id="aq" type="search" placeholder="دوّر برقم الطلب أو اسم العميل أو الموظف" value="' + esc(adminState.q) + '"></div>';
     html += '<div class="og-filters">' + [['all', 'الكل'], ['new', 'جديد'], ['done', 'تم'], ['cancel', 'ملغي']].map(function (f) {
