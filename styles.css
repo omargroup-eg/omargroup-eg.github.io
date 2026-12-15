@@ -289,3 +289,25 @@ img{display:block}
 .og-hv-cell{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
 .og-hv-cell span{display:block;line-height:1.7}
 .og-hv-cell .og-input{padding:10px;text-align:center}
+
+/* ===== splash ===== */
+.og-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(120% 100% at 50% 0%,#123049 0%,#0B1B2B 45%,#07131f 100%);transition:opacity .35s ease}
+.og-splash.is-out{opacity:0;pointer-events:none}
+.og-splash-mark{display:flex;flex-direction:column;align-items:center;gap:6px}
+.og-splash-mark b{font-size:30px;color:#fff;letter-spacing:.5px}
+.og-splash-mark span{font-size:12.5px;color:rgba(255,255,255,.66);letter-spacing:1px}
+.og-splash-row{display:flex;gap:12px}
+.og-splash-row .og-sp-tile{width:64px;height:64px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.og-splash-row .og-sp-tile img{width:44px;height:44px;object-fit:contain}
+.og-splash-line{width:54px;height:3px;border-radius:2px;background:linear-gradient(90deg,#C62828,#E53935)}
+
+/* ===== services wheel ===== */
+.og-wheel{position:relative;height:250px;margin:10px 0 4px;perspective:1000px;overflow:hidden}
+.og-wheel-ring{position:absolute;inset:0;transform-style:preserve-3d;animation:og-wheel-spin 34s linear infinite}
+.og-wheel:hover .og-wheel-ring{animation-play-state:paused}
+@keyframes og-wheel-spin{from{transform:rotateY(0)}to{transform:rotateY(-360deg)}}
+.og-wheel-item{position:absolute;top:16px;left:50%;width:132px;height:176px;margin-left:-66px;border-radius:20px;background:linear-gradient(160deg,#173650,#0B1B2B 72%);box-shadow:0 16px 30px rgba(8,20,32,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-decoration:none;backface-visibility:hidden;border:1px solid rgba(255,255,255,.08)}
+.og-wheel-item .og-wi-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.09);display:grid;place-items:center;color:#fff}
+.og-wheel-item b{font-size:14px}
+.og-wheel-item span{font-size:10.5px;color:rgba(255,255,255,.6);text-align:center;padding:0 8px;line-height:1.5}
+.og-wheel-glow{position:absolute;left:50%;top:52%;width:240px;height:240px;margin-left:-120px;border-radius:50%;background:radial-gradient(circle,rgba(229,57,53,.20),transparent 65%);pointer-events:none}

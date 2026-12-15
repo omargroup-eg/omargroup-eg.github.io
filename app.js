@@ -99,6 +99,7 @@
     }).catch(function () {});
   }
   function boot() {
+    splash();
     render();
     if (!window.OGCloud) return;
     window.OGCloud.ready.then(function () { cloudStart(); }).catch(function () {});
@@ -414,6 +415,37 @@
   }
 
   /* ---------------- home ---------------- */
+  var MACHINES = [
+    { n: 'فوري', src: './icons/machine_fawry.png' },
+    { n: 'سوبر باي', src: './icons/machine_superpay.png' },
+    { n: 'بساطة', src: './icons/machine_basata.png' },
+    { n: 'طلقة', src: './icons/machine_tal2a.png' }
+  ];
+  function splash() {
+    if (document.querySelector('.og-splash')) return;
+    var el = document.createElement('div');
+    el.className = 'og-splash';
+    el.innerHTML = '<div class="og-splash-mark"><b>عمر جروب</b><span>خدمات الدفع والشحن</span></div>' +
+      '<div class="og-splash-row">' + MACHINES.map(function (m) {
+        return '<span class="og-sp-tile"><img src="' + m.src + '" alt="' + m.n + '"></span>';
+      }).join('') + '</div>' +
+      '<div class="og-splash-line"></div>';
+    document.body.appendChild(el);
+    setTimeout(function () {
+      el.classList.add('is-out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }, 1000);
+  }
+  function wheelHTML() {
+    var cats = CATS.slice(0, 6);
+    var step = 360 / cats.length;
+    return '<div class="og-wheel"><div class="og-wheel-glow"></div><div class="og-wheel-ring">' +
+      cats.map(function (c, i) {
+        return '<a class="og-wheel-item" href="#/cat/' + c.id + '" style="transform:rotateY(' + (i * step) + 'deg) translateZ(255px)">' +
+          '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
+      }).join('') + '</div></div>';
+  }
+
   function renderHome(query) {
     var s = settings();
     var ses = session();
@@ -431,6 +463,8 @@
         '<span class="og-chip-meta">تحويل أموال</span>' +
         '<span class="og-chip-meta">منتجات</span>' +
       '</div></section>';
+
+    html += wheelHTML();
 
     html += '<div class="og-search">' + ic('search') +
       '<input id="q" type="search" placeholder="دوّر على خدمة… مثال: شحن، كهرباء، إيربودز" value="' + esc(q) + '" autocomplete="off">' +
@@ -1385,6 +1419,7 @@
       else { document.getElementById('err_phone').hidden = true; }
       if (!ok) return;
       saveSession({ role: 'customer', name: name, phone: digits(phone) });
+      splash();
       toast('أهلاً ' + name);
       render();
       return;
@@ -1404,6 +1439,7 @@
       }
       saveSession({ role: role, name: role === 'manager' ? 'المدير' : role === 'supervisor' ? 'المسؤول' : 'الموظف', phone: '' });
       cloudSignIn(role, pw);
+      splash();
       adminState = { filter: 'all', q: '' };
       location.hash = role === 'manager' ? '#/manager' : role === 'supervisor' ? '#/supervisor' : '#/staff';
       render();
