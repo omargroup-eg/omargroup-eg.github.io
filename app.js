@@ -1248,6 +1248,8 @@
         (e.active === false ? ' · موقوف' : '') + (e.temp ? ' · تجريبي' : '') + '</div></div>' +
         '<button class="og-btn og-btn--ghost og-btn--sm" data-act="emp-toggle" data-code="' + esc(e.code) + '">' +
         (e.active === false ? 'تشغيل' : 'إيقاف') + '</button></div>' +
+        '<div class="og-emprow"><input class="og-input" id="en_' + i + '" type="text" value="' + esc(e.name || '') + '" placeholder="اسم الموظف">' +
+        '<button type="button" class="og-mini-btn" data-act="emp-rename" data-code="' + esc(e.code) + '" data-idx="' + i + '">حفظ الاسم</button></div>' +
         '<form class="og-form" data-emp="' + esc(e.code) + '" style="margin-top:10px">' +
         '<div class="og-field"><label for="np_' + i + '">باسورد جديد للكود ده</label>' +
         '<input class="og-input" id="np_' + i + '" type="text" autocomplete="off" dir="ltr" placeholder="اكتب باسورد جديد"></div>' +
@@ -2663,6 +2665,22 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('button'), function (b) { b.classList.remove('is-on'); });
       seg.classList.add('is-on');
       if (hidden) hidden.value = seg.getAttribute('data-val');
+      return;
+    }
+    var er = e.target.closest('[data-act="emp-rename"]');
+    if (er) {
+      if (!isManager()) return;
+      var ecode = er.getAttribute('data-code');
+      var idx = er.getAttribute('data-idx');
+      var el = document.getElementById('en_' + idx);
+      var newName = el ? (el.value || '').trim() : '';
+      if (newName.length < 2) { toast('اكتب اسم الموظف'); return; }
+      var list = employees(), oldName = '';
+      list.forEach(function (x) { if (x.code === ecode) { oldName = x.name || ''; x.name = newName; } });
+      saveEmployees(list);
+      logAudit({ action: 'edit', label: 'اسم موظف (كود ' + ecode + ')', before: oldName || '—', after: newName });
+      toast('اسم الموظف اتعدل');
+      render();
       return;
     }
     var ot = e.target.closest('[data-act="op-type"]');

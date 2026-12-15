@@ -471,3 +471,6 @@ body{padding-bottom:calc(var(--qbar-h, 74px) + 20px)}
 .og-fx-mid span{font-size:11px;color:#5C6B64}
 .og-fx-time{flex:none;font-size:12px;font-weight:800;color:#021E18;background:#F1F5F0;border-radius:10px;padding:5px 8px}
 .og-fx-foot{margin-top:10px;font-size:11px;color:#5C6B64;border-top:1px dashed var(--line);padding-top:8px}
+
+.og-emprow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.og-emprow .og-input{flex:1;min-width:0}
