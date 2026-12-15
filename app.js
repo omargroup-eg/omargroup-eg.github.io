@@ -2432,6 +2432,10 @@
     appEl.innerHTML = html;
     try { localizeDigits(appEl); } catch (e) {}
     try { quranBar(); quranPaint(); } catch (e) {}
+    try {
+      var ac = appEl.querySelector('.og-typechip.is-on');
+      if (ac && ac.scrollIntoView) ac.scrollIntoView({ block: 'nearest', inline: 'center' });
+    } catch (e) {}
     if (document.querySelector('.og-wheel')) initWheel();
     var q = document.getElementById('q');
     if (q && homeQuery) { q.focus(); try { q.setSelectionRange(homeQuery.length, homeQuery.length); } catch (e) {} }
