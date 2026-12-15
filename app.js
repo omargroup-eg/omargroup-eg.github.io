@@ -1847,11 +1847,16 @@
       return '<button type="button" class="og-typechip' + (x.id === t ? ' is-on' : '') + '" data-act="op-type" data-t="' + x.id + '">' + esc(x.label) + '</button>';
     }).join('') + '</div>';
     html += '<form class="og-settings" id="op-new-form" data-type="' + t + '">';
+    var noCredit = false;
     if (t === 'settle') {
       var open = openCredits();
-      if (!open.length) html += '<div class="og-empty">' + ic('check') + 'مفيش آجل مفتوح.</div>';
+      if (!open.length) { noCredit = true; html += '<div class="og-empty">' + ic('check') + 'مفيش آجل مفتوح، مفيش حاجة تتسدد.</div>'; }
       else html += '<div class="og-field"><label>الآجل <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_credit">' +
         open.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>'; }).join('') + '</select></div>';
+    }
+    if (noCredit) {
+      html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
+      return html;
     }
     if (t === 'credit' || t === 'service') {
       var opts = allServices().map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>'; }).join('');

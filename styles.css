@@ -444,7 +444,8 @@ body{padding-bottom:74px}
 .og-chpct{flex:none;width:88px;text-align:center}
 
 .og-typechips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.og-typechips::-webkit-scrollbar{display:none}
+.og-typechips::-webkit-scrollbar{display:none;height:0;width:0}
+.og-typechips{scrollbar-height:none}
 .og-typechip{flex:none;font-family:inherit;font-size:13px;font-weight:800;padding:9px 14px;border-radius:999px;
   border:1px solid var(--line);background:#fff;color:#021E18;cursor:pointer;white-space:nowrap}
 .og-typechip.is-on{background:#021E18;color:#C7FF00;border-color:#021E18}
