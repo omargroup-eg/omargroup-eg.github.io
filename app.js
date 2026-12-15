@@ -1584,7 +1584,7 @@
     var t = { in: 0, out: 0, credit: 0, commission: 0 };
     list.forEach(function (o) {
       var v = Number(o.amount || 0);
-      if (o.type === 'vf') t.commission += Number(o.commission || 0);
+      if (o.type === 'vf' || o.type === 'vfbuy' || o.type === 'vfsell') t.commission += Number(o.commission || 0);
       if (o.dir === 'none') { t.credit += v; return; }
       if (o.dir === 'out') t.out += v; else t.in += v;
     });
