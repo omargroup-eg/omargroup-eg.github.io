@@ -478,17 +478,32 @@
   }
   function codeHTML(id) { return '<span dir="ltr" data-latin style="unicode-bidi:isolate">' + esc(id) + '</span>'; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  /* كل التواريخ بتوقيت القاهرة، مهما كان توقيت الجهاز */
+  function cairoParts(d) {
+    try {
+      var f = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      });
+      var o = {};
+      f.formatToParts(d).forEach(function (x) { if (x.type !== 'literal') o[x.type] = x.value; });
+      return { d: Number(o.day), m: Number(o.month), y: Number(o.year), h: Number(o.hour) % 24, mi: Number(o.minute) };
+    } catch (e) {
+      return { d: d.getDate(), m: d.getMonth() + 1, y: d.getFullYear(), h: d.getHours(), mi: d.getMinutes() };
+    }
+  }
   function fmtDate(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return '';
-    var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12;
-    return arDigits(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
-      ' - ' + pad(h12) + ':' + pad(d.getMinutes())) + ' ' + ap;
+    var c = cairoParts(d);
+    var ap = c.h < 12 ? 'ص' : 'م', h12 = c.h % 12 || 12;
+    return arDigits(pad(c.d) + '/' + pad(c.m) + '/' + c.y + ' - ' + pad(h12) + ':' + pad(c.mi)) + ' ' + ap;
   }
   function fmtDateOnly(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return '';
-    return arDigits(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear());
+    var c = cairoParts(d);
+    return arDigits(pad(c.d) + '/' + pad(c.m) + '/' + c.y);
   }
   function fmtDateHTML(ts) { return '<span dir="ltr">' + esc(fmtDate(ts)) + '</span>'; }
   function toast(msg, ms) {
@@ -1187,8 +1202,10 @@
   /* ---------------- أرقام السداد وتأكيد التحويل ---------------- */
   var CLAIMK = 'og_payclaims_v1';
   var PAY_DEFAULT = {
-    vfcash: [{ n: '01000000001', label: 'شريحة ١ (رقم مؤقت)', on: true }, { n: '01000000002', label: 'شريحة ٢ (رقم مؤقت)', on: true }],
-    instapay: [{ n: '01000000003', label: 'إنستاباي ١ (رقم مؤقت)', on: true }, { n: '01000000004', label: 'إنستاباي ٢ (رقم مؤقت)', on: true }]
+    vfcash: [{ n: '01000000001', label: 'فودافون كاش — شريحة ١ (رقم مؤقت)', on: true },
+             { n: '01000000002', label: 'فودافون كاش — شريحة ٢ (رقم مؤقت)', on: true }],
+    instapay: [{ n: '01000000003', label: 'إنستاباي — رقم ١ (رقم مؤقت)', on: true },
+               { n: '01000000004', label: 'إنستاباي — رقم ٢ (رقم مؤقت)', on: true }]
   };
   function payNumbers() {
     var p = settings().pay || {};
@@ -1297,6 +1314,7 @@
     var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<h1 class="og-h1">أرقام السداد</h1><p class="og-sub">الأرقام اللي العميل بيحوّل عليها. أي تعديل بيتسجل باسمك ووقته.</p>';
+    html += '<div class="og-banner" style="margin:12px 0">' + ic('info') + '<div>الأرقام الحالية <b>مؤقتة</b> (٠١٠٠٠٠٠٠٠٠١ لحد ٠١٠٠٠٠٠٠٠٠٤) لحد ما تجيب أرقام المحل الحقيقية.</div></div>';
     ['vfcash', 'instapay'].forEach(function (kind) {
       html += '<div class="og-sec"><h2 class="og-h2">' + methodLabel(kind) + '</h2>';
       html += '<form class="og-settings" id="paynum_' + kind + '" data-kind="' + kind + '">';
@@ -2103,9 +2121,9 @@
   function fmtTime(iso) {
     var d = new Date(iso);
     if (!iso || isNaN(d.getTime())) return '—';
-    var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'ص' : 'م';
-    var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return arDigits(h12 + ':' + (m < 10 ? '0' + m : m)) + ' ' + ap;
+    var c = cairoParts(d), ap = c.h < 12 ? 'ص' : 'م';
+    var h12 = c.h % 12; if (h12 === 0) h12 = 12;
+    return arDigits(h12 + ':' + (c.mi < 10 ? '0' + c.mi : c.mi)) + ' ' + ap;
   }
 
   /* ---- staff: طلب آجل ---- */
