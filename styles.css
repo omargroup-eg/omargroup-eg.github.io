@@ -474,3 +474,6 @@ body{padding-bottom:calc(var(--qbar-h, 74px) + 20px)}
 
 .og-emprow{display:flex;align-items:center;gap:8px;margin-top:10px}
 .og-emprow .og-input{flex:1;min-width:0}
+
+.og-qbar-prog{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+.og-qbar-prog i{display:block;height:100%;background:#C7FF00;width:0}

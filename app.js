@@ -2359,6 +2359,7 @@
     a.addEventListener('ended', function () { quranNext(); });
     a.addEventListener('play', function () { Q.playing = true; Q.blocked = false; Q.err = false; quranPaint(); });
     a.addEventListener('pause', function () { Q.playing = false; quranPaint(); });
+    a.addEventListener('timeupdate', function () { quranTick(); });
     a.addEventListener('error', function () {
       var n = Number(quranCfg().surah) || 1;
       if (!Q.alt) { Q.alt = true; a.src = quranAlt(n); var pr = a.play(); if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); }); }
@@ -2417,12 +2418,29 @@
     var n = Number(quranCfg().surah) || 1;
     var txt;
     if (Q.err) txt = 'تعذّر التشغيل، جرّب سورة تانية';
-    else if (Q.blocked) txt = 'دوس تشغيل عشان تبدأ التلاوة';
+    else if (Q.blocked) txt = 'المتصفح منع التشغيل التلقائي — دوس تشغيل';
     else txt = 'سورة ' + surahName(n);
+    var a = Q.audio;
+    var cur = a ? (a.currentTime || 0) : 0, dur = a ? (a.duration || 0) : 0;
+    var pct = dur ? Math.min(100, Math.round(cur / dur * 100)) : 0;
+    var timeTxt = (Q.playing || cur > 0) ? (fmtClock(Math.floor(cur / 60) + ':' + ('0' + Math.floor(cur % 60)).slice(-2)) + ' / ' + fmtClock(Math.floor(dur / 60) + ':' + ('0' + Math.floor(dur % 60)).slice(-2))) : '';
     bar.innerHTML =
       '<button class="og-qbar-btn" data-act="q-toggle" aria-label="تشغيل/إيقاف">' + (Q.playing ? ic('pause') : ic('play')) + '</button>' +
-      '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span><span class="og-qbar-s">الشيخ مشاري راشد العفاسي</span></a>' +
+      '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span>' +
+      '<span class="og-qbar-s">' + (timeTxt ? timeTxt : 'الشيخ مشاري راشد العفاسي') + '</span>' +
+      '<span class="og-qbar-prog"><i style="width:' + pct + '%"></i></span></a>' +
       '<button class="og-qbar-btn" data-act="q-next" aria-label="السورة اللي بعدها">' + ic('next') + '</button>';
+  }
+  function quranTick() {
+    var bar = document.getElementById('og-quran-bar');
+    if (!bar) return;
+    var a = Q.audio;
+    if (!a) return;
+    var cur = a.currentTime || 0, dur = a.duration || 0;
+    var i = bar.querySelector('.og-qbar-prog i');
+    if (i && dur) i.style.width = Math.min(100, (cur / dur * 100)) + '%';
+    var sm = bar.querySelector('.og-qbar-s');
+    if (sm && dur) sm.textContent = fmtClock(Math.floor(cur / 60) + ':' + ('0' + Math.floor(cur % 60)).slice(-2)) + ' / ' + fmtClock(Math.floor(dur / 60) + ':' + ('0' + Math.floor(dur % 60)).slice(-2));
   }
   function renderQuran() {
     var cur = Number(quranCfg().surah) || 1;
