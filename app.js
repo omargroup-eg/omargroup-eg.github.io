@@ -1312,6 +1312,7 @@
           ? '<a class="og-btn og-btn--ghost og-btn--sm" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'إرسال على واتساب</a>'
           : '<div class="og-warn">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيتبعت لحد دلوقتي.</span></div>') + '</div>' +
       '</details>' +
+      (isManager() ? '<div style="margin:8px 0 0"><a class="og-mini-btn" href="#/manager/order/' + esc(o.id) + '">تعديل الطلب</a></div>' : '') +
       '<div class="og-status-btns">' +
         '<button class="og-chip' + (o.status === 'new' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="new">جديد</button>' +
         '<button class="og-chip' + (o.status === 'done' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="done">تم التنفيذ</button>' +
@@ -1893,6 +1894,29 @@
     return html;
   }
 
+  /* ---- تعديل طلب (المدير) ---- */
+  function renderOrderEdit(id) {
+    var list = orders(), o = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) o = list[i];
+    if (!o) return renderMissing();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">تعديل طلب</h1><p class="og-sub">' + codeHTML(o.id) + ' · ' + esc(o.serviceName || '') + '</p>';
+    html += '<form class="og-settings" id="order-edit-form" data-id="' + esc(o.id) + '">';
+    html += '<div class="og-field"><label>المبلغ</label><input class="og-input" id="or_amount" type="text" inputmode="decimal" value="' + esc(o.amount != null ? arDigits(o.amount) : '') + '"></div>';
+    html += '<div class="og-field"><label>اسم العميل</label><input class="og-input" id="or_name" type="text" value="' + esc(o.customer && o.customer.name || '') + '"></div>';
+    html += '<div class="og-field"><label>رقم الموبايل</label><input class="og-input" id="or_phone" type="tel" inputmode="numeric" value="' + esc(o.customer && o.customer.phone || '') + '"></div>';
+    html += '<div class="og-field"><label>الحالة</label><select class="og-select" id="or_status">' +
+      [['new', 'جديد'], ['done', 'تم التنفيذ'], ['cancel', 'ملغي']].map(function (x) {
+        return '<option value="' + x[0] + '"' + (o.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('') + '</select></div>';
+    html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="or_note">' + esc(o.note || '') + '</textarea></div>';
+    html += '<div class="og-err" id="or_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">حفظ التعديل</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/manager">رجوع</a></form></div></main>';
+    return html;
+  }
+
   /* ---- أرصدة الخدمات ---- */
   function renderBalances() {
     var isMgr = isManager();
@@ -2384,6 +2408,7 @@
       else if (parts[1] === 'ops') html = renderCashOps('manager');
       else if (parts[1] === 'op') html = renderOpEdit(parts[2]);
       else if (parts[1] === 'audit') html = renderAudit();
+      else if (parts[1] === 'order') html = renderOrderEdit(parts[2]);
       else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
@@ -2960,6 +2985,31 @@
       toast('السداد اتسجل، ' + egp(sAmt));
       render();
       return;
+    }
+    if (f.id === 'order-edit-form') {
+      if (!isManager()) return;
+      var oid = f.getAttribute('data-id');
+      var lst = orders(), ord = null;
+      for (var oi = 0; oi < lst.length; oi++) if (lst[oi].id === oid) ord = lst[oi];
+      if (!ord) return;
+      var before = (ord.customer && ord.customer.name || '') + ' · ' + egp(ord.amount || 0) + ' · ' + (ord.status || '');
+      var nAmtO = numVal('or_amount');
+      var nNameO = (document.getElementById('or_name').value || '').trim();
+      var nPhoneO = (document.getElementById('or_phone').value || '').trim();
+      var oErr = document.getElementById('or_err');
+      if (!nNameO) { oErr.textContent = 'اكتب اسم العميل'; oErr.hidden = false; return; }
+      if (!nAmtO || nAmtO <= 0) { oErr.textContent = 'اكتب المبلغ'; oErr.hidden = false; return; }
+      ord.customer = ord.customer || {};
+      ord.customer.name = nNameO;
+      if (nPhoneO) ord.customer.phone = digits(nPhoneO);
+      ord.amount = nAmtO; ord.total = nAmtO;
+      ord.note = (document.getElementById('or_note').value || '').trim();
+      ord.status = document.getElementById('or_status').value;
+      saveOrders(lst);
+      logAudit({ action: 'edit', opId: oid, label: 'طلب ' + oid, before: before,
+                 after: nNameO + ' · ' + egp(nAmtO) + ' · ' + ord.status });
+      toast('الطلب اتعدل');
+      location.hash = '#/manager'; render(); return;
     }
     if (f.id === 'op-new-form') {
       var nt = f.getAttribute('data-type');
