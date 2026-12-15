@@ -111,10 +111,11 @@ img{display:block}
 .og-tile:hover{transform:translateY(-2px);border-color:#E1E7E0}
 .og-tile:active{transform:translateY(0)}
 .og-tile-ic{
-  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
-  background:var(--amber-soft);color:var(--amber-deep);flex:none;
+  width:48px;height:48px;border-radius:15px;display:grid;place-items:center;
+  background:#EAF9C8;color:#021E18;flex:none;border:1px solid rgba(2,30,24,.06);
 }
-.og-tile-ic svg{width:22px;height:22px}
+.og-tile-ic svg{width:26px;height:26px}
+.og-tile-ic img{width:32px;height:32px;object-fit:contain}
 .og-tile b{font-size:14.5px;font-weight:800;display:block;line-height:1.3}
 .og-tile span{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;line-height:1.4}
 
@@ -386,6 +387,17 @@ img{display:block}
 .og-oc-meta{font-size:11px}
 .og-oc-btn{padding:7px 9px}
 }
+.og-grp{margin:20px 0 6px}
+.og-grp-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#021E18;margin:0 0 10px}
+.og-grp-h::before{content:"";width:4px;height:18px;border-radius:2px;background:#C7FF00;display:block}
+.og-grp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.og-grp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.og-svc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;background:#fff;
+  border:1px solid var(--line);border-radius:14px;text-decoration:none;box-shadow:var(--shadow)}
+.og-svc-ic{width:46px;height:46px;border-radius:14px;background:#F4F8EC;display:grid;place-items:center;color:#021E18}
+.og-svc-ic svg{width:25px;height:25px}
+.og-svc-ic img{width:34px;height:34px;object-fit:contain;border-radius:8px}
+.og-svc b{font-size:13px;font-weight:800;color:#021E18;line-height:1.35}
 .og-sect{margin:16px 0 4px}
 .og-sect-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#021E18;margin:0 0 8px}
 .og-sect-h::before{content:"";width:4px;height:16px;border-radius:2px;background:#C7FF00;display:block}
@@ -412,7 +424,18 @@ img{display:block}
 .og-splash-row{display:flex;gap:12px}
 .og-splash-row .og-sp-tile{width:64px;height:64px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .og-splash-row .og-sp-tile img{width:44px;height:44px;object-fit:contain}
-.og-splash-line{width:54px;height:3px;border-radius:2px;background:#C7FF00}
+.og-splash-line{width:54px;height:3px;border-radius:2px;background:#C7FF00;animation:ogLine .5s ease .42s both}
+@keyframes ogMark{0%{opacity:0;transform:translateY(16px) scale(.94)}100%{opacity:1;transform:none}}
+@keyframes ogTile{0%{opacity:0;transform:translateY(22px) scale(.55) rotate(-8deg)}70%{transform:translateY(0) scale(1.06) rotate(2deg)}100%{opacity:1;transform:none}}
+@keyframes ogLine{0%{opacity:0;transform:scaleX(.2)}100%{opacity:1;transform:none}}
+.og-splash-mark{animation:ogMark .55s cubic-bezier(.22,.61,.36,1) both}
+.og-splash-row .og-sp-tile{animation:ogTile .5s cubic-bezier(.22,.61,.36,1) both}
+.og-splash-row .og-sp-tile:nth-child(1){animation-delay:.06s}
+.og-splash-row .og-sp-tile:nth-child(2){animation-delay:.14s}
+.og-splash-row .og-sp-tile:nth-child(3){animation-delay:.22s}
+.og-splash-row .og-sp-tile:nth-child(4){animation-delay:.3s}
+.og-splash-row .og-sp-tile:nth-child(5){animation-delay:.38s}
+.og-splash-row .og-sp-tile:nth-child(6){animation-delay:.46s}
 
 /* ===== services wheel ===== */
 .og-wheel{position:relative;height:214px;margin:14px 0 0;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -433,15 +456,18 @@ img{display:block}
 .og-item-ic--logo img{width:100%;height:100%;object-fit:contain;display:block;border-radius:6px}
 
 /* ---- شريط المصحف ---- */
-body{padding-bottom:calc(var(--qbar-h, 74px) + 20px)}
-.og-qbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;gap:10px;
-  background:#021E18;border-top:1px solid rgba(199,255,0,.18);padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-.og-qbar-btn{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:#C7FF00;color:#021E18;
-  display:flex;align-items:center;justify-content:center;cursor:pointer}
-.og-qbar-btn svg{width:20px;height:20px}
-.og-qbar-mid{flex:1;min-width:0;text-decoration:none;display:flex;flex-direction:column;gap:2px}
-.og-qbar-t{color:#fff;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.og-qbar-s{color:rgba(255,255,255,.62);font-size:11px}
+body{padding-bottom:20px}
+.og-qbar{display:flex;align-items:center;gap:8px;min-width:0}
+.og-qbar-btn{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.og-qbar-btn.is-on{background:#C7FF00;color:#021E18;border-color:#C7FF00}
+.og-qbar-btn svg{width:17px;height:17px}
+.og-qbar-mid{display:none;min-width:0;max-width:170px;text-decoration:none;flex-direction:column;gap:1px}
+@media(min-width:760px){.og-qbar-mid{display:flex}}
+.og-qbar-t{color:#fff;font-weight:800;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-qbar-s{color:rgba(255,255,255,.6);font-size:9.5px;white-space:nowrap}
+.og-qbar-prog{display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:3px;overflow:hidden}
+.og-qbar-prog i{display:block;height:100%;background:#C7FF00;width:0}
 .og-qnow{background:#021E18;border-radius:18px;padding:16px;margin:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .og-qnow-t{color:#C7FF00;font-weight:800;font-size:18px}
 .og-qnow-n{color:rgba(255,255,255,.7);font-weight:700;font-size:14px}
@@ -506,3 +532,16 @@ body{padding-bottom:calc(var(--qbar-h, 74px) + 20px)}
 
 .og-qbar-prog{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
 .og-qbar-prog i{display:block;height:100%;background:#C7FF00;width:0}
+
+/* ---- الأذان ---- */
+.og-prayer{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;box-shadow:var(--shadow)}
+.og-prayer-main{display:flex;flex-direction:column;gap:2px}
+.og-prayer-main span{font-size:11.5px;color:#5C6B64;font-weight:700}
+.og-prayer-main b{font-size:16px;color:#021E18;font-weight:800}
+.og-prayer-main i{font-size:10.5px;color:#8A968E;font-style:normal}
+.og-prayer-side{display:flex;align-items:center;gap:10px}
+.og-adhan-card{position:fixed;left:12px;right:12px;bottom:14px;z-index:1400;background:#021E18;border:1px solid rgba(199,255,0,.3);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.og-adhan-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.og-adhan-txt b{color:#C7FF00;font-size:14px;font-weight:800}
+.og-adhan-txt span{color:#fff;font-size:12px;line-height:1.6}
+.og-adhan-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-size:16px;cursor:pointer}

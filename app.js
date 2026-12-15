@@ -144,7 +144,7 @@
   };
   function ic(name, cls) {
     return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       (ICONS[name] || '') + '</svg>';
   }
 
@@ -168,19 +168,19 @@
       id: 'bills', title: 'فواتير ومرافق', icon: 'receipt',
       desc: 'كهربا · مياه · غاز · إنترنت وأرضي',
       services: [
-        { id: 'elec', name: 'كهرباء', icon: 'bolt', fields: [
+        { id: 'elec', name: 'كهرباء', icon: 'bolt', img: './icons/svc_elec.svg?v=1', fields: [
           F('account', 'رقم العداد أو الاشتراك', 'text', { placeholder: 'رقم المشترك' }),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'water', name: 'مياه', icon: 'bolt', fields: [
+        { id: 'water', name: 'مياه', icon: 'bolt', img: './icons/svc_water.svg?v=1', fields: [
           F('account', 'رقم الاشتراك', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', fields: [
+        { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', img: './icons/svc_gas.svg?v=1', fields: [
           F('account', 'رقم الاشتراك', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', fields: [
+        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', img: './icons/svc_mobile.svg?v=1', fields: [
           F('bundle', 'اسم الباقة أو فئتها', 'text', { placeholder: 'مثال: باقة ٢٠٠٠ دقيقة' }),
           F('target', 'رقم الموبايل', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'قيمة الباقة', 'amount', { optional: true })
@@ -193,7 +193,7 @@
           F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'internet', name: 'فاتورة إنترنت', icon: 'wifi', fields: [
+        { id: 'internet', name: 'فاتورة إنترنت', icon: 'wifi', img: './icons/svc_mobile.svg?v=1', fields: [
           F('entity', 'الشركة', 'select', { options: ['وي', 'أورنج', 'فودافون', 'اتصالات', 'شركة أخرى'] }),
           F('account', 'رقم الخط أو الحساب', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
@@ -204,7 +204,7 @@
       id: 'installments', title: 'أقساط وتمويل', icon: 'receipt',
       desc: 'قروض · تمويل أصغر · أقساط تأمين',
       services: [
-        { id: 'loans', name: 'قروض وأقساط', icon: 'receipt', fields: [
+        { id: 'loans', name: 'قروض وأقساط', icon: 'receipt', img: './icons/svc_bank.svg?v=1', fields: [
           F('entity', 'الجهة أو الشركة', 'text', { placeholder: 'مثال: فاليو / أمان / تمويلي' }),
           F('account', 'رقم العقد أو العميل', 'text', {}),
           F('amount', 'قيمة القسط', 'amount', { optional: true })
@@ -214,7 +214,7 @@
           F('account', 'رقم العميل أو العقد', 'text', {}),
           F('amount', 'قيمة القسط', 'amount', { optional: true })
         ]},
-        { id: 'insurance', name: 'قسط تأمين', icon: 'shield', fields: [
+        { id: 'insurance', name: 'قسط تأمين', icon: 'shield', img: './icons/svc_bank.svg?v=1', fields: [
           F('entity', 'شركة التأمين', 'text', {}),
           F('account', 'رقم الوثيقة', 'text', {}),
           F('amount', 'المبلغ', 'amount', { optional: true })
@@ -225,7 +225,7 @@
       id: 'education', title: 'مدارس وجامعات', icon: 'cap',
       desc: 'مصاريف جامعة · مدارس · رسوم امتحانات',
       services: [
-        { id: 'university', name: 'مصاريف جامعة', icon: 'cap', fields: [
+        { id: 'university', name: 'مصاريف جامعة', icon: 'cap', img: './icons/svc_univ.svg?v=1', fields: [
           F('entity', 'الجامعة والكلية', 'text', { placeholder: 'مثال: جامعة الزقازيق، تجارة' }),
           F('account', 'كود الطالب أو رقم الجلوس', 'text', {}),
           F('amount', 'المبلغ المطلوب', 'amount', { optional: true })
@@ -306,6 +306,16 @@
       ]
     },
     {
+      id: 'fawrypay', title: 'فوري باي', icon: 'wallet',
+      desc: 'دفع خدمات من خلال فوري باي',
+      services: [
+        { id: 'pay', name: 'فوري باي', icon: 'wallet', fields: [
+          F('account', 'كود الخدمة أو رقم الحساب', 'text', { placeholder: 'الكود اللي على الإيصال' }),
+          F('amount', 'المبلغ', 'amount', {})
+        ]}
+      ]
+    },
+    {
       id: 'products', title: 'منتجات', icon: 'bag',
       desc: 'سماعات، شواحن، بطاريات، اسكرينات',
       services: [
@@ -357,6 +367,48 @@
   ];
 
   function catById(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i]; return null; }
+  var SERVICE_GROUPS = [
+    { title: 'الشحن وكروت الفكة', keys: ['recharge|orange', 'recharge|vodafone', 'recharge|etisalat', 'recharge|we'] },
+    { title: 'الفواتير: الأرضي والإنترنت والمحمول', keys: ['bills|mobile-bundle', 'bills|landline-renew', 'bills|landline-bill', 'bills|internet'] },
+    { title: 'المرافق: الكهرباء والغاز والمياه', keys: ['bills|elec', 'bills|water', 'bills|gas'] },
+    { title: 'مصاريف الجامعات', keys: ['education|university'] },
+    { title: 'الأقساط الشهرية: البنوك والشركات والتأمينات', keys: ['installments|loans', 'installments|microfinance', 'installments|insurance'] },
+    { title: 'فوري باي', keys: ['fawrypay|pay'] },
+    { title: 'أخرى', keys: [] }
+  ];
+  function groupsHTML() {
+    var seen = {}, out = '';
+    SERVICE_GROUPS.forEach(function (g) {
+      var items = [];
+      g.keys.forEach(function (k) {
+        var p2 = k.split('|'), c = catById(p2[0]);
+        if (!c) return;
+        var sv = null;
+        c.services.forEach(function (x) { if (x.id === p2[1]) sv = x; });
+        if (!sv || sv.soon) return;
+        if (svcHidden().indexOf(k) >= 0) return;
+        seen[k] = 1;
+        items.push({ cat: c, svc: sv, key: k });
+      });
+      if (g.title === 'أخرى') {
+        CATS.forEach(function (c) {
+          c.services.forEach(function (sv) {
+            var k = c.id + '|' + sv.id;
+            if (sv.soon || seen[k] || svcHidden().indexOf(k) >= 0) return;
+            items.push({ cat: c, svc: sv, key: k });
+          });
+        });
+      }
+      if (!items.length) return;
+      out += '<div class="og-grp"><h2 class="og-grp-h">' + esc(g.title) + '</h2><div class="og-grp-grid">' +
+        items.map(function (it) {
+          var ed = svcEdits(), nm = (ed[it.key] && ed[it.key].name) || it.svc.name;
+          var vis = it.svc.img ? '<img src="' + it.svc.img + '" alt="">' : ic(it.svc.icon || it.cat.icon);
+          return '<a class="og-svc" href="#/svc/' + it.cat.id + '/' + it.svc.id + '"><span class="og-svc-ic">' + vis + '</span><b>' + esc(nm) + '</b></a>';
+        }).join('') + '</div></div>';
+    });
+    return out;
+  }
   function svcById(cat, id) {
     if (!cat) return null;
     for (var i = 0; i < cat.services.length; i++) if (cat.services[i].id === id) return cat.services[i];
@@ -522,7 +574,7 @@
         '<img src="./icons/icon-192.png" alt="">' +
         '<div><b>' + esc(s.brand) + '</b><span>' + esc(s.tagline) + '</span></div>' +
       '</a>' +
-      '<div class="og-top-actions">' + right + '</div>' +
+      '<div class="og-top-actions"><span id="og-quran-bar" class="og-qbar"></span>' + right + '</div>' +
       '</div></header>';
   }
   function ordersBtn() {
@@ -530,8 +582,7 @@
   }
   function footer() {
     return '<footer class="og-foot"><div>نسخة تجريبية · ' + esc(settings().brand) +
-      '</div><div class="og-foot-links"><a href="#/staff">' + ic('user') + ' دخول الموظف</a>' +
-      '<a href="#/manager">' + ic('lock') + ' دخول المدير</a></div></footer>';
+      '</div></footer>';
   }
 
   /* ---------------- home ---------------- */
@@ -691,8 +742,6 @@
         '<span class="og-chip-meta">منتجات</span>' +
       '</div></section>';
 
-    html += fixturesCard();
-
     html += wheelHTML();
 
     html += '<div class="og-search">' + ic('search') +
@@ -724,6 +773,8 @@
         '<a href="#/cat/more">كروت وتبرعات</a>' +
         '</div>';
     }
+
+    html += groupsHTML();
 
     if (!isStandalone()) {
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
@@ -1020,6 +1071,116 @@
     }
     html += footer() + '</div></main>';
     return html;
+  }
+
+
+  /* ---------------- الأذان (للمدير فقط) ---------------- */
+  var PRAYER_KEYS = [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+  var PK = 'og_prayer_v1', AK = 'og_adhan_v1', ASK = 'og_adhan_seen_v1';
+  var ADHAN_SRC = 'https://www.islamcan.com/audio/adhan/azan1.mp3';
+  var DUA_TXT = 'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ.';
+  function prayerCache() { return read(PK, null); }
+  function adhanCfg() { return read(AK, null) || { on: true }; }
+  function saveAdhanCfg(patch) { write(AK, Object.assign(adhanCfg(), patch)); }
+  function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function fetchPrayers() {
+    var c = prayerCache();
+    if (c && c.day === todayKey()) return;
+    try {
+      fetch('https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var t = j && j.data && j.data.timings;
+          if (!t) return;
+          write(PK, { day: todayKey(), timings: t });
+          try { render(); } catch (e) {}
+        }).catch(function () {});
+    } catch (e) {}
+  }
+  function prayerAt(hm) {
+    var p2 = String(hm || '').split(':');
+    if (p2.length < 2) return null;
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(p2[0]), Number(p2[1]), 0, 0);
+  }
+  function nextPrayer() {
+    var c = prayerCache();
+    if (!c || c.day !== todayKey()) return null;
+    var now = Date.now(), best = null;
+    PRAYER_KEYS.forEach(function (p) {
+      var at = prayerAt(c.timings[p[0]]);
+      if (!at) return;
+      if (at.getTime() > now && (!best || at < best.at)) best = { name: p[1], at: at, hm: c.timings[p[0]] };
+    });
+    return best;
+  }
+  function adhanSeen() { return read(ASK, []) || []; }
+  function markAdhanSeen(key) {
+    var l = adhanSeen();
+    l.unshift(key);
+    write(ASK, l.slice(0, 12));
+  }
+  function prayerCard() {
+    if (!isManager()) return '';
+    fetchPrayers();
+    var n = nextPrayer();
+    var on = adhanCfg().on !== false;
+    return '<div class="og-prayer">' +
+      '<div class="og-prayer-main"><span>الصلاة الجاية</span><b>' + (n ? esc(n.name) + ' · ' + fmtClock(n.hm) : 'بنحدّث المواعيد…') + '</b>' +
+      '<i>توقيت القاهرة</i></div>' +
+      '<div class="og-prayer-side"><label class="og-check"><input type="checkbox" id="st_adhan"' + (on ? ' checked' : '') + '> الأذان</label>' +
+      '<button class="og-mini-btn" data-act="adhan-test" type="button">تجربة</button></div></div>';
+  }
+  function adhanBanner(title, sub, btnLabel, btnAct) {
+    var el = document.getElementById('og-adhan-card');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'og-adhan-card';
+      el.className = 'og-adhan-card';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '<div class="og-adhan-txt"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div>' +
+      (btnLabel ? '<button class="og-btn og-btn--primary og-btn--sm" data-act="' + btnAct + '" type="button">' + esc(btnLabel) + '</button>' : '') +
+      '<button class="og-adhan-x" data-act="adhan-close" aria-label="إغلاق">×</button>';
+  }
+  function closeAdhanCard() {
+    var el = document.getElementById('og-adhan-card');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function playAdhan(name) {
+    var a = document.getElementById('og-adhan-audio');
+    if (!a) {
+      a = document.createElement('audio');
+      a.id = 'og-adhan-audio';
+      a.preload = 'auto';
+      document.body.appendChild(a);
+    }
+    a.src = ADHAN_SRC;
+    a.onended = function () { adhanBanner('دعاء بعد الأذان', DUA_TXT, '', ''); };
+    var pr = a.play();
+    adhanBanner('الأذان — ' + name, 'توقيت القاهرة', 'إيقاف', 'adhan-stop');
+    if (pr && pr.catch) pr.catch(function () { adhanBanner('الأذان — ' + name, 'دوس استماع عشان المتصفح منع التشغيل التلقائي', 'استماع', 'adhan-play'); });
+  }
+  function adhanTick() {
+    if (!isManager() || adhanCfg().on === false) return;
+    var c = prayerCache();
+    if (!c || c.day !== todayKey()) { fetchPrayers(); return; }
+    var now = Date.now();
+    PRAYER_KEYS.forEach(function (p) {
+      var at = prayerAt(c.timings[p[0]]);
+      if (!at) return;
+      var diff = now - at.getTime();
+      var key = todayKey() + '-' + p[0];
+      if (diff >= 0 && diff < 90000 && adhanSeen().indexOf(key) < 0) {
+        markAdhanSeen(key);
+        playAdhan(p[1]);
+      }
+    });
+  }
+  function startAdhanWatch() {
+    if (startAdhanWatch._on) return;
+    startAdhanWatch._on = true;
+    setInterval(function () { try { adhanTick(); } catch (e) {} }, 30000);
   }
 
   /* ---------------- حساب العميل ---------------- */
@@ -1424,7 +1585,6 @@
       '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
       '</a>';
-    html += fixturesCard();
     if (!all.length) {
       html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات لسه على الجهاز ده.<br>الطلبات بتوصل كمان على واتساب المحل.</div>';
     } else {
@@ -1505,6 +1665,8 @@
       '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div>' +
       '<div class="og-stat"><span>عمولات محصّلة</span><b style="font-size:17px">' + egp(comm) + '</b></div>' +
       '</div>';
+    html += fixturesCard();
+    html += prayerCard();
     html += sect('الإدارة',
       tile('#/manager/employees','user','الموظفين والأكواد','إضافة موظف وباسورداته') +
       tile('#/manager/accounts','receipt','الحسابات','بند بند: كاش وآجل') +
@@ -2624,8 +2786,8 @@
     document.addEventListener('touchstart', once, true);
   }
   function quranBar() {
-    if (document.getElementById('og-quran-bar')) return;
-    var bar = document.createElement('div');
+    if (document.getElementById('og-quran-bar')) { quranPaint(); return; }
+    var bar = document.createElement('span');
     bar.id = 'og-quran-bar';
     bar.className = 'og-qbar';
     document.body.appendChild(bar);
@@ -2637,20 +2799,20 @@
     var c = quranCfg();
     var n = Number(c.surah) || 1, ay = Number(c.ayah) || 1;
     var txt;
-    if (Q.err) txt = 'تعذّر التشغيل، جرّب سورة تانية';
-    else if (Q.blocked) txt = 'المتصفح منع التشغيل التلقائي — دوس تشغيل';
-    else if (Q.buffering) txt = 'بيحمّل… سورة ' + surahName(n);
-    else txt = 'سورة ' + surahName(n) + ' · آية ' + arDigits(ay);
+    if (Q.err) txt = 'تعذّر التشغيل';
+    else if (Q.blocked) txt = 'دوس تشغيل';
+    else if (Q.buffering) txt = 'بيحمّل… ' + surahName(n);
+    else txt = surahName(n) + ' · آية ' + arDigits(ay);
     var a = Q.audio;
     var cur = a ? (a.currentTime || 0) : 0, dur = a ? (a.duration || 0) : 0;
     var pct = dur ? Math.min(100, Math.round(cur / dur * 100)) : 0;
     var timeTxt = (Q.playing || cur > 0) ? (fmtDur(cur) + ' / ' + fmtDur(dur)) : '';
     bar.innerHTML =
-      '<button class="og-qbar-btn" data-act="q-toggle" aria-label="تشغيل/إيقاف">' + (Q.playing ? ic('pause') : ic('play')) + '</button>' +
+      '<button class="og-qbar-btn' + (Q.playing ? ' is-on' : '') + '" data-act="q-toggle" aria-label="تشغيل/إيقاف">' +
+        (Q.playing ? ic('pause') : ic('play')) + '</button>' +
       '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span>' +
-      '<span class="og-qbar-s">' + (timeTxt ? timeTxt : 'الشيخ مشاري راشد العفاسي') + '</span>' +
-      '<span class="og-qbar-prog"><i style="width:' + pct + '%"></i></span></a>' +
-      '<button class="og-qbar-btn" data-act="q-next" aria-label="السورة اللي بعدها">' + ic('next') + '</button>';
+      '<span class="og-qbar-s">' + (timeTxt ? timeTxt : 'القرآن') + '</span>' +
+      '<span class="og-qbar-prog"><i style="width:' + pct + '%"></i></span></a>';
   }
   function quranTick() {
     var bar = document.getElementById('og-quran-bar');
@@ -2774,6 +2936,7 @@
       var ac = appEl.querySelector('.og-typechip.is-on');
       if (ac && ac.scrollIntoView) ac.scrollIntoView({ block: 'nearest', inline: 'center' });
     } catch (e) {}
+    try { if (isManager()) startAdhanWatch(); } catch (e) {}
     if (document.querySelector('.og-wheel')) initWheel();
     var q = document.getElementById('q');
     if (q && homeQuery) { q.focus(); try { q.setSelectionRange(homeQuery.length, homeQuery.length); } catch (e) {} }
@@ -2893,6 +3056,7 @@
     }
   });
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'st_adhan') { saveAdhanCfg({ on: !!e.target.checked }); toast(e.target.checked ? 'الأذان شغال' : 'الأذان مقفول'); return; }
     if (e.target && e.target.id === 'vf_fee') { e.target.dataset.touched = '1'; }
     if (e.target && e.target.id === 'nu_fee') { e.target.dataset.touched = '1'; }
     if (e.target && e.target.id === 'vf_dir') {
@@ -2911,6 +3075,14 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('button'), function (b) { b.classList.remove('is-on'); });
       seg.classList.add('is-on');
       if (hidden) hidden.value = seg.getAttribute('data-val');
+      return;
+    }
+    var adAct = e.target.closest('[data-act="adhan-test"],[data-act="adhan-play"],[data-act="adhan-stop"],[data-act="adhan-close"]');
+    if (adAct) {
+      var what = adAct.getAttribute('data-act');
+      if (what === 'adhan-test' || what === 'adhan-play') playAdhan(nextPrayer() ? nextPrayer().name : 'تجربة');
+      else if (what === 'adhan-stop') { var au = document.getElementById('og-adhan-audio'); if (au) au.pause(); closeAdhanCard(); }
+      else closeAdhanCard();
       return;
     }
     var dnew = e.target.closest('[data-act="dispute-new"]');
