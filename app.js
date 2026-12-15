@@ -933,6 +933,10 @@
       '<button class="og-btn og-btn--primary" type="submit">دخول</button>' +
       '</form>';
     html += '<div class="og-note">' + ic('lock') + '<span>بياناتك بتتحفظ على جهازك بس، مفيش تسجيل على سيرفر ومفيش دفع داخل التطبيق.</span></div>';
+    if (!isStandalone()) {
+      html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
+        '<div><b>ثبّت التطبيق على الجهاز</b><span>' + (deferredPrompt ? 'دوس هنا وهيتثبت على طول، ويفتح في نافذة لوحده من غير شريط عنوان.' : 'دوس هنا وهنقولك الخطوة الأخيرة في المتصفح.') + '</span></div></button>';
+    }
     html += '<div class="og-roles"><a href="#/staff">' + ic('user') + 'دخول الموظف</a>' +
       '<a href="#/supervisor">' + ic('receipt') + 'دخول المسؤول</a>' +
       '<a href="#/manager">' + ic('gear') + 'دخول المدير</a></div>';
