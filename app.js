@@ -148,10 +148,10 @@
       id: 'recharge', title: 'شحن رصيد', icon: 'phone',
       desc: 'أورنج · فودافون · اتصالات · وي',
       services: [
-        { id: 'orange', name: 'أورنج', kind: 'recharge', img: './icons/tel_orange.png' },
-        { id: 'vodafone', name: 'فودافون', kind: 'recharge', img: './icons/tel_vodafone.png' },
-        { id: 'etisalat', name: 'اتصالات', kind: 'recharge', img: './icons/tel_etisalat.png' },
-        { id: 'we', name: 'وي', kind: 'recharge', img: './icons/tel_we.png' }
+        { id: 'orange', name: 'أورنج', kind: 'recharge', img: './icons/tel_orange.png?v=2' },
+        { id: 'vodafone', name: 'فودافون', kind: 'recharge', img: './icons/tel_vodafone.png?v=2' },
+        { id: 'etisalat', name: 'اتصالات', kind: 'recharge', img: './icons/tel_etisalat.png?v=2' },
+        { id: 'we', name: 'وي', kind: 'recharge', img: './icons/tel_we.png?v=2' }
       ]
     },
     {
