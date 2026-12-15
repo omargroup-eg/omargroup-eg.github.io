@@ -312,3 +312,6 @@ img{display:block}
 .og-wheel-item b{font-size:14px}
 .og-wheel-item span{font-size:10.5px;color:rgba(255,255,255,.62);text-align:center;padding:0 10px;line-height:1.5}
 @media (max-width:520px){.og-wheel-item{width:132px;height:156px}.og-wheel-track{gap:10px}}
+
+.og-more-links{display:flex;gap:10px;justify-content:center;margin:10px 0 4px}
+.og-more-links a{font-size:12.5px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid rgba(11,27,43,.12);color:#0B1B2B;text-decoration:none}

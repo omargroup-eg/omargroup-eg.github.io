@@ -155,36 +155,21 @@
       ]
     },
     {
-      id: 'transfer', title: 'تحويل أموال', icon: 'transfer',
-      desc: 'محافظ إلكترونية وإنستاباي',
+      id: 'bills', title: 'فواتير ومرافق', icon: 'receipt',
+      desc: 'كهربا · مياه · غاز · إنترنت وأرضي',
       services: [
-        { id: 'vodafone-cash', name: 'فودافون كاش', icon: 'transfer', fields: [
-          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
-          F('amount', 'المبلغ', 'amount')
+        { id: 'elec', name: 'كهرباء', icon: 'bolt', fields: [
+          F('account', 'رقم العداد أو الاشتراك', 'text', { placeholder: 'رقم المشترك' }),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'orange-cash', name: 'أورنج كاش', icon: 'transfer', fields: [
-          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
-          F('amount', 'المبلغ', 'amount')
+        { id: 'water', name: 'مياه', icon: 'bolt', fields: [
+          F('account', 'رقم الاشتراك', 'text', {}),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'etisalat-money', name: 'اتصالات موني', icon: 'transfer', fields: [
-          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
-          F('amount', 'المبلغ', 'amount')
+        { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', fields: [
+          F('account', 'رقم الاشتراك', 'text', {}),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'we-pay', name: 'وي كاش / وي باي', icon: 'transfer', fields: [
-          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
-          F('amount', 'المبلغ', 'amount')
-        ]},
-        { id: 'instapay', name: 'إنستاباي', icon: 'transfer', fields: [
-          F('target', 'رقم الموبايل أو عنوان إنستاباي', 'text', { placeholder: 'name@instapay أو 01xxxxxxxxx' }),
-          F('amount', 'المبلغ', 'amount')
-        ]},
-        { id: 'cairo-cash', name: 'القاهرة كاش', icon: 'transfer', soon: true }
-      ]
-    },
-    {
-      id: 'bills', title: 'فواتير وتجديد', icon: 'receipt',
-      desc: 'باقات، أرضي، جامعة، قروض',
-      services: [
         { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', fields: [
           F('bundle', 'اسم الباقة أو فئتها', 'text', { placeholder: 'مثال: باقة ٢٠٠٠ دقيقة' }),
           F('target', 'رقم الموبايل', 'tel', { placeholder: '01xxxxxxxxx' }),
@@ -198,31 +183,115 @@
           F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'university', name: 'مصاريف جامعة', icon: 'cap', fields: [
-          F('entity', 'الجامعة والكلية', 'text', { placeholder: 'مثال: جامعة الزقازيق، تجارة' }),
-          F('account', 'كود الطالب أو رقم الجلوس', 'text', {}),
-          F('amount', 'المبلغ المطلوب', 'amount', { optional: true })
-        ]},
-        { id: 'fawrypay', name: 'فوري باي', icon: 'transfer', fields: [
-          F('amount', 'المبلغ', 'amount'),
-          F('note', 'ملاحظات', 'textarea', { optional: true })
-        ]},
+        { id: 'internet', name: 'فاتورة إنترنت', icon: 'wifi', fields: [
+          F('entity', 'الشركة', 'select', { options: ['وي', 'أورنج', 'فودافون', 'اتصالات', 'شركة أخرى'] }),
+          F('account', 'رقم الخط أو الحساب', 'text', {}),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        ]}
+      ]
+    },
+    {
+      id: 'installments', title: 'أقساط وتمويل', icon: 'receipt',
+      desc: 'قروض · تمويل أصغر · أقساط تأمين',
+      services: [
         { id: 'loans', name: 'قروض وأقساط', icon: 'receipt', fields: [
           F('entity', 'الجهة أو الشركة', 'text', { placeholder: 'مثال: فاليو / أمان / تمويلي' }),
           F('account', 'رقم العقد أو العميل', 'text', {}),
           F('amount', 'قيمة القسط', 'amount', { optional: true })
         ]},
-        { id: 'elec', name: 'كهرباء', icon: 'bolt', fields: [
-          F('account', 'رقم العداد أو الاشتراك', 'text', { placeholder: 'رقم المشترك' }),
-          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        { id: 'microfinance', name: 'تمويل أصغر', icon: 'receipt', fields: [
+          F('entity', 'الجهة', 'text', { placeholder: 'مثال: ريفي / سندة' }),
+          F('account', 'رقم العميل أو العقد', 'text', {}),
+          F('amount', 'قيمة القسط', 'amount', { optional: true })
         ]},
-        { id: 'water', name: 'مياه', icon: 'bolt', fields: [
-          F('account', 'رقم الاشتراك', 'text', {}),
-          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        { id: 'insurance', name: 'قسط تأمين', icon: 'shield', fields: [
+          F('entity', 'شركة التأمين', 'text', {}),
+          F('account', 'رقم الوثيقة', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]}
+      ]
+    },
+    {
+      id: 'education', title: 'مدارس وجامعات', icon: 'cap',
+      desc: 'مصاريف جامعة · مدارس · رسوم امتحانات',
+      services: [
+        { id: 'university', name: 'مصاريف جامعة', icon: 'cap', fields: [
+          F('entity', 'الجامعة والكلية', 'text', { placeholder: 'مثال: جامعة الزقازيق، تجارة' }),
+          F('account', 'كود الطالب أو رقم الجلوس', 'text', {}),
+          F('amount', 'المبلغ المطلوب', 'amount', { optional: true })
         ]},
-        { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', fields: [
-          F('account', 'رقم الاشتراك', 'text', {}),
-          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        { id: 'school', name: 'مصاريف مدارس', icon: 'cap', fields: [
+          F('entity', 'المدرسة', 'text', {}),
+          F('account', 'اسم الطالب أو كود ولي الأمر', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'exam-fees', name: 'رسوم امتحانات', icon: 'doc', fields: [
+          F('entity', 'الجهة', 'text', {}),
+          F('account', 'رقم الجلوس أو الكود', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]}
+      ]
+    },
+    {
+      id: 'gov', title: 'خدمات حكومية وغرامات', icon: 'shield',
+      desc: 'مخالفات · رخصة قيادة · تجنيد · نقابات',
+      services: [
+        { id: 'traffic', name: 'مخالفات مرورية', icon: 'doc', fields: [
+          F('plate', 'رقم اللوحة', 'text', {}),
+          F('account', 'رقم المخالفة', 'text', { optional: true }),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'license', name: 'رسوم رخصة قيادة', icon: 'doc', fields: [
+          F('account', 'رقم الرخصة أو الطلب', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'military', name: 'رسوم التجنيد', icon: 'shield', fields: [
+          F('account', 'الرقم القومي أو رقم الموقف', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'syndicate', name: 'اشتراك نقابة', icon: 'doc', fields: [
+          F('entity', 'النقابة', 'text', { placeholder: 'مثال: نقابة المهندسين' }),
+          F('account', 'رقم العضوية', 'text', {}),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]}
+      ]
+    },
+    {
+      id: 'tickets', title: 'تذاكر وتحويلات', icon: 'plane',
+      desc: 'طيران · قطارات · تحويل فلوس',
+      services: [
+        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', fields: [
+          F('entity', 'شركة الطيران', 'text', { optional: true }),
+          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
+          F('date', 'تاريخ السفر', 'date', { optional: true }),
+          F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
+          F('amount', 'الميزانية أو المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', fields: [
+          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
+          F('date', 'تاريخ السفر', 'date', { optional: true }),
+          F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
+          F('amount', 'المبلغ', 'amount', { optional: true })
+        ]},
+        { id: 'vodafone-cash', name: 'فودافون كاش', icon: 'transfer', fields: [
+          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
+          F('amount', 'المبلغ', 'amount')
+        ]},
+        { id: 'orange-cash', name: 'أورنج كاش', icon: 'transfer', fields: [
+          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
+          F('amount', 'المبلغ', 'amount')
+        ]},
+        { id: 'etisalat-money', name: 'اتصالات موني', icon: 'transfer', fields: [
+          F('target', 'رقم المحفظة اللي هتحول عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
+          F('amount', 'المبلغ', 'amount')
+        ]},
+        { id: 'we-pay', name: 'وي كاش / وي باي', icon: 'transfer', fields: [
+          F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
+          F('amount', 'المبلغ', 'amount')
+        ]},
+        { id: 'instapay', name: 'إنستاباي', icon: 'transfer', fields: [
+          F('target', 'رقم الموبايل أو عنوان إنستاباي', 'text', { placeholder: 'name@instapay أو 01xxxxxxxxx' }),
+          F('amount', 'المبلغ', 'amount')
         ]}
       ]
     },
@@ -239,8 +308,8 @@
       ]
     },
     {
-      id: 'more', title: 'خدمات أخرى', icon: 'doc',
-      desc: 'كروت، تبرعات، طيران، تأمين',
+      id: 'more', title: 'كروت وتبرعات', icon: 'doc',
+      desc: 'ألعاب، كروت، تبرعات',
       services: [
         { id: 'psn', name: 'بلايستيشن', icon: 'gamepad', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', { placeholder: 'مثال: 10$ / Plus' }),
@@ -266,29 +335,6 @@
         { id: 'donate', name: 'تبرع', icon: 'heart', fields: [
           F('entity', 'الجهة', 'select', { options: ['مصر الخير', 'بنك الطعام المصري', 'جمعية الأورمان', 'تحيا مصر', 'رسالة', 'جهة أخرى'] }),
           F('amount', 'قيمة التبرع', 'amount')
-        ]},
-        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', fields: [
-          F('entity', 'شركة الطيران', 'text', { optional: true }),
-          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
-          F('date', 'تاريخ السفر', 'date', { optional: true }),
-          F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
-          F('amount', 'الميزانية أو المبلغ', 'amount', { optional: true })
-        ]},
-        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', fields: [
-          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
-          F('date', 'تاريخ السفر', 'date', { optional: true }),
-          F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
-          F('amount', 'المبلغ', 'amount', { optional: true })
-        ]},
-        { id: 'insurance', name: 'قسط تأمين', icon: 'shield', fields: [
-          F('entity', 'شركة التأمين', 'text', {}),
-          F('account', 'رقم الوثيقة', 'text', {}),
-          F('amount', 'المبلغ', 'amount', { optional: true })
-        ]},
-        { id: 'traffic', name: 'مخالفات مرورية', icon: 'doc', fields: [
-          F('plate', 'رقم اللوحة', 'text', {}),
-          F('account', 'رقم المخالفة', 'text', { optional: true }),
-          F('amount', 'المبلغ', 'amount', { optional: true })
         ]}
       ]
     }
@@ -490,12 +536,10 @@
         }).join('') + '</div>';
       }
     } else {
-      html += '<div class="og-section-title"><h2>الخدمات</h2><span class="og-small og-muted">' + CATS.length + ' قسم</span></div>';
-      html += '<div class="og-grid">' + CATS.map(function (c) {
-        return '<a class="og-tile" href="#/cat/' + c.id + '">' +
-          '<span class="og-tile-ic">' + ic(c.icon) + '</span>' +
-          '<span><b>' + esc(c.title) + '</b><span>' + esc(c.desc) + '</span></span></a>';
-      }).join('') + '</div>';
+      html += '<div class="og-more-links">' +
+        '<a href="#/cat/products">منتجات المحل</a>' +
+        '<a href="#/cat/more">كروت وتبرعات</a>' +
+        '</div>';
     }
 
     if (!isStandalone()) {
