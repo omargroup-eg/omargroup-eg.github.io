@@ -412,6 +412,7 @@
       if (el.placeholder) el.placeholder = arDigits(el.placeholder);
     });
   }
+  function codeHTML(id) { return '<span dir="ltr" style="unicode-bidi:isolate">' + esc(id) + '</span>'; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(ts) {
     var d = new Date(ts);
@@ -914,7 +915,7 @@
       (waReady()
         ? '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة، كده الطلب يوصل للمحل.</p>'
         : '<p class="og-sub">الطلب محفوظ عندك، بس لسه مش هيتبعت للمحل.</p>') +
-      '<div class="og-code">' + esc(o.id) + '</div>' +
+      '<div class="og-code">' + codeHTML(o.id) + '</div>' +
       (waReady()
         ? '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'فتح واتساب تاني</a></div>'
         : '<div class="og-warn" style="margin-top:16px">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيوصل لحد دلوقتي. قول للمسؤول يحط الرقم من شاشة الإعدادات، وبعدها ابعت الطلب من «طلباتي».</span></div>') +
@@ -942,7 +943,7 @@
         var label = o.status === 'done' ? 'تم' : o.status === 'cancel' ? 'ملغي' : 'جديد';
         return '<div class="og-order"><div class="og-order-top"><b>' + esc(o.serviceName) + '</b>' +
           '<span class="og-pill og-pill--' + cls + '">' + label + '</span></div>' +
-          '<div class="og-small">' + esc(o.catTitle) + ' · ' + esc(o.id) + '</div>' +
+          '<div class="og-small">' + esc(o.catTitle) + ' · ' + codeHTML(o.id) + '</div>' +
           '<div class="og-spread" style="margin-top:8px"><span class="og-small og-muted">' + fmtDateHTML(o.ts) + '</span>' +
           '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div></div>';
       }).join('') + '</div>';
@@ -1278,7 +1279,7 @@
     var cls = pill.cls, label = pill.label;
     return '<div class="og-order-admin">' +
       '<div class="og-order-top"><div><b>' + esc(o.serviceName) + '</b>' +
-      '<div class="og-small og-muted">' + esc(o.id) + ' · ' + fmtDateHTML(o.ts) + '</div></div>' +
+      '<div class="og-small og-muted">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</div></div>' +
       '<span class="og-pill og-pill--' + cls + '">' + label + '</span></div>' +
       '<div class="og-spread" style="margin-top:8px"><span class="og-small">' + esc(o.customer.name) + ' · <span dir="ltr">' + esc(o.customer.phone) + '</span></span>' +
       '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div>' +
@@ -1838,7 +1839,7 @@
       html += closed.map(function (o) {
         return '<div class="og-order" style="margin-bottom:8px"><div class="og-order-top"><b>' + esc(o.customer.name) + '</b>' +
           '<span class="og-pill og-pill--done">مسدد</span></div>' +
-          '<div class="og-small og-muted">' + esc(o.id) + ' · ' + egp(o.amount) + ' · ' + fmtDateHTML(o.settledAt) + '</div></div>';
+          '<div class="og-small og-muted">' + codeHTML(o.id) + ' · ' + egp(o.amount) + ' · ' + fmtDateHTML(o.settledAt) + '</div></div>';
       }).join('');
     }
     html += '</div></main>';
