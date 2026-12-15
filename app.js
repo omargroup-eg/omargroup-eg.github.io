@@ -1696,6 +1696,7 @@
     var html = topbar({ right: '<a class="og-iconbtn" href="' + back + '" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">عمليات الكاش</h1><p class="og-sub">' + (isMgr ? 'كل الموظفين' : 'حركتك النهاردة') + ' · ' + fmtDate(nowISO()) + '</p>';
+    if (!isMgr) html += '<a class="og-btn og-btn--primary" href="#/staff/op-new" style="margin-bottom:14px">عملية جديدة</a>';
     html += '<div class="og-cash">' +
       '<div class="og-cash-cell"><span>داخل</span><b>' + egp(t.in) + '</b></div>' +
       '<div class="og-cash-cell"><span>خارج</span><b>' + egp(t.out) + '</b></div>' +
@@ -1822,6 +1823,67 @@
         html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDateOnly(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
       }
     }
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ---- عملية جديدة: فورم واحد لكل الأنواع ---- */
+  var opTypeSel = 'settle';
+  var OP_NEW_TYPES = [
+    { id: 'settle', label: 'تسجيل سداد' },
+    { id: 'service', label: 'خدمات عامة' },
+    { id: 'credit', label: 'شحن آجل' },
+    { id: 'advance', label: 'تحصيل سلفة' },
+    { id: 'cashout', label: 'مصروفات يومية' },
+    { id: 'vfbuy', label: 'فودافون كاش (شراء)' },
+    { id: 'vfsell', label: 'فودافون كاش (بيع)' }
+  ];
+  function renderUnifiedOp() {
+    var t = opTypeSel;
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">عملية جديدة</h1><p class="og-sub">اختار النوع، والباقي بيتغيّر لوحده.</p>';
+    html += '<div class="og-typechips">' + OP_NEW_TYPES.map(function (x) {
+      return '<button type="button" class="og-typechip' + (x.id === t ? ' is-on' : '') + '" data-act="op-type" data-t="' + x.id + '">' + esc(x.label) + '</button>';
+    }).join('') + '</div>';
+    html += '<form class="og-settings" id="op-new-form" data-type="' + t + '">';
+    if (t === 'settle') {
+      var open = openCredits();
+      if (!open.length) html += '<div class="og-empty">' + ic('check') + 'مفيش آجل مفتوح.</div>';
+      else html += '<div class="og-field"><label>الآجل <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_credit">' +
+        open.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>'; }).join('') + '</select></div>';
+    }
+    if (t === 'credit' || t === 'service') {
+      var opts = allServices().map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>'; }).join('');
+      html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_svc">' + opts + '</select></div>';
+    }
+    if (t === 'vfbuy' || t === 'vfsell') {
+      html += channelField('nu_wallet', 'الشريحة', 'vf1', 'wallet');
+    } else {
+      html += channelField('nu_ch', t === 'service' ? 'اتعملت من' : (t === 'cashout' ? 'اتصرف من' : 'اتحصل على إيه'), 'drawer');
+    }
+    if (t === 'credit') {
+      html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_name" type="text" placeholder="اسم العميل"></div>';
+      html += '<div class="og-field"><label>رقم الموبايل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>';
+      html += '<div class="og-field"><label>مين خد الآجل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_who" type="text" value="' + esc((session() || {}).name || '') + '"></div>';
+    } else if (t !== 'cashout') {
+      html += '<div class="og-field"><label>اسم العميل (اختياري)</label><input class="og-input" id="nu_name" type="text" placeholder="لو حبيت تكتبه"></div>';
+    }
+    if (t === 'cashout') {
+      html += '<div class="og-field"><label>خرج في إيه <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_reason">' +
+        CASHOUT_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>';
+      html += '<div class="og-field"><label>البيان <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_note" type="text" placeholder="مثال: مصروف محل"></div>';
+    } else if (t === 'vfbuy' || t === 'vfsell') {
+      html += '<div class="og-field"><label>مبلغ التحويل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_amount" type="text" inputmode="decimal" placeholder="مثال: ١٠٠٠"></div>';
+      html += '<div class="og-field"><label>العمولة</label><input class="og-input" id="nu_fee" type="text" inputmode="decimal" placeholder="مثال: ١٠"></div>';
+      html += '<div class="og-calc" id="nu_calc">النقدي: —</div>';
+    } else {
+      html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_amount" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه"></div>';
+      if (t === 'service' || t === 'advance') html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="nu_note" placeholder="تفاصيل إضافية"></textarea></div>';
+    }
+    html += '<div class="og-err" id="nu_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">تسجيل العملية</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form>';
     html += '</div></main>';
     return html;
   }
@@ -2342,6 +2404,7 @@
       else if (parts[1] === 'vf') html = renderVf();
       else if (parts[1] === 'fix') html = renderFixRequest(parts[2]);
       else if (parts[1] === 'balances') html = renderBalances();
+      else if (parts[1] === 'op-new') html = renderUnifiedOp();
       else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
     } else if (view === 'customer') {
@@ -2448,6 +2511,23 @@
     }
   });
   document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'nu_amount') {
+      var wSel = document.getElementById('nu_wallet');
+      var wc = wSel ? channelById(wSel.value) : null;
+      var wp = wc ? Number(wc.pct || 0) : 0;
+      var feeU = document.getElementById('nu_fee');
+      if (wp > 0 && feeU && !feeU.dataset.touched) feeU.value = arDigits(Math.round(numVal('nu_amount') * wp) / 100);
+    }
+    if (e.target && (e.target.id === 'nu_amount' || e.target.id === 'nu_fee')) {
+      var amtU = numVal('nu_amount'), feeU2 = numVal('nu_fee');
+      var outU = document.getElementById('nu_calc');
+      var f2 = document.getElementById('op-new-form');
+      if (outU && f2) {
+        var isBuy = f2.getAttribute('data-type') === 'vfbuy';
+        var cashU = Math.max(0, isBuy ? (amtU - feeU2) : (amtU + feeU2));
+        outU.textContent = 'النقدي: ' + egp(cashU) + (feeU2 ? (isBuy ? ' (تحويل ' + egp(amtU) + ' − عمولة ' + egp(feeU2) + ')' : ' (تحويل ' + egp(amtU) + ' + عمولة ' + egp(feeU2) + ')') : '');
+      }
+    }
     if (e.target && e.target.id === 'vf_amount') {
       var chSel = document.getElementById('vf_sim');
       var chc = chSel ? channelById(chSel.value) : null;
@@ -2470,6 +2550,7 @@
   });
   document.addEventListener('change', function (e) {
     if (e.target && e.target.id === 'vf_fee') { e.target.dataset.touched = '1'; }
+    if (e.target && e.target.id === 'nu_fee') { e.target.dataset.touched = '1'; }
     if (e.target && e.target.id === 'vf_dir') {
       var amt = numVal('vf_amount'), fee = numVal('vf_fee');
       var out = document.getElementById('vf_calc');
@@ -2488,6 +2569,8 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var ot = e.target.closest('[data-act="op-type"]');
+    if (ot) { opTypeSel = ot.getAttribute('data-t'); render(); return; }
     var chAdd = e.target.closest('[data-act="ch-add"]');
     if (chAdd) {
       var nmEl = document.getElementById('ch_new');
@@ -2867,6 +2950,90 @@
               channel: (document.getElementById('se_ch') || {}).value || 'drawer' });
       toast('السداد اتسجل، ' + egp(sAmt));
       render();
+      return;
+    }
+    if (f.id === 'op-new-form') {
+      var nt = f.getAttribute('data-type');
+      var nErr = document.getElementById('nu_err');
+      function nuFail(m) { nErr.textContent = m; nErr.hidden = false; }
+      var nName = (document.getElementById('nu_name') || {}).value || '';
+      nName = nName.trim();
+      var nNote = ((document.getElementById('nu_note') || {}).value || '').trim();
+      var nAmt = numVal('nu_amount');
+      var nCh = (document.getElementById('nu_ch') || {}).value || 'drawer';
+      if (nt === 'settle') {
+        var sId2 = (document.getElementById('nu_credit') || {}).value;
+        if (!sId2) { nuFail('مفيش آجل مفتوح'); return; }
+        var all2 = orders(), target2 = null;
+        for (var k2 = 0; k2 < all2.length; k2++) if (all2[k2].id === sId2) target2 = all2[k2];
+        if (!target2) { nuFail('اختار الآجل'); return; }
+        var rem2 = creditRemaining(target2);
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ المدفوع'); return; }
+        if (nAmt > rem2 + 0.01) { nuFail('المبلغ أكبر من المتبقي (' + egp(rem2) + ')'); return; }
+        var by2 = nName || (target2.customer && target2.customer.name) || 'عميل';
+        target2.payments = target2.payments || [];
+        target2.payments.push({ ts: nowISO(), amount: nAmt, by: by2 });
+        if (creditRemaining(target2) <= 0.01) target2.settledAt = nowISO();
+        saveOrders(all2);
+        addOp({ type: 'settle', customer: by2, service: target2.serviceName || '', amount: nAmt, orderId: target2.id, channel: nCh });
+        toast('السداد اتسجل، ' + egp(nAmt));
+        location.hash = '#/staff/ops'; render(); return;
+      }
+      if (nt === 'credit') {
+        var cKey2 = (document.getElementById('nu_svc') || {}).value;
+        var cPhone2 = ((document.getElementById('nu_phone') || {}).value || '').trim();
+        var cWho2 = ((document.getElementById('nu_who') || {}).value || '').trim();
+        if (nName.length < 2) { nuFail('اكتب اسم العميل'); return; }
+        if (!isMobile(cPhone2)) { nuFail('رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015'); return; }
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
+        if (!cWho2) { nuFail('اكتب مين خد الآجل'); return; }
+        var svc2 = findService(cKey2);
+        if (!svc2) { nuFail('اختار الخدمة'); return; }
+        var o2 = { id: nextOrderId(), ts: nowISO(), customer: { name: nName, phone: digits(cPhone2) },
+          catId: svc2.cat.id, catTitle: svc2.cat.title, serviceId: svc2.svc.id, serviceName: svc2.svc.name,
+          fields: [{ label: 'مين خد الآجل', value: cWho2 }], note: nNote, amount: nAmt, commission: 0, total: nAmt,
+          status: 'done', paid: false, creditName: cWho2, payments: [],
+          executedBy: (session() || {}).name || '', executedAt: nowISO() };
+        var l3 = orders(); l3.unshift(o2); saveOrders(l3);
+        addOp({ type: 'credit', customer: nName, phone: digits(cPhone2), service: svc2.svc.name, amount: nAmt, note: nNote, orderId: o2.id });
+        toast('الطلب اتسجل آجل، ' + egp(nAmt));
+        location.hash = '#/staff/ops'; render(); return;
+      }
+      if (nt === 'service') {
+        var soKey2 = (document.getElementById('nu_svc') || {}).value;
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
+        var soSvc2 = findService(soKey2);
+        addOp({ type: 'service', customer: nName || 'عميل', service: soSvc2 ? soSvc2.svc.name : '', catTitle: soSvc2 ? soSvc2.cat.title : '', amount: nAmt, note: nNote, channel: nCh });
+        toast('العملية اتسجلت، ' + egp(nAmt));
+        location.hash = '#/staff/ops'; render(); return;
+      }
+      if (nt === 'advance') {
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
+        addOp({ type: 'advance', customer: nName || 'سلفة', service: 'سلفة', amount: nAmt, note: nNote, channel: nCh });
+        toast('التحصيل اتسجل، ' + egp(nAmt));
+        location.hash = '#/staff/ops'; render(); return;
+      }
+      if (nt === 'cashout') {
+        var coReason2 = (document.getElementById('nu_reason') || {}).value || '';
+        if (nNote.length < 4) { nuFail('لازم تكتب البيان: خرج في إيه'); return; }
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
+        addOp({ type: 'cashout', customer: nName || 'بدون اسم', service: coReason2, note: nNote, amount: nAmt, channel: nCh });
+        toast('المصروف اتسجل، ' + egp(nAmt));
+        location.hash = '#/staff/ops'; render(); return;
+      }
+      if (nt === 'vfbuy' || nt === 'vfsell') {
+        var wCh = (document.getElementById('nu_wallet') || {}).value || 'vf1';
+        var fee2 = numVal('nu_fee');
+        if (!nAmt || nAmt <= 0) { nuFail('اكتب مبلغ التحويل'); return; }
+        if (fee2 < 0 || fee2 >= nAmt) { nuFail('العمولة لازم تكون أقل من مبلغ التحويل'); return; }
+        var recv2 = nt === 'vfbuy';
+        var cash2 = Math.round((recv2 ? (nAmt - fee2) : (nAmt + fee2)) * 100) / 100;
+        addOp({ type: nt, customer: nName || 'عميل فودافون كاش', service: channelName(wCh) + ' · ' + (recv2 ? 'استلام رصيد' : 'بيع رصيد'),
+          amount: cash2, dir: recv2 ? 'out' : 'in', channel: wCh, channelDelta: recv2 ? nAmt : -nAmt,
+          vfAmount: nAmt, commission: fee2 });
+        toast((recv2 ? 'الشريحة زادت ' + egp(nAmt) + ' والكاش خرج ' : 'الشريحة قلت ' + egp(nAmt) + ' والكاش دخل ') + egp(cash2));
+        location.hash = '#/staff/ops'; render(); return;
+      }
       return;
     }
     if (f.id === 'shift-form') {
