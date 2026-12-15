@@ -286,5 +286,6 @@ img{display:block}
 .og-table th{font-size:11.5px;color:var(--muted);font-weight:700}
 .og-table tfoot td{border-top:2px solid #E4DED0;border-bottom:0}
 .og-hv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.og-hv-cell{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.og-hv-cell{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.og-hv-cell span{display:block;line-height:1.7}
 .og-hv-cell .og-input{padding:10px;text-align:center}

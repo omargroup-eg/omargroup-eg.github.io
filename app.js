@@ -961,8 +961,8 @@
     html += '<form class="og-settings" id="handover-form">';
     html += '<div class="og-field"><label>المبلغ الإجمالي <span style="color:#C0392B">*</span></label><input class="og-input" id="hv_total" type="number" inputmode="decimal" min="0" step="0.5" placeholder="مثال: 5000"></div>';
     html += '<div class="og-field"><label>التفصيل (عدد الأوراق)</label><div class="og-hv-grid">' +
-      [['n200', '٢٠٠'], ['n100', '١٠٠'], ['n50', '٥٠'], ['n20', '٢٠'], ['n10', '١٠'], ['n5', '٥']].map(function (d) {
-        return '<label class="og-hv-cell"><span>' + d[1] + '</span><input class="og-input" id="hv_' + d[0] + '" type="number" inputmode="numeric" min="0" step="1" data-hv="' + d[0] + '" placeholder="0"></label>';
+      [['n200', '200'], ['n100', '100'], ['n50', '50'], ['n20', '20'], ['n10', '10'], ['n5', '5']].map(function (d) {
+        return '<label class="og-hv-cell"><span>فئة ' + d[1] + '</span><input class="og-input" id="hv_' + d[0] + '" type="number" inputmode="numeric" min="0" step="1" data-hv="' + d[0] + '" placeholder="0"></label>';
       }).join('') + '</div></div>';
     html += '<div class="og-field"><label>الفضة (جنيه)</label><input class="og-input" id="hv_coins" type="number" inputmode="decimal" min="0" step="0.5" data-hv="coins" placeholder="مثال: 30"></div>';
     html += '<div class="og-total" style="background:#F1EEE6;color:#12212E"><span style="color:#6C7B89">مجموع التفصيل</span><b id="hv_sum">0 ج.م</b></div>';
