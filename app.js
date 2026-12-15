@@ -1390,6 +1390,20 @@
       '<input class="og-input" id="st_presets" type="text" dir="ltr" value="' + esc((s.rechargePresets || []).join(',')) + '"></div>';
     html += '<div class="og-field"><label>ملاحظة المنتجات</label>' +
       '<textarea class="og-textarea" id="st_store">' + esc(s.storeNote) + '</textarea></div>';
+    html += '<div class="og-sec"><h2 class="og-h2">الخدمات والأرصدة</h2>' +
+      '<p class="og-small og-muted">الأسماء والنسب هنا هي اللي بتظهر للموظف في العمليات والوردية.</p>';
+    channels().forEach(function (c) {
+      html += '<div class="og-chrow">' +
+        '<input class="og-input" id="ch_name_' + esc(c.id) + '" type="text" value="' + esc(c.name) + '">' +
+        '<input class="og-input og-chpct" id="ch_pct_' + esc(c.id) + '" type="text" inputmode="decimal" value="' + esc(arDigits(c.pct || 0)) + '" title="نسبة العمولة">' +
+        '<button type="button" class="og-mini-btn og-mini-btn--del" data-act="ch-del" data-id="' + esc(c.id) + '">حذف</button>' +
+        '</div>';
+    });
+    html += '<div class="og-chrow og-chrow--new">' +
+      '<input class="og-input" id="ch_new" type="text" placeholder="اسم خدمة جديدة">' +
+      '<select class="og-select og-chpct" id="ch_new_kind"><option value="machine">ماكينة</option><option value="wallet">محفظة/شريحة</option></select>' +
+      '<button type="button" class="og-mini-btn" data-act="ch-add">إضافة</button></div>';
+    html += '<div class="og-hint">نسبة العمولة (%) بتتحسب لوحدها على عمليات فودافون كاش لهذه الخدمة. ٠ = مفيش عمولة.</div></div>';
     html += '<div class="og-field"><label>تشغيل القرآن مع فتح التطبيق</label>' +
       '<label class="og-check"><input type="checkbox" id="st_quran"' + (quranCfg().on !== false ? ' checked' : '') + '> شغّل التلاوة أول ما التطبيق يفتح</label>' +
       '<div class="og-hint">المتصفحات والأندرويد بتمنع الصوت من غير لمسة من المستخدم، فالتلاوة بتبدأ مع أول لمسة لو المتصفح رفض التشغيل التلقائي.</div></div>';
@@ -2473,6 +2487,34 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var chAdd = e.target.closest('[data-act="ch-add"]');
+    if (chAdd) {
+      var nmEl = document.getElementById('ch_new');
+      var nm = (nmEl.value || '').trim();
+      if (nm.length < 2) { toast('اكتب اسم الخدمة'); return; }
+      var kind = document.getElementById('ch_new_kind').value;
+      var l = channels();
+      var id = 'c' + Date.now().toString(36);
+      l.push({ id: id, name: nm, kind: kind, pct: 0 });
+      saveChannels(l);
+      logAudit({ action: 'add', label: 'خدمة جديدة: ' + nm, before: '—', after: nm });
+      toast('الخدمة اتضافت');
+      render();
+      return;
+    }
+    var chDel = e.target.closest('[data-act="ch-del"]');
+    if (chDel) {
+      if (!isManager()) return;
+      var did0 = chDel.getAttribute('data-id');
+      var ch0 = channelById(did0);
+      if (!ch0) return;
+      if (!window.confirm('حذف الخدمة «' + ch0.name + '»؟')) return;
+      saveChannels(channels().filter(function (c) { return c.id !== did0; }));
+      logAudit({ action: 'delete', label: 'حذف خدمة: ' + ch0.name, before: ch0.name, after: 'محذوفة' });
+      toast('الخدمة اتحذفت');
+      render();
+      return;
+    }
     var qt = e.target.closest('[data-act="q-toggle"]');
     if (qt) { quranToggle(); if (location.hash.indexOf('quran') >= 0) render(); return; }
     var qn = e.target.closest('[data-act="q-next"]');
@@ -2749,6 +2791,16 @@
         rechargePresets: presets.length ? presets : DEFAULT_SETTINGS.rechargePresets,
         storeNote: document.getElementById('st_store').value || DEFAULT_SETTINGS.storeNote
       };
+      var chList = channels().map(function (c) {
+        var nEl = document.getElementById('ch_name_' + c.id);
+        var pEl = document.getElementById('ch_pct_' + c.id);
+        var nm = nEl ? (nEl.value || '').trim() : c.name;
+        var pc = pEl ? numVal('ch_pct_' + c.id) : Number(c.pct || 0);
+        if (nm && nm !== c.name) logAudit({ action: 'edit', label: 'اسم خدمة: ' + c.name, before: c.name, after: nm });
+        if (pc !== Number(c.pct || 0)) logAudit({ action: 'edit', label: 'نسبة عمولة ' + c.name, before: arDigits(c.pct || 0) + '%', after: arDigits(pc) + '%' });
+        return Object.assign({}, c, { name: nm || c.name, pct: pc });
+      });
+      saveChannels(chList);
       var qEl = document.getElementById('st_quran');
       quranSave({ on: qEl ? !!qEl.checked : true });
       var np = document.getElementById('st_pass').value;

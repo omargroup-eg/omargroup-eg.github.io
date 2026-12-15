@@ -433,3 +433,10 @@ body{padding-bottom:74px}
 .og-balrow-t b{font-size:15px;color:#021E18}
 .og-balrow-v{font-weight:800;font-size:16px;color:#021E18;white-space:nowrap}
 .og-op-ch{font-size:11px;font-weight:700;color:#021E18;background:#F1F5F0;border-radius:8px;padding:3px 7px}
+
+.og-sec{margin:18px 0 10px}
+.og-h2{font-size:16px;color:#021E18;margin:0 0 4px}
+.og-chrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.og-chrow .og-input{flex:1;min-width:0}
+.og-chpct{flex:none;width:74px;text-align:center}
+.og-chrow--new .og-select{flex:none;width:110px}
