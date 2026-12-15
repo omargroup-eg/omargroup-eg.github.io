@@ -455,3 +455,19 @@ body{padding-bottom:74px}
 .og-svcrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .og-svcrow .og-input{flex:1;min-width:0}
 .og-svchide{flex:none;font-size:12px;gap:5px;white-space:nowrap}
+
+/* ---- كارت مباريات الزمالك ---- */
+.og-fx{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
+.og-fx-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.og-fx-head b{font-size:15px;color:#021E18}
+.og-fx-head span{font-size:11px;font-weight:800;color:#021E18;background:#C7FF00;border-radius:999px;padding:3px 9px}
+.og-fx-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.og-fx-row:first-of-type{border-top:0}
+.og-fx-date{flex:none;width:74px;display:flex;flex-direction:column;gap:2px}
+.og-fx-date b{font-size:13px;color:#021E18}
+.og-fx-date span{font-size:11px;color:#5C6B64}
+.og-fx-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.og-fx-mid b{font-size:14px;color:#021E18}
+.og-fx-mid span{font-size:11px;color:#5C6B64}
+.og-fx-time{flex:none;font-size:12px;font-weight:800;color:#021E18;background:#F1F5F0;border-radius:10px;padding:5px 8px}
+.og-fx-foot{margin-top:10px;font-size:11px;color:#5C6B64;border-top:1px dashed var(--line);padding-top:8px}
