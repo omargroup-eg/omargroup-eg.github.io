@@ -84,16 +84,24 @@
       if (p.mlog) write('og_mlog_v1', p.mlog);
     } finally { hydrating = false; }
   }
+  function cloudStart() {
+    if (!window.OGCloud || !isShop()) return;
+    window.OGCloud.pull().then(function (p) {
+      if (p) { hydrate(p); render(); }
+      window.OGCloud.watch(function (payload) { hydrate(payload); render(); });
+    }).catch(function () {});
+  }
+  function cloudSignIn(role, pass) {
+    if (!window.OGCloud) return;
+    var user = role === 'manager' ? 'manager' : role === 'supervisor' ? 'supervisor' : 'staff';
+    window.OGCloud.signInStaff(user + '@omargroup-app.com', pass + 'og').then(function () {
+      cloudStart();
+    }).catch(function () {});
+  }
   function boot() {
     render();
     if (!window.OGCloud) return;
-    window.OGCloud.ready.then(function () {
-      if (!isShop()) return;
-      window.OGCloud.pull().then(function (p) {
-        if (p) { hydrate(p); render(); }
-        window.OGCloud.watch(function (payload) { hydrate(payload); render(); });
-      }).catch(function () {});
-    }).catch(function () {});
+    window.OGCloud.ready.then(function () { cloudStart(); }).catch(function () {});
   }
 
   /* ---------------- icons ---------------- */
@@ -1356,6 +1364,7 @@
     }
     if (a === 'logout') {
       saveSession(null);
+      if (window.OGCloud) { try { window.OGCloud.signOut(); } catch (e) {} }
       adminState = { filter: 'all', q: '' };
       location.hash = '#/login';
       render();
@@ -1394,6 +1403,7 @@
         return;
       }
       saveSession({ role: role, name: role === 'manager' ? 'المدير' : role === 'supervisor' ? 'المسؤول' : 'الموظف', phone: '' });
+      cloudSignIn(role, pw);
       adminState = { filter: 'all', q: '' };
       location.hash = role === 'manager' ? '#/manager' : role === 'supervisor' ? '#/supervisor' : '#/staff';
       render();

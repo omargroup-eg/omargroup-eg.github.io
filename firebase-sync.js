@@ -84,53 +84,72 @@
   }
 
   /* ---------- قراءة وكتابة بيانات المحل ---------- */
+  var COLLS = {
+    settings: "settings/main",
+    orders: "orders/main",
+    machines: "machines/main",
+    handovers: "handovers/main"
+  };
+  var cache = {};
+  function docRef(path) {
+    var p = path.split("/");
+    return db.collection(p[0]).doc(p[1]);
+  }
 
   function pull() {
     init();
-    return DOC.get({ source: "server" }).then(function (snap) {
-      if (!snap.exists) return null;
-      var d = snap.data() || {};
-      state.loaded = true;
-      lastPushed = JSON.stringify(d.payload || {});
-      return d.payload || null;
-    }).catch(function () {
-      return DOC.get().then(function (snap) {
-        if (!snap.exists) return null;
-        var d = snap.data() || {};
-        state.loaded = true;
-        return d.payload || null;
+    var keys = Object.keys(COLLS);
+    return Promise.all(keys.map(function (k) {
+      return docRef(COLLS[k]).get({ source: "server" }).then(function (s) {
+        return s.exists ? (s.data().payload || null) : null;
+      }).catch(function () {
+        return docRef(COLLS[k]).get().then(function (s) {
+          return s.exists ? (s.data().payload || null) : null;
+        }).catch(function () { return null; });
       });
+    })).then(function (vals) {
+      var out = {}, any = false;
+      keys.forEach(function (k, i) {
+        if (vals[i] !== null && vals[i] !== undefined) { out[k] = vals[i]; cache[k] = JSON.stringify(vals[i]); any = true; }
+      });
+      state.loaded = true;
+      return any ? out : null;
     });
   }
 
   function push(payload) {
     init();
-    var s = JSON.stringify(payload || {});
-    if (s === lastPushed) return Promise.resolve(false);
-    lastPushed = s;
-    clearTimeout(pushTimer);
-    return new Promise(function (res) {
-      pushTimer = setTimeout(function () {
-        DOC.set({
-          payload: payload,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedBy: state.uid || null
-        }, { merge: true }).then(function () { res(true); }).catch(function () { res(false); });
-      }, 600);
+    if (!payload) return Promise.resolve(false);
+    var jobs = Object.keys(COLLS).map(function (k) {
+      if (payload[k] === undefined) return Promise.resolve(false);
+      var v = JSON.stringify(payload[k]);
+      if (cache[k] === v) return Promise.resolve(false);
+      cache[k] = v;
+      return docRef(COLLS[k]).set({
+        payload: payload[k],
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedBy: state.uid || null
+      }, { merge: true }).then(function () { return true; }).catch(function () { cache[k] = null; return false; });
     });
+    return Promise.all(jobs).then(function (r) { return r.some(Boolean); });
   }
 
   function watch(cb) {
     init();
-    remoteCb = cb;
-    DOC.onSnapshot(function (snap) {
-      if (!snap.exists) return;
-      var d = snap.data() || {};
-      var s = JSON.stringify(d.payload || {});
-      if (s === lastPushed) return;       // نفس اللي بعتناه
-      lastPushed = s;
-      if (remoteCb) remoteCb(d.payload || {});
-    }, function () {});
+    var latest = {}, unsub = [];
+    Object.keys(COLLS).forEach(function (k) {
+      unsub.push(docRef(COLLS[k]).onSnapshot(function (snap) {
+        if (!snap.exists) return;
+        var v = (snap.data() || {}).payload;
+        if (v === undefined) return;
+        var s = JSON.stringify(v);
+        if (cache[k] === s) return;
+        cache[k] = s;
+        latest[k] = v;
+        if (cb) cb(latest);
+      }, function () {}));
+    });
+    return function () { unsub.forEach(function (u) { try { u(); } catch (e) {} }); };
   }
 
   /* ---------- طلبات العملاء ---------- */
