@@ -655,7 +655,6 @@
     var q = (query || '').trim();
     var html = topbar({ right: ordersBtn() });
     html += '<main class="og-main"><div class="og-wrap">';
-    html += fixturesCard();
 
     html += '<section class="og-hero">' +
       '<span class="og-eyebrow">' + (ses ? 'أهلاً بيك تاني' : 'خدمات الدفع والشحن') + '</span>' +
@@ -667,6 +666,8 @@
         '<span class="og-chip-meta">تحويل أموال</span>' +
         '<span class="og-chip-meta">منتجات</span>' +
       '</div></section>';
+
+    html += fixturesCard();
 
     html += wheelHTML();
 
