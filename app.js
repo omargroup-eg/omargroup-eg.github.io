@@ -1210,6 +1210,7 @@
     html += '<div class="og-navtiles">' +
       '<a class="og-tile" href="#/staff/service"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>خدمات عامة</b><span>فاتورة أو خدمة حكومية</span></span></a>' +
       '<a class="og-tile" href="#/staff/advance"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></span></a>' +
+      '<a class="og-tile" href="#/staff/cashout"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>الخارج</b><span>كاش خرج من الدرج</span></span></a>' +
       '<a class="og-tile" href="#/staff/credit"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>شحن آجل</b><span>طلب آجل باسم اللي خده</span></span></a>' +
       '<a class="og-tile" href="#/staff/settle"><span class="og-tile-ic">' + ic('check') + '</span><span><b>تسجيل سداد</b><span>' + openCredits().length + ' آجل مفتوح</span></span></a>' +
       '</div>';
@@ -1387,11 +1388,13 @@
   /* ---- عمليات الكاش ---- */
   var OPK = 'og_ops_v1';
   var OP_TYPES = {
-    credit:  { label: 'شحن آجل',   dir: 'out' },
+    credit:  { label: 'شحن آجل',   dir: 'none' },
     settle:  { label: 'تسجيل سداد', dir: 'in' },
     service: { label: 'خدمات عامة', dir: 'in' },
-    advance: { label: 'تحصيل سلفة', dir: 'in' }
+    advance: { label: 'تحصيل سلفة', dir: 'in' },
+    cashout: { label: 'الخارج',    dir: 'out' }
   };
+  var CASHOUT_REASONS = ['تحويل كاش لعميل (فودافون كاش/محفظة)', 'مصروف محل', 'رد مبلغ لعميل', 'سلفة لموظف', 'أخرى'];
   function ops() { return read(OPK, []) || []; }
   function saveOps(l) { write(OPK, l); }
   function addOp(o) {
@@ -1412,9 +1415,10 @@
   }
   function opsOfDay(day) { return ops().filter(function (o) { return sameDay(o.ts, day); }); }
   function opsTotals(list) {
-    var t = { in: 0, out: 0 };
+    var t = { in: 0, out: 0, credit: 0 };
     list.forEach(function (o) {
       var v = Number(o.amount || 0);
+      if (o.dir === 'none') { t.credit += v; return; }
       if (o.dir === 'out') t.out += v; else t.in += v;
     });
     t.net = t.in - t.out;
@@ -1465,11 +1469,13 @@
       '<div class="og-cash-cell"><span>داخل</span><b>' + egp(t.in) + '</b></div>' +
       '<div class="og-cash-cell"><span>خارج</span><b>' + egp(t.out) + '</b></div>' +
       '<div class="og-cash-cell og-cash-cell--net"><span>الصافي</span><b>' + egp(t.net) + '</b></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>';
     if (!isMgr) {
       html += '<div class="og-ops-actions">' +
         '<a class="og-op-btn" href="#/staff/service"><b>خدمات عامة</b><span>فاتورة كهربا/مياه/غاز أو خدمة حكومية</span></a>' +
         '<a class="og-op-btn" href="#/staff/advance"><b>تحصيل سلفة</b><span>فلوس رجعت من سلفة</span></a>' +
+        '<a class="og-op-btn" href="#/staff/cashout"><b>الخارج</b><span>كاش خرج من الدرج بسبب</span></a>' +
         '<a class="og-op-btn" href="#/staff/credit"><b>شحن آجل</b><span>بضاعة بفلوس لسه</span></a>' +
         '<a class="og-op-btn" href="#/staff/settle"><b>تسجيل سداد</b><span>عميل بيدفع اللي عليه</span></a>' +
         '</div>';
@@ -1500,7 +1506,8 @@
           '<span class="og-op-badge og-op-badge--' + (o.dir === 'out' ? 'out' : 'in') + '">' + esc(opTypeLabel(o.type)) + '</span>' +
           '<span class="og-op-main"><b>' + esc(o.customer || '') + '</b>' +
           '<span class="og-small og-muted">' + esc(o.service || '') + (isMgr && o.employee ? ' · ' + esc(o.employee) : '') + '</span></span>' +
-          '<span class="og-op-amt ' + (o.dir === 'out' ? 'is-out' : 'is-in') + '">' + (o.dir === 'out' ? '-' : '+') + egp(o.amount) + '</span>' +
+          '<span class="og-op-amt ' + (o.dir === 'out' ? 'is-out' : o.dir === 'none' ? 'is-credit' : 'is-in') + '">' +
+          (o.dir === 'out' ? '-' : o.dir === 'none' ? '' : '+') + egp(o.amount) + '</span>' +
           '<span class="og-op-time">' + fmtTime(o.ts) + '</span>' +
           '</div>';
       }).join('');
@@ -1524,6 +1531,23 @@
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="so_note" placeholder="رقم العداد أو أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="so_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل العملية</button>';
+    html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
+    return html;
+  }
+
+  /* ---- الخارج من الدرج ---- */
+  function renderCashOut() {
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">الخارج</h1><p class="og-sub">كاش خرج من الدرج. لازم تكتب خرج في إيه.</p>';
+    html += '<form class="og-settings" id="cashout-form">';
+    html += '<div class="og-field"><label>خرج في إيه <span style="color:#C0392B">*</span></label>' +
+      '<select class="og-select" id="co_reason">' + CASHOUT_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>';
+    html += '<div class="og-field"><label>البيان <span style="color:#C0392B">*</span></label><input class="og-input" id="co_note" type="text" placeholder="مثال: عميل بعت ٥٠٠ فودافون كاش واديت له كاش"></div>';
+    html += '<div class="og-field"><label>اسم العميل أو الشخص</label><input class="og-input" id="co_who" type="text" placeholder="اختياري"></div>';
+    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="co_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-err" id="co_err" hidden></div>';
+    html += '<button class="og-btn og-btn--primary" type="submit">تسجيل الخارج</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
     return html;
   }
@@ -1806,6 +1830,7 @@
       else if (parts[1] === 'ops') html = renderCashOps('staff');
       else if (parts[1] === 'service') html = renderServiceOp();
       else if (parts[1] === 'advance') html = renderAdvanceOp();
+      else if (parts[1] === 'cashout') html = renderCashOut();
       else html = renderStaffHome();
     } else if (view === 'customer') {
       if (role === 'customer') { location.hash = '#/'; return; }
@@ -2199,6 +2224,20 @@
       saveOrders(all);
       addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id });
       toast('السداد اتسجل، ' + egp(sAmt));
+      render();
+      return;
+    }
+    if (f.id === 'cashout-form') {
+      var coReason = document.getElementById('co_reason').value;
+      var coNote = (document.getElementById('co_note').value || '').trim();
+      var coWho = (document.getElementById('co_who').value || '').trim();
+      var coAmt = Number(document.getElementById('co_amount').value || 0);
+      var coErr = document.getElementById('co_err');
+      if (coNote.length < 4) { coErr.textContent = 'لازم تكتب البيان: خرج في إيه'; coErr.hidden = false; return; }
+      if (!coAmt || coAmt <= 0) { coErr.textContent = 'اكتب المبلغ'; coErr.hidden = false; return; }
+      addOp({ type: 'cashout', customer: coWho || 'بدون اسم', service: coReason, note: coNote, amount: coAmt });
+      toast('الخارج اتسجل، ' + egp(coAmt));
+      location.hash = '#/staff/ops';
       render();
       return;
     }

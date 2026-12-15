@@ -312,6 +312,10 @@ img{display:block}
 .og-op-amt{font-size:13px;font-weight:800;flex:none}
 .og-op-amt.is-in{color:#0F7A46}
 .og-op-amt.is-out{color:#B3261E}
+.og-op-amt.is-credit{color:#5C6B64}
+.og-cash-credit{margin-top:8px;font-size:11.5px;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:12px;padding:9px 12px}
+.og-cash-credit b{color:#021E18;font-weight:800}
+.og-cash-credit span{display:block;font-size:10.5px;margin-top:2px}
 .og-op-time{font-size:11px;color:var(--muted);flex:none;min-width:46px;text-align:left}
 .og-cash-tile{display:block;margin-top:14px;padding:14px;background:#021E18;border-radius:18px;text-decoration:none;color:#fff}
 .og-cash-tile-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
