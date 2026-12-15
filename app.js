@@ -1497,19 +1497,31 @@
     }
     return b;
   }
+  function opDeltaFor(o, chId) {
+    var amt = Number(o.amount || 0);
+    if (chId === 'drawer') {
+      if (o.cashDelta != null) return Number(o.cashDelta);
+      if (o.channel === 'drawer') return Number(o.channelDelta || 0);
+      if (o.dir === 'in') return amt;
+      if (o.dir === 'out') return -amt;
+      return 0;
+    }
+    return o.channel === chId ? Number(o.channelDelta || 0) : 0;
+  }
   function channelBalance(id, code) {
     var sh = code ? (shifts()[shiftKey(code)] || null) : currentShift();
     var open = Number(shiftBalances(sh)[id] || 0);
     var delta = 0;
-    var list = opsOfDay(new Date()).filter(function (o) { return o.channel === id && (!code || o.employeeCode === code); });
-    list.forEach(function (o) { delta += Number(o.channelDelta || 0); });
+    var list = opsOfDay(new Date()).filter(function (o) { return (!code || o.employeeCode === code); });
+    list.forEach(function (o) { delta += opDeltaFor(o, id); });
     return { open: open, delta: delta, now: Math.round((open + delta) * 100) / 100 };
   }
   function channelDeltas(list) {
     var out = {};
-    list.forEach(function (o) {
-      if (!o.channel) return;
-      out[o.channel] = Math.round(((out[o.channel] || 0) + Number(o.channelDelta || 0)) * 100) / 100;
+    channels().forEach(function (c) {
+      var d = 0;
+      list.forEach(function (o) { d += opDeltaFor(o, c.id); });
+      if (d) out[c.id] = Math.round(d * 100) / 100;
     });
     return out;
   }
@@ -1538,12 +1550,12 @@
       dir: (OP_TYPES[o.type] || {}).dir || 'in'
     }, o);
     if (rec.channel == null && rec.type !== 'credit') rec.channel = 'drawer';
+    var amt0 = Number(rec.amount || 0);
+    if (rec.cashDelta == null) rec.cashDelta = rec.dir === 'out' ? -amt0 : (rec.dir === 'in' ? amt0 : 0);
     if (rec.channelDelta == null) {
       var ch = channelById(rec.channel);
-      var amt = Number(rec.amount || 0);
-      if (!ch) rec.channelDelta = 0;
-      else if (ch.kind === 'cash') rec.channelDelta = rec.dir === 'out' ? -amt : (rec.dir === 'in' ? amt : 0);
-      else if (ch.kind === 'machine') rec.channelDelta = rec.dir === 'in' ? -amt : 0;
+      if (!ch || ch.kind === 'cash') rec.channelDelta = 0;
+      else if (ch.kind === 'machine') rec.channelDelta = rec.dir === 'in' ? -amt0 : 0;
       else rec.channelDelta = 0;
     }
     var l = ops(); l.unshift(rec); saveOps(l);
