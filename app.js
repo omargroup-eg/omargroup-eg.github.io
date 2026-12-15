@@ -724,7 +724,7 @@
     } else if (f.type === 'amount') {
       var presets = f.presets || settings().rechargePresets || [];
       out += '<div class="og-amount-wrap"><input class="og-input" id="' + id + '" type="number" inputmode="decimal" min="0" step="0.5" ' +
-        'placeholder="' + esc(f.placeholder || 'اكتب المبلغ') + '" value="' + esc(v) + '"><span class="og-input" style="flex:none;width:auto;background:#F1EEE6;border-color:#E4DED0">ج.م</span></div>';
+        'placeholder="' + esc(f.placeholder || 'اكتب المبلغ') + '" value="' + esc(v) + '"><span class="og-input" style="flex:none;width:auto;background:#F1F5F0;border-color:#E1E7E0">ج.م</span></div>';
       out += '<div class="og-chips" data-chips="' + f.key + '">' + presets.map(function (p) {
         return '<button type="button" class="og-chip' + (String(v) === String(p) ? ' is-on' : '') + '" data-val="' + p + '">' + p + '</button>';
       }).join('') + '</div>';
@@ -898,7 +898,7 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">طلباتي</h1><p class="og-sub">الطلبات اللي اتعملت من الجهاز ده.</p>';
     if (!list.length) {
-      html += '<div class="og-empty" style="margin-top:24px">' + ic('orders') + 'مفيش طلبات لسه.<br><a href="#/" style="color:#C97F1E;font-weight:700">اختار خدمة وابدأ</a></div>';
+      html += '<div class="og-empty" style="margin-top:24px">' + ic('orders') + 'مفيش طلبات لسه.<br><a href="#/" style="color:#021E18;font-weight:700">اختار خدمة وابدأ</a></div>';
     } else {
       html += '<div class="og-list" style="margin-top:16px">' + list.map(function (o) {
         var cls = o.status === 'done' ? 'done' : o.status === 'cancel' ? 'cancel' : 'new';
@@ -1227,7 +1227,7 @@
       '<div class="og-spread" style="margin-top:8px"><span class="og-small">' + esc(o.customer.name) + ' · <span dir="ltr">' + esc(o.customer.phone) + '</span></span>' +
       '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div>' +
       (o.executedBy ? '<div class="og-small og-muted" style="margin-top:4px">نُفّذ بواسطة: ' + esc(o.executedBy) + '</div>' : '') +
-      '<details class="og-details"><summary class="og-small" style="cursor:pointer;color:#6C7B89;font-weight:700">التفاصيل</summary>' +
+      '<details class="og-details"><summary class="og-small" style="cursor:pointer;color:#5C6B64;font-weight:700">التفاصيل</summary>' +
         '<dl class="og-rows" style="margin:8px 0 0">' + (o.fields || []).map(function (f) {
           return '<div class="og-rowline"><dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd></div>';
         }).join('') +
@@ -1445,7 +1445,7 @@
         return '<label class="og-hv-cell"><span>فئة ' + d[1] + '</span><input class="og-input" id="hv_' + d[0] + '" type="number" inputmode="numeric" min="0" step="1" data-hv="' + d[0] + '" placeholder="0"></label>';
       }).join('') + '</div></div>';
     html += '<div class="og-field"><label>الفضة (جنيه)</label><input class="og-input" id="hv_coins" type="number" inputmode="decimal" min="0" step="0.5" data-hv="coins" placeholder="مثال: 30"></div>';
-    html += '<div class="og-total" style="background:#F1EEE6;color:#12212E"><span style="color:#6C7B89">مجموع التفصيل</span><b id="hv_sum">0 ج.م</b></div>';
+    html += '<div class="og-total" style="background:#F1F5F0;color:#021E18"><span style="color:#5C6B64">مجموع التفصيل</span><b id="hv_sum">0 ج.م</b></div>';
     html += '<div class="og-small og-muted" id="hv_diff" style="margin-top:6px"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="hv_note" placeholder="أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="hv_err" hidden></div>';
@@ -1470,7 +1470,7 @@
       else {
         var diff = Math.round((t.total - t.sum) * 100) / 100;
         d.textContent = diff === 0 ? 'التفصيل مطابق للإجمالي ✓' : 'الفرق بين الإجمالي والتفصيل: ' + egp(diff);
-        d.style.color = diff === 0 ? '#1E8E5A' : '#C0392B';
+        d.style.color = diff === 0 ? '#0F7A46' : '#C0392B';
       }
     }
   }
@@ -1534,7 +1534,7 @@
     if (logs.length) {
       html += '<div class="og-section-title"><h2>آخر التحديثات</h2></div>' +
         logs.map(function (l) {
-          return '<div class="og-small og-muted" style="padding:6px 0;border-bottom:1px dashed #EAE4D8">' +
+          return '<div class="og-small og-muted" style="padding:6px 0;border-bottom:1px dashed #EDF1EC">' +
             esc(l.name) + ' → ' + egp(l.balance) + ' · ' + fmtDateHTML(l.ts) + ' · ' + esc(l.by || '') + '</div>';
         }).join('');
     }
