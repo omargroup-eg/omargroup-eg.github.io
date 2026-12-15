@@ -135,6 +135,7 @@
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/>',
     user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.4c0-3.6 3.2-5.8 7.2-5.8s7.2 2.2 7.2 5.8"/>',
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M4.6 7.9l1.9 1.1M17.5 15l1.9 1.1M4.6 16.1l1.9-1.1M17.5 9l1.9-1.1"/>',
+    wallet: '<path d="M3.5 7.5h13.8a3.2 3.2 0 0 1 3.2 3.2v6.3a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V7.5z"/><path d="M3.5 7.5V6.2a2 2 0 0 1 2-2h9.6"/><circle cx="16.6" cy="13.4" r="1.1"/>',
     play: '<path d="M8 5.2 19 12 8 18.8V5.2z"/>',
     pause: '<path d="M9 5.5v13M15 5.5v13"/>',
     next: '<path d="M6 5.5 14 12 6 18.5z"/><path d="M18 5.5v13"/>',
@@ -1278,6 +1279,7 @@
       '<a class="og-tile" href="#/staff/cashout"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>الخارج</b><span>كاش خرج من الدرج</span></span></a>' +
       '<a class="og-tile" href="#/staff/vf"><span class="og-tile-ic">' + ic('phone') + '</span><span><b>فودافون كاش</b><span>تحويل على شريحة</span></span></a>' +
       '<a class="og-tile" href="#/staff/credit"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>شحن آجل</b><span>طلب آجل باسم اللي خده</span></span></a>' +
+      '<a class="og-tile" href="#/staff/balances"><span class="og-tile-ic">' + ic('wallet') + '</span><span><b>أرصدة الخدمات</b><span>رصيد كل خدمة بعد الحركة</span></span></a>' +
       '<a class="og-tile" href="#/staff/settle"><span class="og-tile-ic">' + ic('check') + '</span><span><b>تسجيل سداد</b><span>' + openCredits().length + ' آجل مفتوح</span></span></a>' +
       '</div>';
     if (!all.length) {
@@ -1477,6 +1479,15 @@
     return null;
   }
   function channelName(id) { var c = channelById(id); return c ? c.name : ''; }
+  function channelOptions(sel, kind) {
+    return channels().filter(function (c) { return !kind || c.kind === kind; }).map(function (c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+    }).join('');
+  }
+  function channelField(id, label, sel, kind) {
+    return '<div class="og-field"><label>' + (label || 'الخدمة / الماكينة') + ' <span style="color:#C0392B">*</span></label>' +
+      '<select class="og-select" id="' + id + '">' + channelOptions(sel, kind) + '</select></div>';
+  }
   function shiftBalances(sh) {
     var b = (sh && sh.bal) ? Object.assign({}, sh.bal) : {};
     if (sh && !sh.bal) {
@@ -1665,6 +1676,11 @@
       '</div>' +
       '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>' +
       '<div class="og-cash-credit">عمولات فودافون كاش النهاردة: <b>' + egp(t.commission) + '</b> <span>(ربح، مش حركة درج)</span></div>';
+    var dlt = channelDeltas(today);
+    var chLines = channels().filter(function (c) { return dlt[c.id]; }).map(function (c) {
+      return '<div class="og-cash-credit">حركة ' + esc(c.name) + ': <b>' + egp(dlt[c.id]) + '</b></div>';
+    }).join('');
+    if (chLines) html += chLines;
     var sum = shiftSummary();
     html += '<div class="og-expect">' +
       '<div class="og-expect-line"><span>الافتتاحي</span><b>' + egp(sum.opening) + '</b></div>' +
@@ -1724,6 +1740,7 @@
           '<span class="og-small og-muted">' + esc(o.service || '') + (isMgr && o.employee ? ' · ' + esc(o.employee) : '') + '</span></span>' +
           '<span class="og-op-amt ' + (o.dir === 'out' ? 'is-out' : o.dir === 'none' ? 'is-credit' : 'is-in') + '">' +
           (o.dir === 'out' ? '-' : o.dir === 'none' ? '' : '+') + egp(o.amount) + '</span>' +
+          (o.channel ? '<span class="og-op-ch">' + esc(channelName(o.channel)) + '</span>' : '') +
           '<span class="og-op-time">' + fmtTime(o.ts) + '</span>' +
           '</div>' +
           (isMgr
@@ -1746,6 +1763,7 @@
     html += '<h1 class="og-h1">خدمات عامة</h1><p class="og-sub">فاتورة أو خدمة حكومية خلصها المحل للعميل.</p>';
     html += '<form class="og-settings" id="service-op-form">';
     html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="so_svc">' + opts + '</select></div>';
+    html += channelField('so_ch', 'اتعملت من', 'fawry');
     html += '<div class="og-field"><label>اسم العميل (اختياري)</label><input class="og-input" id="so_name" type="text" placeholder="لو حبيت تكتبه"></div>';
     html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="so_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="so_note" placeholder="رقم العداد أو أي تفاصيل"></textarea></div>';
@@ -1762,12 +1780,12 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">بداية الوردية</h1><p class="og-sub">اكتب اللي بتستلمه النهاردة، وده اللي الحركة هتتحسب عليه.</p>';
     html += '<form class="og-settings" id="shift-form">';
-    html += '<div class="og-field"><label>كاش الدرج اللي بتستلمه <span style="color:#C0392B">*</span></label>' +
-      '<input class="og-input" id="sh_open" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه" value="' + (sh ? arDigits(sh.opening) : '') + '"></div>';
-    html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ١</label>' +
-      '<input class="og-input" id="sh_vf1" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? arDigits(sh.vf1) : '') + '"></div>';
-    html += '<div class="og-field"><label>رصيد فودافون كاش، شريحة ٢</label>' +
-      '<input class="og-input" id="sh_vf2" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ" value="' + (sh ? arDigits(sh.vf2) : '') + '"></div>';
+    var bal = shiftBalances(sh);
+    channels().forEach(function (ch) {
+      var v = bal[ch.id];
+      html += '<div class="og-field"><label>' + esc(ch.name) + (ch.kind === 'cash' ? ' <span style="color:#C0392B">*</span>' : '') + '</label>' +
+        '<input class="og-input" id="shb_' + esc(ch.id) + '" data-ch="' + esc(ch.id) + '" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه" value="' + (v != null ? esc(arDigits(v)) : '') + '"></div>';
+    });
     html += '<div class="og-err" id="sh_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">' + (sh ? 'تحديث الافتتاحي' : 'تسجيل وبدء الوردية') + '</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff">رجوع</a></form>';
@@ -1777,6 +1795,23 @@
         html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDateOnly(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
       }
     }
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ---- أرصدة الخدمات ---- */
+  function renderBalances() {
+    var isMgr = isManager();
+    var html = topbar({ right: '<a class="og-iconbtn" href="' + (isMgr ? '#/manager' : '#/staff') + '" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">أرصدة الخدمات</h1><p class="og-sub">الرصيد الحالي لكل خدمة بعد حركة النهاردة.</p>';
+    channels().forEach(function (ch) {
+      var b = channelBalance(ch.id, isMgr ? null : (session() || {}).code);
+      html += '<div class="og-balrow"><div class="og-balrow-t"><b>' + esc(ch.name) + '</b>' +
+        '<span class="og-small og-muted">افتتاحي ' + egp(b.open) + ' · حركة ' + egp(b.delta) + '</span></div>' +
+        '<div class="og-balrow-v">' + egp(b.now) + '</div></div>';
+    });
+    html += '<a class="og-btn og-btn--ghost" href="' + (isMgr ? '#/manager' : '#/staff') + '">رجوع</a>';
     html += '</div></main>';
     return html;
   }
@@ -1841,18 +1876,19 @@
 
   /* ---- فودافون كاش: تحويل على شريحة ---- */
   function renderVf() {
-    var b1 = simBalance(1), b2 = simBalance(2);
+    var wallets = channels().filter(function (c) { return c.kind === 'wallet'; });
     var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">فودافون كاش</h1><p class="og-sub">كل تحويل بيتسجل على شريحة، ورصيدها بيتحرك مع العملية.</p>';
-    html += '<div class="og-sim-bal"><span>شريحة ١<b>' + egp(b1.now) + '</b></span><span>شريحة ٢<b>' + egp(b2.now) + '</b></span></div>';
+    html += '<div class="og-sim-bal">' + wallets.map(function (c) {
+      return '<span>' + esc(c.name) + '<b>' + egp(channelBalance(c.id).now) + '</b></span>';
+    }).join('') + '</div>';
     html += '<form class="og-settings" id="vf-form">';
-    html += '<div class="og-field"><label>الشريحة <span style="color:#C0392B">*</span></label>' +
-      '<select class="og-select" id="vf_sim"><option value="1">شريحة ١</option><option value="2">شريحة ٢</option></select></div>';
+    html += channelField('vf_sim', 'الشريحة', 'vf1', 'wallet');
     html += '<div class="og-field"><label>نوع العملية <span style="color:#C0392B">*</span></label>' +
       '<select class="og-select" id="vf_dir">' +
-      '<option value="recv">عميل بعتلي رصيد (الشريحة تزيد، كاش بيطلع للعميل)</option>' +
-      '<option value="send">بعت رصيد لعميل (الشريحة تنقص، كاش بيدخل)</option></select></div>';
+      '<option value="recv">استلام فودافون كاش (شراء): الشريحة تزيد والكاش يطلع للعميل</option>' +
+      '<option value="send">فودافون كاش (بيع): الشريحة تنقص والكاش يدخل من العميل</option></select></div>';
     html += '<div class="og-field"><label>اسم العميل</label><input class="og-input" id="vf_who" type="text" placeholder="اسم العميل"></div>';
     html += '<div class="og-field"><label>مبلغ التحويل <span style="color:#C0392B">*</span></label><input class="og-input" id="vf_amount" type="text" inputmode="decimal" placeholder="مثال: ١٠٠٠"></div>';
     html += '<div class="og-field"><label>العمولة</label><input class="og-input" id="vf_fee" type="text" inputmode="decimal" placeholder="مثال: ١٠"></div>';
@@ -1873,6 +1909,7 @@
       '<select class="og-select" id="co_reason">' + CASHOUT_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>';
     html += '<div class="og-field"><label>البيان <span style="color:#C0392B">*</span></label><input class="og-input" id="co_note" type="text" placeholder="مثال: عميل بعت ٥٠٠ فودافون كاش واديت له كاش"></div>';
     html += '<div class="og-field"><label>اسم العميل أو الشخص</label><input class="og-input" id="co_who" type="text" placeholder="اختياري"></div>';
+    html += channelField('co_ch', 'اتصرف من', 'drawer');
     html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="co_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-err" id="co_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل الخارج</button>';
@@ -1887,6 +1924,7 @@
     html += '<h1 class="og-h1">تحصيل سلفة</h1><p class="og-sub">فلوس كانت طلعت سلفة ورجعت تاني.</p>';
     html += '<form class="og-settings" id="advance-op-form">';
     html += '<div class="og-field"><label>اسم الشخص (اختياري)</label><input class="og-input" id="ad_name" type="text" placeholder="اسم اللي رجّع السلفة"></div>';
+    html += channelField('ad_ch', 'اتحصلت على إيه', 'drawer');
     html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="ad_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>';
     html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="ad_note" placeholder="أي تفاصيل"></textarea></div>';
     html += '<div class="og-err" id="ad_err" hidden></div>';
@@ -1910,7 +1948,8 @@
         open.map(function (o) {
           return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>';
         }).join('') + '</select></div>';
-      html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
+      html += channelField('se_ch', 'اتحصل على إيه', 'drawer');
+    html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
       html += '<div class="og-field"><label>اسم اللي سدّد (اختياري)</label><input class="og-input" id="st_by" type="text" placeholder="سيبه فاضي وهيتحسب باسم العميل"></div>';
       html += '<div class="og-err" id="st_err" hidden></div>';
       html += '<button class="og-btn og-btn--primary" type="submit">تسجيل السداد</button></form>';
@@ -2251,6 +2290,7 @@
       else if (parts[1] === 'ops') html = renderCashOps('manager');
       else if (parts[1] === 'op') html = renderOpEdit(parts[2]);
       else if (parts[1] === 'audit') html = renderAudit();
+      else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
@@ -2274,6 +2314,7 @@
       else if (parts[1] === 'cashout') html = renderCashOut();
       else if (parts[1] === 'vf') html = renderVf();
       else if (parts[1] === 'fix') html = renderFixRequest(parts[2]);
+      else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'shift') html = renderShiftStart();
       else html = renderStaffHome();
     } else if (view === 'customer') {
@@ -2380,6 +2421,16 @@
     }
   });
   document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'vf_amount') {
+      var chSel = document.getElementById('vf_sim');
+      var chc = chSel ? channelById(chSel.value) : null;
+      var pctv = chc ? Number(chc.pct || 0) : 0;
+      var feeEl = document.getElementById('vf_fee');
+      if (pctv > 0 && feeEl && !feeEl.dataset.touched) {
+        var a0 = numVal('vf_amount');
+        feeEl.value = arDigits(Math.round(a0 * pctv) / 100);
+      }
+    }
     if (e.target && (e.target.id === 'vf_amount' || e.target.id === 'vf_fee')) {
       var amt = numVal('vf_amount'), fee = numVal('vf_fee');
       var out = document.getElementById('vf_calc');
@@ -2391,6 +2442,7 @@
     }
   });
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'vf_fee') { e.target.dataset.touched = '1'; }
     if (e.target && e.target.id === 'vf_dir') {
       var amt = numVal('vf_amount'), fee = numVal('vf_fee');
       var out = document.getElementById('vf_calc');
@@ -2744,21 +2796,22 @@
       target.payments.push({ ts: nowISO(), amount: sAmt, by: sBy });
       if (creditRemaining(target) <= 0.01) target.settledAt = nowISO();
       saveOrders(all);
-      addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id });
+      addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id,
+              channel: (document.getElementById('se_ch') || {}).value || 'drawer' });
       toast('السداد اتسجل، ' + egp(sAmt));
       render();
       return;
     }
     if (f.id === 'shift-form') {
-      var shOpen = numVal('sh_open');
-      var shVf1 = numVal('sh_vf1');
-      var shVf2 = numVal('sh_vf2');
+      var balIn = {};
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ch]'), function (el) { balIn[el.getAttribute('data-ch')] = numVal(el.id); });
       var shErr = document.getElementById('sh_err');
-      if (!shOpen || shOpen <= 0) { shErr.textContent = 'اكتب كاش الدرج اللي بتستلمه'; shErr.hidden = false; return; }
+      if (!balIn.drawer || balIn.drawer <= 0) { shErr.textContent = 'اكتب كاش الدرج اللي بتستلمه'; shErr.hidden = false; return; }
       var prev = currentShift();
-      saveShift({ opening: shOpen, vf1: shVf1, vf2: shVf2, startedAt: (prev && prev.startedAt) || nowISO(),
+      saveShift({ bal: balIn, opening: balIn.drawer, vf1: balIn.vf1, vf2: balIn.vf2,
+                  startedAt: (prev && prev.startedAt) || nowISO(),
                   by: (session() || {}).name || '', code: (session() || {}).code || '', counted: prev ? prev.counted : null });
-      toast('الوردية بدأت، افتتاحي ' + egp(shOpen));
+      toast('الوردية بدأت، كاش الدرج ' + egp(balIn.drawer));
       location.hash = '#/staff';
       render();
       return;
@@ -2813,7 +2866,7 @@
       return;
     }
     if (f.id === 'vf-form') {
-      var vfSim = Number(document.getElementById('vf_sim').value);
+      var vfSim = document.getElementById('vf_sim').value;
       var vfDir = document.getElementById('vf_dir').value;
       var vfWho = (document.getElementById('vf_who').value || '').trim();
       var vfAmt = numVal('vf_amount');
@@ -2825,9 +2878,10 @@
       var cashDir = recv ? 'out' : 'in';
       var cash = Math.round((recv ? (vfAmt - vfFee) : (vfAmt + vfFee)) * 100) / 100;
       addOp({
-        type: 'vf', customer: vfWho || 'عميل فودافون كاش',
-        service: (vfSim === 1 ? 'شريحة ١' : 'شريحة ٢') + ' · ' + (recv ? 'استلمت رصيد' : 'بعت رصيد'),
-        amount: cash, dir: cashDir, sim: vfSim, simDelta: recv ? vfAmt : -vfAmt,
+        type: recv ? 'vfbuy' : 'vfsell', customer: vfWho || 'عميل فودافون كاش',
+        service: channelName(vfSim) + ' · ' + (recv ? 'استلام رصيد' : 'بيع رصيد'),
+        amount: cash, dir: cashDir, channel: vfSim, channelDelta: recv ? vfAmt : -vfAmt,
+        sim: vfSim, simDelta: recv ? vfAmt : -vfAmt,
         vfAmount: vfAmt, commission: vfFee
       });
       toast((recv ? 'الشريحة زادت ' + egp(vfAmt) + ' والكاش خرج ' : 'الشريحة قلت ' + egp(vfAmt) + ' والكاش دخل ') + egp(cash) + '، عمولة ' + egp(vfFee));
@@ -2843,7 +2897,8 @@
       var coErr = document.getElementById('co_err');
       if (coNote.length < 4) { coErr.textContent = 'لازم تكتب البيان: خرج في إيه'; coErr.hidden = false; return; }
       if (!coAmt || coAmt <= 0) { coErr.textContent = 'اكتب المبلغ'; coErr.hidden = false; return; }
-      addOp({ type: 'cashout', customer: coWho || 'بدون اسم', service: coReason, note: coNote, amount: coAmt });
+      addOp({ type: 'cashout', customer: coWho || 'بدون اسم', service: coReason, note: coNote, amount: coAmt,
+              channel: (document.getElementById('co_ch') || {}).value || 'drawer' });
       toast('الخارج اتسجل، ' + egp(coAmt));
       location.hash = '#/staff/ops';
       render();
@@ -2857,7 +2912,8 @@
       var soErr = document.getElementById('so_err');
       if (!soAmt || soAmt <= 0) { soErr.textContent = 'اكتب المبلغ'; soErr.hidden = false; return; }
       var soSvc = findService(soKey);
-      addOp({ type: 'service', customer: soName || 'عميل', service: soSvc ? soSvc.svc.name : '', catTitle: soSvc ? soSvc.cat.title : '', amount: soAmt, note: soNote });
+      addOp({ type: 'service', customer: soName || 'عميل', service: soSvc ? soSvc.svc.name : '', catTitle: soSvc ? soSvc.cat.title : '', amount: soAmt, note: soNote,
+              channel: (document.getElementById('so_ch') || {}).value || 'fawry' });
       toast('العملية اتسجلت، ' + egp(soAmt));
       location.hash = '#/staff/ops';
       render();
@@ -2869,7 +2925,8 @@
       var adNote = (document.getElementById('ad_note').value || '').trim();
       var adErr = document.getElementById('ad_err');
       if (!adAmt || adAmt <= 0) { adErr.textContent = 'اكتب المبلغ'; adErr.hidden = false; return; }
-      addOp({ type: 'advance', customer: adName || 'سلفة', service: 'سلفة', amount: adAmt, note: adNote });
+      addOp({ type: 'advance', customer: adName || 'سلفة', service: 'سلفة', amount: adAmt, note: adNote,
+              channel: (document.getElementById('ad_ch') || {}).value || 'drawer' });
       toast('التحصيل اتسجل، ' + egp(adAmt));
       location.hash = '#/staff/ops';
       render();
