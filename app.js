@@ -484,12 +484,10 @@
   }
   function wheelHTML() {
     var cats = CATS.slice(0, 6);
-    function tile(c) {
+    return '<div class="og-wheel">' + cats.map(function (c) {
       return '<a class="og-wheel-item" href="#/cat/' + c.id + '">' +
         '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
-    }
-    var row = cats.map(tile).join('');
-    return '<div class="og-wheel"><div class="og-wheel-track">' + row + row + '</div></div>';
+    }).join('') + '</div>';
   }
 
   function renderHome(query) {

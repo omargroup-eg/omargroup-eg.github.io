@@ -302,16 +302,13 @@ img{display:block}
 .og-splash-line{width:54px;height:3px;border-radius:2px;background:linear-gradient(90deg,#C62828,#E53935)}
 
 /* ===== services wheel ===== */
-.og-wheel{position:relative;margin:14px 0 6px;padding:6px 0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.og-wheel-track{display:flex;gap:14px;width:max-content;animation:og-wheel-slide 40s linear infinite}
-.og-wheel:hover .og-wheel-track{animation-play-state:paused}
-@keyframes og-wheel-slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.og-wheel-item{flex:0 0 auto;width:150px;height:172px;border-radius:20px;background:linear-gradient(160deg,#173650,#0B1B2B 72%);box-shadow:0 14px 26px rgba(8,20,32,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.08);transition:transform .25s ease,opacity .25s ease}
-.og-wheel-item:hover{transform:translateY(-3px) scale(1.03)}
-.og-wheel-item .og-wi-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:#fff}
-.og-wheel-item b{font-size:14px}
-.og-wheel-item span{font-size:10.5px;color:rgba(255,255,255,.62);text-align:center;padding:0 10px;line-height:1.5}
-@media (max-width:520px){.og-wheel-item{width:132px;height:156px}.og-wheel-track{gap:10px}}
+.og-wheel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+@media (min-width:780px){.og-wheel{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}}
+.og-wheel-item{border-radius:20px;background:linear-gradient(160deg,#173650,#0B1B2B 72%);box-shadow:0 14px 26px rgba(8,20,32,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.08);padding:16px 8px;min-height:150px;transition:transform .2s ease}
+.og-wheel-item:hover{transform:translateY(-3px)}
+.og-wheel-item .og-wi-ic{width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.10);display:grid;place-items:center;color:#fff}
+.og-wheel-item b{font-size:13px;text-align:center;line-height:1.35}
+.og-wheel-item span{font-size:10px;color:rgba(255,255,255,.62);text-align:center;line-height:1.45;padding:0 2px}
 
 .og-more-links{display:flex;gap:10px;justify-content:center;margin:10px 0 4px}
 .og-more-links a{font-size:12.5px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid rgba(11,27,43,.12);color:#0B1B2B;text-decoration:none}
