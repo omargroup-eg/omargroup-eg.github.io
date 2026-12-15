@@ -260,14 +260,14 @@
       id: 'tickets', title: 'تذاكر وتحويلات', icon: 'plane',
       desc: 'طيران · قطارات · تحويل فلوس',
       services: [
-        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', img: './icons/egyptair.png?v=1', fields: [
+        { id: 'flight', name: 'تذاكر طيران', icon: 'plane', img: './icons/egyptair.png?v=2', fields: [
           F('entity', 'شركة الطيران', 'text', { optional: true }),
           F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
           F('amount', 'الميزانية أو المبلغ', 'amount', { optional: true })
         ]},
-        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', img: './icons/enr.png?v=1', fields: [
+        { id: 'train', name: 'تذاكر قطارات', icon: 'plane', img: './icons/enr.png?v=2', fields: [
           F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
@@ -289,7 +289,7 @@
           F('target', 'رقم المحفظة اللي هتحوّل عليه', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]},
-        { id: 'instapay', name: 'إنستاباي', icon: 'transfer', fields: [
+        { id: 'instapay', name: 'إنستاباي', icon: 'transfer', img: './icons/instapay.png?v=1', fields: [
           F('target', 'رقم الموبايل أو عنوان إنستاباي', 'text', { placeholder: 'name@instapay أو 01xxxxxxxxx' }),
           F('amount', 'المبلغ', 'amount')
         ]}
@@ -311,15 +311,15 @@
       id: 'more', title: 'كروت وتبرعات', icon: 'doc',
       desc: 'ألعاب، كروت، تبرعات',
       services: [
-        { id: 'psn', name: 'بلايستيشن', icon: 'gamepad', img: './icons/playstation.png?v=1', fields: [
+        { id: 'psn', name: 'بلايستيشن', icon: 'gamepad', img: './icons/playstation.png?v=2', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', { placeholder: 'مثال: 10$ / Plus' }),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
-        { id: 'xbox', name: 'إكس بوكس', icon: 'gamepad', img: './icons/xbox.png?v=1', fields: [
+        { id: 'xbox', name: 'إكس بوكس', icon: 'gamepad', img: './icons/xbox.png?v=2', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', {}),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
-        { id: 'steam', name: 'ستيم', icon: 'gamepad', img: './icons/steam.png?v=1', fields: [
+        { id: 'steam', name: 'ستيم', icon: 'gamepad', img: './icons/steam.png?v=2', fields: [
           F('item', 'نوع الكارت أو الفئة', 'text', {}),
           F('amount', 'القيمة', 'amount', { optional: true })
         ]},
