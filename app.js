@@ -1444,9 +1444,10 @@
   }
   function opsOfDay(day) { return ops().filter(function (o) { return sameDay(o.ts, day); }); }
   function opsTotals(list) {
-    var t = { in: 0, out: 0, credit: 0 };
+    var t = { in: 0, out: 0, credit: 0, commission: 0 };
     list.forEach(function (o) {
       var v = Number(o.amount || 0);
+      if (o.type === 'vf') t.commission += Number(o.commission || 0);
       if (o.dir === 'none') { t.credit += v; return; }
       if (o.dir === 'out') t.out += v; else t.in += v;
     });
@@ -1541,7 +1542,8 @@
       '<div class="og-cash-cell"><span>خارج</span><b>' + egp(t.out) + '</b></div>' +
       '<div class="og-cash-cell og-cash-cell--net"><span>صافي الحركة</span><b>' + egp(t.net) + '</b></div>' +
       '</div>' +
-      '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>';
+      '<div class="og-cash-credit">شحن آجل النهاردة: <b>' + egp(t.credit) + '</b> <span>(دين على العملاء، مش حركة كاش ومش داخل في الصافي)</span></div>' +
+      '<div class="og-cash-credit">عمولات فودافون كاش النهاردة: <b>' + egp(t.commission) + '</b> <span>(ربح، مش حركة درج)</span></div>';
     var sum = shiftSummary();
     html += '<div class="og-expect">' +
       '<div class="og-expect-line"><span>الافتتاحي</span><b>' + egp(sum.opening) + '</b></div>' +
@@ -1666,7 +1668,9 @@
       '<option value="recv">عميل بعتلي رصيد (الشريحة تزيد، كاش بيطلع للعميل)</option>' +
       '<option value="send">بعت رصيد لعميل (الشريحة تنقص، كاش بيدخل)</option></select></div>';
     html += '<div class="og-field"><label>اسم العميل</label><input class="og-input" id="vf_who" type="text" placeholder="اسم العميل"></div>';
-    html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="vf_amount" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه"></div>';
+    html += '<div class="og-field"><label>مبلغ التحويل <span style="color:#C0392B">*</span></label><input class="og-input" id="vf_amount" type="text" inputmode="decimal" placeholder="مثال: ١٠٠٠"></div>';
+    html += '<div class="og-field"><label>العمولة</label><input class="og-input" id="vf_fee" type="text" inputmode="decimal" placeholder="مثال: ١٠"></div>';
+    html += '<div class="og-calc" id="vf_calc">النقدي: —</div>';
     html += '<div class="og-err" id="vf_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل التحويل</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
@@ -2064,6 +2068,13 @@
       try { el.setSelectionRange(pos, pos); } catch (err) {}
     }
   });
+  document.addEventListener('input', function (e) {
+    if (e.target && (e.target.id === 'vf_amount' || e.target.id === 'vf_fee')) {
+      var amt = numVal('vf_amount'), fee = numVal('vf_fee');
+      var out = document.getElementById('vf_calc');
+      if (out) out.textContent = 'النقدي: ' + egp(Math.max(0, amt - fee)) + (fee ? ' (التحويل ' + egp(amt) + ' − عمولة ' + egp(fee) + ')' : '');
+    }
+  });
   document.addEventListener('click', function (e) {
     var seg = e.target.closest('[data-seg] button');
     if (seg) {
@@ -2409,16 +2420,20 @@
       var vfDir = document.getElementById('vf_dir').value;
       var vfWho = (document.getElementById('vf_who').value || '').trim();
       var vfAmt = numVal('vf_amount');
+      var vfFee = numVal('vf_fee');
       var vfErr = document.getElementById('vf_err');
-      if (!vfAmt || vfAmt <= 0) { vfErr.textContent = 'اكتب المبلغ'; vfErr.hidden = false; return; }
+      if (!vfAmt || vfAmt <= 0) { vfErr.textContent = 'اكتب مبلغ التحويل'; vfErr.hidden = false; return; }
+      if (vfFee < 0 || vfFee >= vfAmt) { vfErr.textContent = 'العمولة لازم تكون أقل من مبلغ التحويل'; vfErr.hidden = false; return; }
       var recv = vfDir === 'recv';
       var cashDir = recv ? 'out' : 'in';
+      var cash = Math.round((vfAmt - vfFee) * 100) / 100;
       addOp({
         type: 'vf', customer: vfWho || 'عميل فودافون كاش',
         service: (vfSim === 1 ? 'شريحة ١' : 'شريحة ٢') + ' · ' + (recv ? 'استلمت رصيد' : 'بعت رصيد'),
-        amount: vfAmt, dir: cashDir, sim: vfSim, simDelta: recv ? vfAmt : -vfAmt
+        amount: cash, dir: cashDir, sim: vfSim, simDelta: recv ? vfAmt : -vfAmt,
+        vfAmount: vfAmt, commission: vfFee
       });
-      toast((recv ? 'الرصيد زاد والكاش خرج: ' : 'الرصيد نقص والكاش دخل: ') + egp(vfAmt));
+      toast((recv ? 'الشريحة زادت ' + egp(vfAmt) + ' والكاش خرج ' : 'الشريحة قلت ' + egp(vfAmt) + ' والكاش دخل ') + egp(cash) + '، عمولة ' + egp(vfFee));
       location.hash = '#/staff/ops';
       render();
       return;
