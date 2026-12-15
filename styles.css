@@ -365,6 +365,24 @@ img{display:block}
 
 .og-navtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 @media(min-width:640px){.og-navtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.og-oc{background:#fff;border:1px solid #EAE4D6;border-radius:12px;margin:0 0 8px;overflow:hidden}
+.og-oc-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) auto auto auto;grid-template-areas:"t meta pill amt btn";gap:10px;align-items:center;padding:9px 12px}
+.og-oc-t{grid-area:t;font-size:13.5px;font-weight:800;color:#021E18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-oc-meta{grid-area:meta;font-size:11.5px;color:#5C6B64;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-oc-pill{grid-area:pill}
+.og-oc-amt{grid-area:amt;font-size:13.5px;font-weight:800;white-space:nowrap}
+.og-oc-btn{grid-area:btn;border:1px solid #E0DACB;background:#fff;color:#021E18;font:inherit;font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.og-oc-btn:hover{background:#F7F4EC}
+.og-oc-more{padding:8px 12px 12px;border-top:1px solid #F2EDE2}
+.og-oc-line{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F0EBE0}
+.og-oc-line span{color:#5C6B64;font-weight:700}
+.og-oc-line b{font-weight:800;color:#021E18}
+.og-oc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:639px){
+.og-oc-row{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t amt btn" "meta pill pill";row-gap:6px;padding:10px 12px}
+.og-oc-meta{font-size:11px}
+.og-oc-btn{padding:7px 9px}
+}
 .og-sect{margin:16px 0 4px}
 .og-sect-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#021E18;margin:0 0 8px}
 .og-sect-h::before{content:"";width:4px;height:16px;border-radius:2px;background:#C7FF00;display:block}

@@ -1347,30 +1347,34 @@
   function orderCard(o) {
     var pill = pillFor(o);
     var cls = pill.cls, label = pill.label;
-    return '<div class="og-order-admin">' +
-      '<div class="og-order-top"><div><b>' + esc(o.serviceName) + '</b>' +
-      '<div class="og-small og-muted">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</div></div>' +
-      '<span class="og-pill og-pill--' + cls + '">' + label + '</span></div>' +
-      '<div class="og-spread" style="margin-top:8px"><span class="og-small">' + esc(o.customer.name) + ' · <span dir="ltr" data-latin>' + esc(o.customer.phone) + '</span></span>' +
-      '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div>' +
-      (o.executedBy ? '<div class="og-small og-muted" style="margin-top:4px">نُفّذ بواسطة: ' + esc(o.executedBy) + '</div>' : '') +
-      '<details class="og-details"><summary class="og-small" style="cursor:pointer;color:#5C6B64;font-weight:700">التفاصيل</summary>' +
-        '<dl class="og-rows" style="margin:8px 0 0">' + (o.fields || []).map(function (f) {
+    var details = '<div class="og-oc-more" hidden>' +
+      '<div class="og-oc-line"><span>العميل</span><b>' + esc(o.customer.name) + '</b></div>' +
+      '<div class="og-oc-line"><span>الموبايل</span><b dir="ltr" data-latin>' + esc(o.customer.phone || '-') + '</b></div>' +
+      (o.executedBy ? '<div class="og-oc-line"><span>نُفّذ بواسطة</span><b>' + esc(o.executedBy) + '</b></div>' : '') +
+      ((o.fields || []).length ? '<dl class="og-rows">' + (o.fields || []).map(function (f) {
           return '<div class="og-rowline"><dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd></div>';
-        }).join('') +
-        (o.amount != null ? '<div class="og-rowline"><dt>المبلغ</dt><dd>' + egp(o.amount) + '</dd></div>' : '') +
-        (o.commission > 0 ? '<div class="og-rowline"><dt>العمولة</dt><dd>' + egp(o.commission) + '</dd></div>' : '') +
-        '</dl>' +
-        '<div style="margin-top:10px">' + (waReady()
-          ? '<a class="og-btn og-btn--ghost og-btn--sm" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'إرسال على واتساب</a>'
-          : '<div class="og-warn">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيتبعت لحد دلوقتي.</span></div>') + '</div>' +
-      '</details>' +
-      (isManager() ? '<div style="margin:8px 0 0"><a class="og-mini-btn" href="#/manager/order/' + esc(o.id) + '">تعديل الطلب</a></div>' : '') +
+        }).join('') + '</dl>' : '') +
+      (o.amount != null ? '<div class="og-oc-line"><span>المبلغ</span><b>' + egp(o.amount) + '</b></div>' : '') +
+      (o.commission > 0 ? '<div class="og-oc-line"><span>العمولة</span><b>' + egp(o.commission) + '</b></div>' : '') +
+      '<div class="og-oc-acts">' +
+        (waReady()
+          ? '<a class="og-mini-btn" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">إرسال على واتساب</a>'
+          : '<span class="og-small og-muted">رقم واتساب المحل مش متظبط</span>') +
+        (isManager() ? '<a class="og-mini-btn" href="#/manager/order/' + esc(o.id) + '">تعديل الطلب</a>' : '') +
+      '</div>' +
       '<div class="og-status-btns">' +
         '<button class="og-chip' + (o.status === 'new' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="new">جديد</button>' +
         '<button class="og-chip' + (o.status === 'done' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="done">تم التنفيذ</button>' +
         '<button class="og-chip' + (o.status === 'cancel' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="cancel">ملغي</button>' +
       '</div></div>';
+    return '<div class="og-oc">' +
+      '<div class="og-oc-row">' +
+        '<b class="og-oc-t">' + esc(o.serviceName) + '</b>' +
+        '<span class="og-oc-meta">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</span>' +
+        '<span class="og-pill og-pill--' + cls + ' og-oc-pill">' + label + '</span>' +
+        '<b class="og-oc-amt">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b>' +
+        '<button class="og-oc-btn" data-act="oc-more">التفاصيل</button>' +
+      '</div>' + details + '</div>';
   }
 
   /* ---------------- manager ---------------- */
@@ -2786,6 +2790,13 @@
       Array.prototype.forEach.call(wrap.querySelectorAll('button'), function (b) { b.classList.remove('is-on'); });
       seg.classList.add('is-on');
       if (hidden) hidden.value = seg.getAttribute('data-val');
+      return;
+    }
+    var ocm = e.target.closest('[data-act="oc-more"]');
+    if (ocm) {
+      var card = ocm.closest('.og-oc');
+      var more = card && card.querySelector('.og-oc-more');
+      if (more) { more.hidden = !more.hidden; ocm.textContent = more.hidden ? 'التفاصيل' : 'إخفاء'; }
       return;
     }
     var er = e.target.closest('[data-act="emp-rename"]');
