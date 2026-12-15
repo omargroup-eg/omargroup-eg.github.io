@@ -2299,6 +2299,15 @@
 
   /* ---------------- events ---------------- */
   document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'qs') {
+      var q = (e.target.value || '').trim();
+      var ql = q.replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
+      Array.prototype.forEach.call(document.querySelectorAll('.og-qrow'), function (row) {
+        var t = row.innerText;
+        row.style.display = (!q || t.indexOf(q) >= 0 || t.indexOf(ql) >= 0) ? '' : 'none';
+      });
+      return;
+    }
     var el = e.target;
     if (!el || !el.matches) return;
     if (!el.matches('input[inputmode="decimal"], input[inputmode="numeric"].og-input')) return;
