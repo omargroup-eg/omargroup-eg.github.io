@@ -623,6 +623,11 @@
 
   var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  function fmtDur(sec) {
+    var t = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(t / 60), ss = t % 60;
+    return arDigits(m + ':' + (ss < 10 ? '0' + ss : ss));
+  }
   function fmtClock(hhmm) {
     var p2 = String(hhmm).split(':'), h = Number(p2[0] || 0), m = Number(p2[1] || 0);
     var ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
@@ -2432,7 +2437,7 @@
     var a = Q.audio;
     var cur = a ? (a.currentTime || 0) : 0, dur = a ? (a.duration || 0) : 0;
     var pct = dur ? Math.min(100, Math.round(cur / dur * 100)) : 0;
-    var timeTxt = (Q.playing || cur > 0) ? (fmtClock(Math.floor(cur / 60) + ':' + ('0' + Math.floor(cur % 60)).slice(-2)) + ' / ' + fmtClock(Math.floor(dur / 60) + ':' + ('0' + Math.floor(dur % 60)).slice(-2))) : '';
+    var timeTxt = (Q.playing || cur > 0) ? (fmtDur(cur) + ' / ' + fmtDur(dur)) : '';
     bar.innerHTML =
       '<button class="og-qbar-btn" data-act="q-toggle" aria-label="تشغيل/إيقاف">' + (Q.playing ? ic('pause') : ic('play')) + '</button>' +
       '<a class="og-qbar-mid" href="#/quran"><span class="og-qbar-t">' + esc(txt) + '</span>' +
@@ -2449,7 +2454,7 @@
     var i = bar.querySelector('.og-qbar-prog i');
     if (i && dur) i.style.width = Math.min(100, (cur / dur * 100)) + '%';
     var sm = bar.querySelector('.og-qbar-s');
-    if (sm && dur) sm.textContent = fmtClock(Math.floor(cur / 60) + ':' + ('0' + Math.floor(cur % 60)).slice(-2)) + ' / ' + fmtClock(Math.floor(dur / 60) + ':' + ('0' + Math.floor(dur % 60)).slice(-2));
+    if (sm && dur) sm.textContent = fmtDur(cur) + ' / ' + fmtDur(dur);
   }
   function renderQuran() {
     var cur = Number(quranCfg().surah) || 1;
