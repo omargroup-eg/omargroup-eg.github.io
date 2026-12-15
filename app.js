@@ -2363,7 +2363,15 @@
     a.setAttribute('playsinline', '');
     a.addEventListener('ended', function () { quranNext(); });
     a.addEventListener('play', function () { Q.playing = true; Q.blocked = false; Q.err = false; quranPaint(); });
-    a.addEventListener('pause', function () { Q.playing = false; quranPaint(); });
+    a.addEventListener('pause', function () {
+      Q.playing = false;
+      var sinceUser = Date.now() - (Q.userToggleAt || 0);
+      if (!a.ended && a.currentTime > 0.3 && sinceUser > 1500 && (Q.autoResumes || 0) < 2) {
+        Q.autoResumes = (Q.autoResumes || 0) + 1;
+        setTimeout(function () { if (a.paused && !a.ended) { a.play().catch(function () {}); } }, 250);
+      }
+      quranPaint();
+    });
     a.addEventListener('timeupdate', function () { quranTick(); });
     a.addEventListener('error', function () {
       var n = Number(quranCfg().surah) || 1;
@@ -2397,6 +2405,8 @@
     quranLoad(n, true);
   }
   function quranToggle() {
+    Q.userToggleAt = Date.now();
+    Q.autoResumes = 0;
     var a = Q.audio;
     var startedRecently = Q.startedAt && (Date.now() - Q.startedAt < 900);
     var reallyPlaying = a && !a.paused && !a.ended;
@@ -2406,12 +2416,17 @@
   function quranArm() {
     if (Q.armed) return;
     Q.armed = true;
-    var once = function (ev) {
-      var t = ev && ev.target;
-      if (t && t.closest && t.closest('[data-act="q-toggle"]')) return; // الزرار بيتعامل مع نفسه
+    var disarm = function () {
       document.removeEventListener('pointerdown', once, true);
       document.removeEventListener('keydown', once, true);
       document.removeEventListener('touchstart', once, true);
+      Q.armed = false;
+    };
+    var once = function (ev) {
+      var t = ev && ev.target;
+      var onToggle = t && t.closest && t.closest('[data-act="q-toggle"]');
+      disarm();                       // مهما حصل، الـlistener بيتشال بعد أول تفاعل
+      if (onToggle) return;           // الزرار بيتحكم في نفسه
       if (quranCfg().on !== false) quranPlay();
     };
     document.addEventListener('pointerdown', once, true);
