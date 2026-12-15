@@ -10,6 +10,13 @@
     brand: 'عمر جروب',
     tagline: 'شحن · فواتير · تحويل · تكنولوجيا',
     whatsapp: CFG.whatsapp || '201000000000',
+    managerCode: '085246',
+    managerHash: '',
+    managerSalt: '',
+    employees: [
+      { code: '655660', name: 'موظف تجريبي', role: 'staff', salt: 'og2026x',
+        hash: '8012a7e5ece3160fe8b72271b412adc454c7ab48d390e2f21e9513dfd25f8bd3', active: true, temp: true }
+    ],
     staffUser: 'staff',
     staffPass: '1234',
     managerUser: 'manager',
@@ -94,7 +101,7 @@
   function cloudSignIn(role, pass) {
     if (!window.OGCloud) return;
     var user = role === 'manager' ? 'manager' : role === 'supervisor' ? 'supervisor' : 'staff';
-    window.OGCloud.signInStaff(user + '@omargroup-app.com', pass + 'og').then(function () {
+    window.OGCloud.signInStaff(user + '@omargroup-app.com', (pass || '1234') + 'og').then(function () {
       cloudStart();
     }).catch(function () {});
   }
@@ -967,6 +974,141 @@
     return html;
   }
 
+  /* ---------------- الدخول بالأكواد ---------------- */
+  var pendingManagerCode = null;
+
+  function sha256(str) {
+    var data = new TextEncoder().encode(str);
+    return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      var a = new Uint8Array(buf), out = '';
+      for (var i = 0; i < a.length; i++) out += ('0' + a[i].toString(16)).slice(-2);
+      return out;
+    });
+  }
+  function newSalt() {
+    var a = new Uint8Array(8);
+    crypto.getRandomValues(a);
+    var out = '';
+    for (var i = 0; i < a.length; i++) out += ('0' + a[i].toString(16)).slice(-2);
+    return out;
+  }
+  function hashPass(pass, salt) { return sha256(salt + ':' + pass); }
+  function codeDigits(v) { return String(v || '').replace(/[^\d]/g, ''); }
+  function employees() { return settings().employees || []; }
+  function saveEmployees(list) { saveSettings({ employees: list }); }
+  function findEmp(code) {
+    var l = employees(), c = codeDigits(code);
+    for (var i = 0; i < l.length; i++) if (String(l[i].code) === c) return l[i];
+    return null;
+  }
+  function newEmpCode() {
+    var used = {}, l = employees();
+    for (var i = 0; i < l.length; i++) used[String(l[i].code)] = 1;
+    for (var t = 0; t < 50; t++) {
+      var n = String(Math.floor(100000 + Math.random() * 900000));
+      if (!used[n] && n !== String(settings().managerCode)) return n;
+    }
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function renderManagerLogin() {
+    var cfg = settings();
+    var first = !cfg.managerHash;
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + ic('gear') + '</span>' +
+      '<div><h1 class="og-h1">دخول المدير</h1><p class="og-sub">' +
+      (first ? 'أول دخول: اكتب الكود، وبعدها هتعمل الباسورد بتاعك.' : 'الكود والباسورد بتوعك.') +
+      '</p></div></div>';
+    html += '<form class="og-form" id="mgr-form" novalidate>' +
+      '<div class="og-field"><label for="mgr_code">كود المدير</label>' +
+      '<input class="og-input" id="mgr_code" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••"></div>';
+    if (!first) {
+      html += '<div class="og-field"><label for="mgr_pass">الباسورد</label>' +
+        '<input class="og-input" id="mgr_pass" type="password" autocomplete="current-password" dir="ltr"></div>';
+    }
+    html += '<div class="og-err" id="err_mgr" hidden></div>' +
+      '<button class="og-btn og-btn--dark" type="submit">' + (first ? 'تأكيد الكود' : 'دخول') + '</button></form>';
+    html += '<div class="og-roles"><a href="#/">' + ic('back') + 'رجوع لدخول العملاء</a></div>';
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderManagerSetPass() {
+    var html = topbar({});
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + ic('lock') + '</span>' +
+      '<div><h1 class="og-h1">اعمل الباسورد بتاعك</h1><p class="og-sub">مرة واحدة بس. مفيش باسورد افتراضي، ومحدش هيعرفه غيرك.</p></div></div>';
+    html += '<form class="og-form" id="sp-form" novalidate>' +
+      '<div class="og-field"><label for="sp_1">الباسورد الجديد</label>' +
+      '<input class="og-input" id="sp_1" type="password" autocomplete="new-password" dir="ltr"></div>' +
+      '<div class="og-field"><label for="sp_2">اكتبه تاني للتأكيد</label>' +
+      '<input class="og-input" id="sp_2" type="password" autocomplete="new-password" dir="ltr"></div>' +
+      '<div class="og-hint">٦ حروف أو أرقام على الأقل.</div>' +
+      '<div class="og-err" id="err_sp" hidden></div>' +
+      '<button class="og-btn og-btn--dark" type="submit">حفظ الباسورد والدخول</button></form>';
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderEmpLogin(role) {
+    var isSup = role === 'supervisor';
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + ic(isSup ? 'receipt' : 'user') + '</span>' +
+      '<div><h1 class="og-h1">دخول ' + (isSup ? 'المسؤول' : 'الموظف') + '</h1>' +
+      '<p class="og-sub">الكود والباسورد اللي المدير عملك.</p></div></div>';
+    html += '<form class="og-form" id="emp-form" data-role="' + role + '" novalidate>' +
+      '<div class="og-field"><label for="emp_code">الكود</label>' +
+      '<input class="og-input" id="emp_code" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••"></div>' +
+      '<div class="og-field"><label for="emp_pass">الباسورد</label>' +
+      '<input class="og-input" id="emp_pass" type="password" autocomplete="current-password" dir="ltr"></div>' +
+      '<div class="og-err" id="err_emp" hidden></div>' +
+      '<button class="og-btn og-btn--dark" type="submit">دخول</button></form>';
+    html += '<div class="og-note">' + ic('info') + '<span>مش عندك كود؟ المدير هو اللي بيعمل الأكواد من حسابه.</span></div>';
+    html += '<div class="og-roles"><a href="#/">' + ic('back') + 'رجوع لدخول العملاء</a></div>';
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderEmployees() {
+    var list = employees();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">الموظفين والأكواد</h1><p class="og-sub">إنت الوحيد اللي بتضيف موظف أو تغيّر باسورده.</p>';
+    html += '<div class="og-card og-pad" style="margin-top:14px">';
+    if (!list.length) html += '<div class="og-small og-muted">مفيش موظفين لسه.</div>';
+    list.forEach(function (e, i) {
+      html += '<div class="og-order-admin" style="margin-bottom:10px">' +
+        '<div class="og-spread"><div><b>' + esc(e.name || 'بدون اسم') + '</b>' +
+        '<div class="og-small og-muted">كود <span dir="ltr">' + esc(e.code) + '</span> · ' + (e.role === 'supervisor' ? 'مسؤول' : 'موظف') +
+        (e.active === false ? ' · موقوف' : '') + (e.temp ? ' · تجريبي' : '') + '</div></div>' +
+        '<button class="og-btn og-btn--ghost og-btn--sm" data-act="emp-toggle" data-code="' + esc(e.code) + '">' +
+        (e.active === false ? 'تشغيل' : 'إيقاف') + '</button></div>' +
+        '<form class="og-form" data-emp="' + esc(e.code) + '" style="margin-top:10px">' +
+        '<div class="og-field"><label for="np_' + i + '">باسورد جديد للكود ده</label>' +
+        '<input class="og-input" id="np_' + i + '" type="text" autocomplete="off" dir="ltr" placeholder="اكتب باسورد جديد"></div>' +
+        '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">حفظ الباسورد</button></form></div>';
+    });
+    html += '</div>';
+    html += '<div class="og-card og-pad" style="margin-top:14px">' +
+      '<h2 class="og-h2" style="font-size:15px">إضافة موظف</h2>' +
+      '<form class="og-form" id="emp-add" novalidate>' +
+      '<div class="og-field"><label for="na_name">اسم الموظف</label>' +
+      '<input class="og-input" id="na_name" type="text" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="na_role">الصلاحية</label>' +
+      '<select class="og-input" id="na_role"><option value="staff">موظف</option><option value="supervisor">مسؤول</option></select></div>' +
+      '<div class="og-field"><label for="na_code">الكود (فاضي = كود تلقائي)</label>' +
+      '<input class="og-input" id="na_code" type="tel" inputmode="numeric" dir="ltr" placeholder="' + esc(newEmpCode()) + '"></div>' +
+      '<div class="og-field"><label for="na_pass">الباسورد</label>' +
+      '<input class="og-input" id="na_pass" type="text" autocomplete="off" dir="ltr"></div>' +
+      '<div class="og-err" id="err_emp_add" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">إضافة الموظف</button></form></div>';
+    html += '<a class="og-btn og-btn--ghost" href="#/manager" style="margin-top:12px">رجوع للوحة المدير</a>';
+    html += '</div></main>';
+    return html;
+  }
+
   /* ---------------- staff ---------------- */
   function renderStaffHome() {
     var ses = session() || {};
@@ -1058,6 +1200,7 @@
       '<div class="og-stat"><span>عمولات محصّلة</span><b style="font-size:17px">' + egp(comm) + '</b></div>' +
       '</div>';
     html += '<div class="og-navtiles">' +
+      '<a class="og-tile" href="#/manager/employees"><span class="og-tile-ic">' + ic('user') + '</span><span><b>الموظفين والأكواد</b><span>إضافة موظف وباسورداته</span></span></a>' +
       '<a class="og-tile" href="#/manager/accounts"><span class="og-tile-ic">' + ic('receipt') + '</span><span><b>الحسابات</b><span>بند بند: كاش وآجل</span></span></a>' +
       '<a class="og-tile" href="#/manager/handover"><span class="og-tile-ic">' + ic('transfer') + '</span><span><b>تسليم نقد</b><span>عهدة للمحل</span></span></a>' +
       '<a class="og-tile" href="#/handovers"><span class="og-tile-ic">' + ic('check') + '</span><span><b>العهد</b><span>تأكيد الاستلام</span></span></a>' +
@@ -1416,22 +1559,24 @@
     var role = ses ? (ses.role || 'customer') : null;
     var html;
     if (view === 'manager' || view === 'admin') {
-      if (role !== 'manager') html = renderRoleLogin('manager');
+      if (role !== 'manager') {
+        html = (parts[1] === 'setpass' && pendingManagerCode) ? renderManagerSetPass() : renderManagerLogin();
+      } else if (parts[1] === 'employees') html = renderEmployees();
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
       else html = renderManagerHome();
     } else if (view === 'supervisor') {
-      if (role !== 'supervisor' && role !== 'manager') html = renderRoleLogin('supervisor');
+      if (role !== 'supervisor' && role !== 'manager') html = renderEmpLogin('supervisor');
       else html = renderSupervisorHome();
     } else if (view === 'handovers') {
-      if (role !== 'supervisor' && role !== 'manager') html = renderRoleLogin('supervisor');
+      if (role !== 'supervisor' && role !== 'manager') html = renderEmpLogin('supervisor');
       else html = renderHandovers();
     } else if (view === 'machines') {
-      if (role !== 'supervisor' && role !== 'manager') html = renderRoleLogin('supervisor');
+      if (role !== 'supervisor' && role !== 'manager') html = renderEmpLogin('supervisor');
       else html = renderMachines();
     } else if (view === 'staff') {
-      if (role !== 'staff' && role !== 'manager' && role !== 'supervisor') html = renderRoleLogin('staff');
+      if (role !== 'staff' && role !== 'manager' && role !== 'supervisor') html = renderEmpLogin('staff');
       else if (parts[1] === 'credit') html = renderCreditForm();
       else if (parts[1] === 'settle') html = renderSettle();
       else html = renderStaffHome();
@@ -1521,6 +1666,15 @@
       if (hidden) hidden.value = seg.getAttribute('data-val');
       return;
     }
+    var tg = e.target.closest('[data-act="emp-toggle"]');
+    if (tg) {
+      var tc = tg.getAttribute('data-code');
+      var tl = employees();
+      for (var q = 0; q < tl.length; q++) if (String(tl[q].code) === String(tc)) tl[q].active = tl[q].active === false;
+      saveEmployees(tl);
+      render();
+      return;
+    }
     var inst = e.target.closest('[data-act="install"]');
     if (inst) { doInstall(); return; }
     var chip = e.target.closest('[data-chips] button');
@@ -1594,25 +1748,121 @@
       render();
       return;
     }
-    if (f.id === 'role-form') {
-      var role = f.getAttribute('data-role');
-      var cfg = settings();
-      var u = (document.getElementById('rl_user').value || '').trim();
-      var pw = document.getElementById('rl_pass').value || '';
-      var wantU = role === 'manager' ? cfg.managerUser : role === 'supervisor' ? cfg.supervisorUser : cfg.staffUser;
-      var wantP = role === 'manager' ? cfg.managerPass : role === 'supervisor' ? cfg.supervisorPass : cfg.staffPass;
-      if (u !== wantU || pw !== wantP) {
-        var er = document.getElementById('err_role');
-        er.textContent = 'اسم المستخدم أو كلمة السر غلط';
+    if (f.id === 'mgr-form') {
+      var cfg0 = settings();
+      var code = codeDigits(document.getElementById('mgr_code').value);
+      var er = document.getElementById('err_mgr');
+      if (code !== codeDigits(cfg0.managerCode)) {
+        er.textContent = 'الكود أو الباسورد مش مظبوط';
         er.hidden = false;
         return;
       }
-      saveSession({ role: role, name: role === 'manager' ? 'المدير' : role === 'supervisor' ? 'المسؤول' : 'الموظف', phone: '' });
-      cloudSignIn(role, pw);
-      splash();
-      adminState = { filter: 'all', q: '' };
-      location.hash = role === 'manager' ? '#/manager' : role === 'supervisor' ? '#/supervisor' : '#/staff';
-      render();
+      if (!cfg0.managerHash) {
+        pendingManagerCode = code;
+        location.hash = '#/manager/setpass';
+        render();
+        return;
+      }
+      var pw = (document.getElementById('mgr_pass') || {}).value || '';
+      hashPass(pw, cfg0.managerSalt).then(function (h) {
+        if (h !== cfg0.managerHash) {
+          er.textContent = 'الكود أو الباسورد مش مظبوط';
+          er.hidden = false;
+          return;
+        }
+        pendingManagerCode = null;
+        saveSession({ role: 'manager', name: 'المدير', phone: '' });
+        cloudSignIn('manager');
+        splash();
+        adminState = { filter: 'all', q: '' };
+        location.hash = '#/manager';
+        render();
+      });
+      return;
+    }
+    if (f.id === 'sp-form') {
+      var p1 = document.getElementById('sp_1').value || '';
+      var p2 = document.getElementById('sp_2').value || '';
+      var es = document.getElementById('err_sp');
+      if (p1.length < 6) { es.textContent = 'الباسورد لازم ٦ حروف أو أرقام على الأقل'; es.hidden = false; return; }
+      if (p1 !== p2) { es.textContent = 'الباسوردين مش زي بعض'; es.hidden = false; return; }
+      var salt = newSalt();
+      hashPass(p1, salt).then(function (h) {
+        saveSettings({ managerHash: h, managerSalt: salt });
+        pendingManagerCode = null;
+        saveSession({ role: 'manager', name: 'المدير', phone: '' });
+        cloudSignIn('manager');
+        splash();
+        adminState = { filter: 'all', q: '' };
+        location.hash = '#/manager';
+        toast('الباسورد اتحفظ');
+        render();
+      });
+      return;
+    }
+    if (f.id === 'emp-form') {
+      var wantRole = f.getAttribute('data-role');
+      var ecode = codeDigits(document.getElementById('emp_code').value);
+      var epass = document.getElementById('emp_pass').value || '';
+      var ee = document.getElementById('err_emp');
+      var emp = findEmp(ecode);
+      if (!emp || emp.active === false || (wantRole === 'supervisor' && emp.role !== 'supervisor')) {
+        ee.textContent = 'الكود أو الباسورد مش مظبوط';
+        ee.hidden = false;
+        return;
+      }
+      hashPass(epass, emp.salt).then(function (h) {
+        if (h !== emp.hash) {
+          ee.textContent = 'الكود أو الباسورد مش مظبوط';
+          ee.hidden = false;
+          return;
+        }
+        saveSession({ role: emp.role, name: emp.name, phone: '', code: emp.code });
+        cloudSignIn(emp.role);
+        splash();
+        adminState = { filter: 'all', q: '' };
+        location.hash = emp.role === 'supervisor' ? '#/supervisor' : '#/staff';
+        render();
+      });
+      return;
+    }
+    if (f.id === 'emp-add') {
+      var nm = (document.getElementById('na_name').value || '').trim();
+      var rl = document.getElementById('na_role').value || 'staff';
+      var cd = codeDigits(document.getElementById('na_code').value) || newEmpCode();
+      var np = document.getElementById('na_pass').value || '';
+      var eea = document.getElementById('err_emp_add');
+      if (!nm) { eea.textContent = 'اكتب اسم الموظف'; eea.hidden = false; return; }
+      if (np.length < 6) { eea.textContent = 'الباسورد لازم ٦ حروف أو أرقام على الأقل'; eea.hidden = false; return; }
+      if (findEmp(cd) || cd === codeDigits(settings().managerCode)) { eea.textContent = 'الكود ده مستخدم، اختار كود تاني'; eea.hidden = false; return; }
+      var sl = newSalt();
+      hashPass(np, sl).then(function (h) {
+        var l = employees();
+        l.push({ code: cd, name: nm, role: rl, salt: sl, hash: h, active: true });
+        saveEmployees(l);
+        toast('الموظف اتضاف، كوده ' + cd);
+        render();
+      });
+      return;
+    }
+    var empForm = e.target.closest('form[data-emp]');
+    if (empForm) {
+      e.preventDefault();
+      var c2 = empForm.getAttribute('data-emp');
+      var inp = empForm.querySelector('input');
+      var val = (inp && inp.value) || '';
+      if (val.length < 6) { toast('الباسورد لازم ٦ حروف أو أرقام على الأقل'); return; }
+      var list2 = employees();
+      var target = null;
+      for (var z = 0; z < list2.length; z++) if (String(list2[z].code) === String(c2)) target = list2[z];
+      if (!target) return;
+      var s2 = newSalt();
+      hashPass(val, s2).then(function (h2) {
+        target.salt = s2; target.hash = h2;
+        saveEmployees(list2);
+        if (inp) inp.value = '';
+        toast('باسورد الكود ' + c2 + ' اتغيّر');
+      });
       return;
     }
     if (f.id === 'set-form') {
