@@ -1387,7 +1387,7 @@
     html += '<div class="og-field"><label>عمولة ثابتة لكل طلب (ج.م)</label>' +
       '<input class="og-input" id="st_fixed" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionFixed)) + '"></div>';
     html += '<div class="og-field"><label>فئات الشحن السريع (بالجنيه، مفصولة بفاصلة)</label>' +
-      '<input class="og-input" id="st_presets" type="text" dir="ltr" value="' + esc((s.rechargePresets || []).join(',')) + '"></div>';
+      '<input class="og-input" id="st_presets" type="text" value="' + esc(arDigits((s.rechargePresets || []).join(','))) + '"></div>';
     html += '<div class="og-field"><label>ملاحظة المنتجات</label>' +
       '<textarea class="og-textarea" id="st_store">' + esc(s.storeNote) + '</textarea></div>';
     html += '<div class="og-sec"><h2 class="og-h2">الخدمات والأرصدة</h2>' +
@@ -2782,8 +2782,8 @@
       return;
     }
     if (f.id === 'set-form') {
-      var presets = (document.getElementById('st_presets').value || '')
-        .split(',').map(function (x) { return Number(String(x).trim()); })
+      var presets = latinDigits(document.getElementById('st_presets').value || '')
+        .split(/[,\u066C\u060C]/).map(function (x) { return Number(String(x).trim()); })
         .filter(function (n) { return n > 0; });
       var patch = {
         whatsapp: digits(document.getElementById('st_wa').value),
