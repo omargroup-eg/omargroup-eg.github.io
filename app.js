@@ -915,31 +915,61 @@
   }
 
   /* ---------------- logins ---------------- */
+  /* ---------------- شاشة الدخول: تلات أبواب ---------------- */
+  function customers() { return read('og_customers_v1', []) || []; }
+  function saveCustomers(l) { write('og_customers_v1', l); }
+  function findCustomer(phone) {
+    var l = customers(), p = digits(phone);
+    for (var i = 0; i < l.length; i++) if (digits(l[i].phone) === p) return l[i];
+    return null;
+  }
+
   function renderLogin() {
     var html = topbar({});
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<div class="og-hero" style="padding:20px">' +
+    html += '<div class="og-hero" style="padding:22px">' +
       '<span class="og-eyebrow">' + esc(settings().brand) + '</span>' +
-      '<h1 style="font-size:22px">أهلاً بيك</h1>' +
-      '<p>اكتب اسمك ورقم موبايلك، وبعدها كل خدمات المحل تحت إيدك.</p></div>';
-    html += '<form class="og-form" id="login-form" novalidate>' +
-      '<div class="og-field"><label for="lg_name">الاسم <span style="color:#C0392B">*</span></label>' +
-      '<input class="og-input" id="lg_name" type="text" placeholder="اسمك زي ما تحب نناديك" autocomplete="name">' +
-      '<div class="og-err" id="err_name" hidden></div></div>' +
-      '<div class="og-field"><label for="lg_phone">رقم الموبايل <span style="color:#C0392B">*</span></label>' +
-      '<input class="og-input" id="lg_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel">' +
-      '<div class="og-hint">الرقم بيستخدم إن المحل يتواصل معاك بخصوص الطلب.</div>' +
-      '<div class="og-err" id="err_phone" hidden></div></div>' +
-      '<button class="og-btn og-btn--primary" type="submit">دخول</button>' +
-      '</form>';
-    html += '<div class="og-note">' + ic('lock') + '<span>بياناتك بتتحفظ على جهازك بس، مفيش تسجيل على سيرفر ومفيش دفع داخل التطبيق.</span></div>';
+      '<h1 style="font-size:24px">ادخل من الباب بتاعك</h1>' +
+      '<p>موظف، أو عميل، أو المدير.</p></div>';
+    html += '<div class="og-doors">' +
+      '<a class="og-door" href="#/staff"><span class="og-tile-ic">' + ic('user') + '</span><b>موظف</b><span>كود وباسورد من المدير</span></a>' +
+      '<a class="og-door" href="#/customer"><span class="og-tile-ic">' + ic('bag') + '</span><b>عميل</b><span>تسجيل جديد أو دخول</span></a>' +
+      '<a class="og-door" href="#/manager"><span class="og-tile-ic">' + ic('gear') + '</span><b>المدير</b><span>كود وباسورد</span></a>' +
+      '</div>';
     if (!isStandalone()) {
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
         '<div><b>ثبّت التطبيق على الجهاز</b><span>' + (deferredPrompt ? 'دوس هنا وهيتثبت على طول، ويفتح في نافذة لوحده من غير شريط عنوان.' : 'دوس هنا وهنقولك الخطوة الأخيرة في المتصفح.') + '</span></div></button>';
     }
-    html += '<div class="og-roles"><a href="#/staff">' + ic('user') + 'دخول الموظف</a>' +
-      '<a href="#/supervisor">' + ic('receipt') + 'دخول المسؤول</a>' +
-      '<a href="#/manager">' + ic('gear') + 'دخول المدير</a></div>';
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderCustomerAuth(mode) {
+    var isNew = mode === 'new';
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + ic('bag') + '</span>' +
+      '<div><h1 class="og-h1">' + (isNew ? 'تسجيل جديد' : 'تسجيل الدخول') + '</h1>' +
+      '<p class="og-sub">' + (isNew ? 'اسمك ورقمك وباسورد، وخلاص.' : 'رقم موبايلك والباسورد بتاعك.') + '</p></div></div>';
+    html += '<div class="og-tabs2">' +
+      '<a class="' + (!isNew ? 'is-on' : '') + '" href="#/customer">تسجيل الدخول</a>' +
+      '<a class="' + (isNew ? 'is-on' : '') + '" href="#/customer/new">تسجيل جديد</a></div>';
+    html += '<form class="og-form" id="cust-form" data-mode="' + (isNew ? 'new' : 'login') + '" novalidate>';
+    if (isNew) {
+      html += '<div class="og-field"><label for="cu_name">الاسم</label>' +
+        '<input class="og-input" id="cu_name" type="text" autocomplete="name"></div>';
+    }
+    html += '<div class="og-field"><label for="cu_phone">رقم الموبايل</label>' +
+      '<input class="og-input" id="cu_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></div>' +
+      '<div class="og-field"><label for="cu_pass">الباسورد</label>' +
+      '<input class="og-input" id="cu_pass" type="password" autocomplete="' + (isNew ? 'new-password' : 'current-password') + '" dir="ltr"></div>';
+    if (isNew) {
+      html += '<div class="og-field"><label for="cu_pass2">اكتب الباسورد تاني</label>' +
+        '<input class="og-input" id="cu_pass2" type="password" autocomplete="new-password" dir="ltr"></div>';
+    }
+    html += '<div class="og-err" id="err_cust" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">' + (isNew ? 'تسجيل ودخول' : 'دخول') + '</button></form>';
+    html += '<div class="og-roles"><a href="#/">' + ic('back') + 'رجوع</a></div>';
     html += '</div></main>';
     return html;
   }
@@ -1631,6 +1661,9 @@
       else if (parts[1] === 'credit') html = renderCreditForm();
       else if (parts[1] === 'settle') html = renderSettle();
       else html = renderStaffHome();
+    } else if (view === 'customer') {
+      if (role === 'customer') { location.hash = '#/'; return; }
+      html = renderCustomerAuth(parts[1] === 'new' ? 'new' : 'login');
     } else if (!ses || role !== 'customer') {
       if (role === 'staff') { location.hash = '#/staff'; return; }
       if (role === 'manager') { location.hash = '#/manager'; return; }
@@ -1784,19 +1817,39 @@
   document.addEventListener('submit', function (e) {
     var f = e.target;
     e.preventDefault();
-    if (f.id === 'login-form') {
-      var name = (document.getElementById('lg_name').value || '').trim();
-      var phone = (document.getElementById('lg_phone').value || '').trim();
-      var ok = true;
-      if (name.length < 2) { var en = document.getElementById('err_name'); en.textContent = 'اكتب اسمك'; en.hidden = false; ok = false; }
-      else { document.getElementById('err_name').hidden = true; }
-      if (!isMobile(phone)) { var ep = document.getElementById('err_phone'); ep.textContent = 'رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015'; ep.hidden = false; ok = false; }
-      else { document.getElementById('err_phone').hidden = true; }
-      if (!ok) return;
-      saveSession({ role: 'customer', name: name, phone: digits(phone) });
-      splash();
-      toast('أهلاً ' + name);
-      render();
+    if (f.id === 'cust-form') {
+      var mode = f.getAttribute('data-mode');
+      var ec = document.getElementById('err_cust');
+      var phone = digits(document.getElementById('cu_phone').value || '');
+      var pass = document.getElementById('cu_pass').value || '';
+      var showErr = function (m) { ec.textContent = m; ec.hidden = false; };
+      if (!isMobile(phone)) { showErr('اكتب رقم موبايل مصري صح، مثال 01012345678'); return; }
+      if (mode === 'new') {
+        var nm = (document.getElementById('cu_name').value || '').trim();
+        var p2 = document.getElementById('cu_pass2').value || '';
+        if (!nm) { showErr('اكتب اسمك'); return; }
+        if (pass.length < 6) { showErr('الباسورد لازم ٦ حروف أو أرقام على الأقل'); return; }
+        if (pass !== p2) { showErr('الباسوردين مش زي بعض'); return; }
+        if (findCustomer(phone)) { showErr('الرقم ده متسجل قبل كده، ادخل من «تسجيل الدخول»'); return; }
+        var salt = newSalt();
+        hashPass(pass, salt).then(function (h) {
+          var l = customers();
+          l.push({ phone: phone, name: nm, salt: salt, hash: h, ts: nowISO() });
+          saveCustomers(l);
+          saveSession({ role: 'customer', name: nm, phone: phone });
+          if (window.OGCloud && window.OGCloud.ensureCustomer) { try { window.OGCloud.ensureCustomer(nm, phone); } catch (e) {} }
+          splash(); toast('أهلاً ' + nm); location.hash = '#/'; render();
+        });
+        return;
+      }
+      var c = findCustomer(phone);
+      if (!c) { showErr('الرقم أو الباسورد مش مظبوط'); return; }
+      hashPass(pass, c.salt).then(function (h2) {
+        if (h2 !== c.hash) { showErr('الرقم أو الباسورد مش مظبوط'); return; }
+        saveSession({ role: 'customer', name: c.name, phone: c.phone });
+        if (window.OGCloud && window.OGCloud.ensureCustomer) { try { window.OGCloud.ensureCustomer(c.name, c.phone); } catch (e) {} }
+        splash(); toast('أهلاً ' + c.name); location.hash = '#/'; render();
+      });
       return;
     }
     if (f.id === 'mgr-form') {
