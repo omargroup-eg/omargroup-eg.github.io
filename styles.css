@@ -449,3 +449,9 @@ body{padding-bottom:74px}
 .og-typechip{flex:none;font-family:inherit;font-size:13px;font-weight:800;padding:9px 14px;border-radius:999px;
   border:1px solid var(--line);background:#fff;color:#021E18;cursor:pointer;white-space:nowrap}
 .og-typechip.is-on{background:#021E18;color:#C7FF00;border-color:#021E18}
+
+.og-catblock{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.og-catblock-t{font-weight:800;color:#021E18;font-size:14px;margin-bottom:8px}
+.og-svcrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.og-svcrow .og-input{flex:1;min-width:0}
+.og-svchide{flex:none;font-size:12px;gap:5px;white-space:nowrap}

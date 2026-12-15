@@ -1409,6 +1409,22 @@
       '<select class="og-select og-chpct" id="ch_new_kind"><option value="machine">ماكينة</option><option value="wallet">محفظة/شريحة</option></select>' +
       '<button type="button" class="og-mini-btn" data-act="ch-add">إضافة</button></div>';
     html += '<div class="og-hint">نسبة العمولة (%) بتتحسب لوحدها على عمليات فودافون كاش لهذه الخدمة. ٠ = مفيش عمولة.</div></div>';
+    html += '<div class="og-sec"><h2 class="og-h2">خدمات الكتالوج</h2>' +
+      '<p class="og-small og-muted">غيّر اسم أي خدمة أو اخفيها من الكتالوج. الأسعار مش ثابتة في التطبيق، السعر بيتحدد وقت الطلب.</p>';
+    CATS.forEach(function (c) {
+      var svcs = c.services.filter(function (sv) { return !sv.soon; });
+      if (!svcs.length) return;
+      html += '<div class="og-catblock"><div class="og-catblock-t">' + esc(c.title) + '</div>';
+      svcs.forEach(function (sv) {
+        var key = c.id + '|' + sv.id;
+        var nm = (svcEdits()[key] && svcEdits()[key].name) || sv.name;
+        var hid = svcHidden().indexOf(key) >= 0;
+        html += '<div class="og-svcrow"><input class="og-input" id="svn_' + esc(key.replace('|', '__')) + '" data-sv="' + esc(key) + '" type="text" value="' + esc(nm) + '">' +
+          '<label class="og-check og-svchide"><input type="checkbox" data-svhide="' + esc(key) + '"' + (hid ? ' checked' : '') + '> مخفي</label></div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
     html += '<div class="og-field"><label>تشغيل القرآن مع فتح التطبيق</label>' +
       '<label class="og-check"><input type="checkbox" id="st_quran"' + (quranCfg().on !== false ? ' checked' : '') + '> شغّل التلاوة أول ما التطبيق يفتح</label>' +
       '<div class="og-hint">المتصفحات والأندرويد بتمنع الصوت من غير لمسة من المستخدم، فالتلاوة بتبدأ مع أول لمسة لو المتصفح رفض التشغيل التلقائي.</div></div>';
@@ -1454,10 +1470,18 @@
     return (o.payments || []).reduce(function (a, p) { return a + Number(p.amount || 0); }, 0);
   }
   function creditRemaining(o) { return Math.round((Number(o.amount || 0) - paidOnCredit(o)) * 100) / 100; }
-  function allServices() {
-    var out = [];
+  function svcEdits() { return settings().svcEdits || {}; }
+  function svcHidden() { return settings().svcHidden || []; }
+  function allServices(includeHidden) {
+    var out = [], ed = svcEdits(), hid = svcHidden();
     CATS.forEach(function (c) {
-      c.services.forEach(function (sv) { if (!sv.soon) out.push({ cat: c, svc: sv, key: c.id + '|' + sv.id, label: c.title + '، ' + sv.name }); });
+      c.services.forEach(function (sv) {
+        if (sv.soon) return;
+        var key = c.id + '|' + sv.id;
+        if (!includeHidden && hid.indexOf(key) >= 0) return;
+        var nm = (ed[key] && ed[key].name) || sv.name;
+        out.push({ cat: c, svc: sv, key: key, label: c.title + '، ' + nm });
+      });
     });
     return out;
   }
@@ -2924,6 +2948,20 @@
         return Object.assign({}, c, { name: nm || c.name, pct: pc });
       });
       saveChannels(chList);
+      var edNow = svcEdits(), hidNow = svcHidden(), edNew = {}, hidNew = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[data-sv]'), function (el) {
+        var k = el.getAttribute('data-sv');
+        var v = (el.value || '').trim();
+        var old = (edNow[k] && edNow[k].name) || '';
+        var orig = '';
+        CATS.forEach(function (c) { c.services.forEach(function (sv) { if (c.id + '|' + sv.id === k) orig = sv.name; }); });
+        if (v && v !== orig) { edNew[k] = { name: v }; if (v !== old) logAudit({ action: 'edit', label: 'اسم خدمة في الكتالوج', before: orig, after: v }); }
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-svhide]'), function (el) {
+        if (el.checked) hidNew.push(el.getAttribute('data-svhide'));
+      });
+      if (hidNew.join(',') !== hidNow.join(',')) logAudit({ action: 'edit', label: 'إخفاء خدمات من الكتالوج', before: arDigits(hidNow.length) + ' مخفي', after: arDigits(hidNew.length) + ' مخفي' });
+      saveSettings({ svcEdits: edNew, svcHidden: hidNew });
       var qEl = document.getElementById('st_quran');
       quranSave({ on: qEl ? !!qEl.checked : true });
       var np = document.getElementById('st_pass').value;
