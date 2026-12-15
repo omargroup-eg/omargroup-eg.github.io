@@ -1,5 +1,5 @@
 /* =========================================================
-   عمر جروب — تطبيق العميل (نسخة أولى)
+   عمر جروب، تطبيق العميل (نسخة أولى)
    بيانات محلية على الجهاز + إرسال الطلب على واتساب.
    ========================================================= */
 (function () {
@@ -199,7 +199,7 @@
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
         { id: 'university', name: 'مصاريف جامعة', icon: 'cap', fields: [
-          F('entity', 'الجامعة والكلية', 'text', { placeholder: 'مثال: جامعة الزقازيق — تجارة' }),
+          F('entity', 'الجامعة والكلية', 'text', { placeholder: 'مثال: جامعة الزقازيق، تجارة' }),
           F('account', 'كود الطالب أو رقم الجلوس', 'text', {}),
           F('amount', 'المبلغ المطلوب', 'amount', { optional: true })
         ]},
@@ -269,13 +269,13 @@
         ]},
         { id: 'flight', name: 'تذاكر طيران', icon: 'plane', fields: [
           F('entity', 'شركة الطيران', 'text', { optional: true }),
-          F('route', 'المسار', 'text', { placeholder: 'من — إلى' }),
+          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
           F('amount', 'الميزانية أو المبلغ', 'amount', { optional: true })
         ]},
         { id: 'train', name: 'تذاكر قطارات', icon: 'plane', fields: [
-          F('route', 'المسار', 'text', { placeholder: 'من — إلى' }),
+          F('route', 'المسار', 'text', { placeholder: 'من، إلى' }),
           F('date', 'تاريخ السفر', 'date', { optional: true }),
           F('qty', 'عدد التذاكر', 'number', { placeholder: '1' }),
           F('amount', 'المبلغ', 'amount', { optional: true })
@@ -367,8 +367,8 @@
     var lines = [];
     lines.push('طلب جديد من تطبيق ' + s.brand);
     lines.push('رقم الطلب: ' + o.id);
-    lines.push('العميل: ' + o.customer.name + ' — ' + o.customer.phone);
-    lines.push('الخدمة: ' + o.catTitle + ' — ' + o.serviceName);
+    lines.push('العميل: ' + o.customer.name + '، ' + o.customer.phone);
+    lines.push('الخدمة: ' + o.catTitle + '، ' + o.serviceName);
     (o.fields || []).forEach(function (f) { lines.push(f.label + ': ' + f.value); });
     if (o.amount != null) {
       lines.push('المبلغ: ' + egp(o.amount));
@@ -438,12 +438,12 @@
   }
   function wheelHTML() {
     var cats = CATS.slice(0, 6);
-    var step = 360 / cats.length;
-    return '<div class="og-wheel"><div class="og-wheel-glow"></div><div class="og-wheel-ring">' +
-      cats.map(function (c, i) {
-        return '<a class="og-wheel-item" href="#/cat/' + c.id + '" style="transform:rotateY(' + (i * step) + 'deg) translateZ(255px)">' +
-          '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
-      }).join('') + '</div></div>';
+    function tile(c) {
+      return '<a class="og-wheel-item" href="#/cat/' + c.id + '">' +
+        '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
+    }
+    var row = cats.map(tile).join('');
+    return '<div class="og-wheel"><div class="og-wheel-track">' + row + row + '</div></div>';
   }
 
   function renderHome(query) {
@@ -456,7 +456,7 @@
     html += '<section class="og-hero">' +
       '<span class="og-eyebrow">' + (ses ? 'أهلاً بيك تاني' : 'خدمات الدفع والشحن') + '</span>' +
       '<h1>' + (ses ? 'أهلاً ' + esc(ses.name) : 'كل خدماتك في مكان واحد') + '</h1>' +
-      '<p>اختار الخدمة، اكتب البيانات، وأبعت الطلب على واتساب المحل. مفيش دفع جوه التطبيق — الحساب مع المحل.</p>' +
+      '<p>اختار الخدمة، اكتب البيانات، وأبعت الطلب على واتساب المحل. مفيش دفع جوه التطبيق، الحساب مع المحل.</p>' +
       '<div class="og-hero-meta">' +
         '<span class="og-chip-meta">شحن كل الشبكات</span>' +
         '<span class="og-chip-meta">فواتير ومرافق</span>' +
@@ -500,7 +500,7 @@
 
     if (!isStandalone()) {
       html += '<div class="og-install">' + ic('install') +
-        '<div><b>ثبّت التطبيق على موبايلك</b>من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» — هيشتغل زي أي أبليكيشن.</div></div>';
+        '<div><b>ثبّت التطبيق على موبايلك</b>من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»، هيشتغل زي أي أبليكيشن.</div></div>';
     }
     html += footer() + '</div></main>';
     return html;
@@ -578,7 +578,7 @@
         return '<button type="button" class="og-chip' + (String(v) === String(p) ? ' is-on' : '') + '" data-val="' + p + '">' + p + '</button>';
       }).join('') + '</div>';
       if (f.optional) {
-        out += '<label class="og-check"><input type="checkbox" data-unknown="' + f.key + '"' + (v === '?' ? ' checked' : '') + '> المبلغ مش معايا — المحل يحسبها</label>';
+        out += '<label class="og-check"><input type="checkbox" data-unknown="' + f.key + '"' + (v === '?' ? ' checked' : '') + '> المبلغ مش معايا، المحل يحسبها</label>';
       }
     } else if (f.type === 'select') {
       out += '<select class="og-select" id="' + id + '"><option value="">اختار…</option>' + f.options.map(function (o) {
@@ -652,7 +652,7 @@
       var v = values[f.key];
       if (v == null || v === '') return;
       if (f.key === 'amount') {
-        if (v === '?') { rows.push({ label: f.label, value: 'مش معايا — المحل يحسبها' }); }
+        if (v === '?') { rows.push({ label: f.label, value: 'مش معايا، المحل يحسبها' }); }
         else { amount = Number(v); }
         return;
       }
@@ -686,8 +686,8 @@
     html += '<div class="og-review-head"><span class="og-tile-ic">' + ic(p.icon) + '</span>' +
       '<div><b style="font-size:15px">' + esc(p.serviceName) + '</b><div class="og-small og-muted">' + esc(p.catTitle) + '</div></div></div>';
     html += '<dl class="og-rows">';
-    html += '<div class="og-rowline"><dt>العميل</dt><dd>' + esc(ses.name || '—') + '</dd></div>';
-    html += '<div class="og-rowline"><dt>رقم الموبايل</dt><dd dir="ltr">' + esc(ses.phone || '—') + '</dd></div>';
+    html += '<div class="og-rowline"><dt>العميل</dt><dd>' + esc(ses.name || '-') + '</dd></div>';
+    html += '<div class="og-rowline"><dt>رقم الموبايل</dt><dd dir="ltr">' + esc(ses.phone || '-') + '</dd></div>';
     p.rows.forEach(function (r) {
       html += '<div class="og-rowline"><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) + '</dd></div>';
     });
@@ -701,7 +701,7 @@
       html += '<div class="og-note">' + ic('info') + '<span>المبلغ هيتحدد من المحل ويتبعتلك على واتساب قبل التنفيذ.</span></div>';
     }
     html += '</div>';
-    html += '<div class="og-note">' + ic('wa') + '<span>الطلب هيتفتح في واتساب ' + esc(s.brand) + ' كرسالة جاهزة — ابعت الرسالة عشان الطلب يوصل.</span></div>';
+    html += '<div class="og-note">' + ic('wa') + '<span>الطلب هيتفتح في واتساب ' + esc(s.brand) + ' كرسالة جاهزة، ابعت الرسالة عشان الطلب يوصل.</span></div>';
     html += '<div class="og-cta-bar"><button class="og-btn og-btn--wa" data-act="confirm">' + ic('wa') + 'إرسال الطلب على واتساب</button>' +
       '<button class="og-btn og-btn--ghost" data-act="edit" style="margin-top:8px">تعديل البيانات</button></div>';
     html += '</div></main>';
@@ -719,7 +719,7 @@
     html += '<div class="og-card og-done">' +
       '<div class="og-done-ic">' + ic('check') + '</div>' +
       '<h1 class="og-h1">الطلب اتحفظ في «طلباتي»</h1>' +
-      '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة — كده الطلب يوصل للمحل.</p>' +
+      '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة، كده الطلب يوصل للمحل.</p>' +
       '<div class="og-code">' + esc(o.id) + '</div>' +
       '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'فتح واتساب تاني</a></div>' +
       '<div style="margin-top:8px"><a class="og-btn og-btn--ghost" href="#/">العودة للرئيسية</a></div>' +
@@ -773,7 +773,7 @@
       '<div class="og-err" id="err_phone" hidden></div></div>' +
       '<button class="og-btn og-btn--primary" type="submit">دخول</button>' +
       '</form>';
-    html += '<div class="og-note">' + ic('lock') + '<span>بياناتك بتتحفظ على جهازك بس — مفيش تسجيل على سيرفر ومفيش دفع داخل التطبيق.</span></div>';
+    html += '<div class="og-note">' + ic('lock') + '<span>بياناتك بتتحفظ على جهازك بس، مفيش تسجيل على سيرفر ومفيش دفع داخل التطبيق.</span></div>';
     html += '<div class="og-roles"><a href="#/staff">' + ic('user') + 'دخول الموظف</a>' +
       '<a href="#/supervisor">' + ic('receipt') + 'دخول المسؤول</a>' +
       '<a href="#/manager">' + ic('gear') + 'دخول المدير</a></div>';
@@ -798,7 +798,7 @@
       '<input class="og-input" id="rl_pass" type="password" autocomplete="current-password" dir="ltr"></div>' +
       '<div class="og-err" id="err_role" hidden></div>' +
       '<button class="og-btn og-btn--dark" type="submit">دخول</button></form>';
-    html += '<div class="og-note">' + ic('info') + '<span>افتراضي للتجربة: <b>' + meta[2] + ' / 1234</b> — يتغيّر من إعدادات المدير.</span></div>';
+    html += '<div class="og-note">' + ic('info') + '<span>افتراضي للتجربة: <b>' + meta[2] + ' / 1234</b>، يتغيّر من إعدادات المدير.</span></div>';
     html += '<div class="og-roles"><a href="#/">' + ic('back') + 'رجوع لدخول العملاء</a></div>';
     html += '</div></main>';
     return html;
@@ -813,7 +813,7 @@
     var html = topbar({ right: '<button class="og-iconbtn" data-act="logout" aria-label="خروج">' + ic('user') + '</button>' });
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<div class="og-spread"><div><h1 class="og-h1">طلبات العملاء</h1>' +
-      '<p class="og-sub">أهلاً ' + esc(ses.name || '') + ' — نفّذ الطلب وعلّمه «تم».</p></div>' +
+      '<p class="og-sub">أهلاً ' + esc(ses.name || '') + '، نفّذ الطلب وعلّمه «تم».</p></div>' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' + ic('gear') + 'المدير</a></div>';
     html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news.length + '</b></div>' +
@@ -884,7 +884,7 @@
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' + ic('gear') + 'الإعدادات</a></div>';
     html += '<div class="og-banner" style="margin-top:14px">' + ic('info') +
       '<div>رقم واتساب استقبال الطلبات: <code>+' + esc(digits(s.whatsapp)) + '</code>' +
-      (digits(s.whatsapp) === digits(CFG.whatsapp || '') ? ' — الرقم مؤقت (من إعدادات التطبيق).' : ' — متغيّر على الجهاز ده.') +
+      (digits(s.whatsapp) === digits(CFG.whatsapp || '') ? '، الرقم مؤقت (من إعدادات التطبيق).' : '، متغيّر على الجهاز ده.') +
       '</div></div>';
     html += '<div class="og-stats">' +
       '<div class="og-stat"><span>إجمالي الطلبات</span><b>' + all.length + '</b></div>' +
@@ -913,7 +913,7 @@
     var s = settings();
     var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">إعدادات المدير</h1><p class="og-sub">كل الأرقام والنسب هنا — مفيش أي حاجة متحسبة من التطبيق لوحده.</p>';
+    html += '<h1 class="og-h1">إعدادات المدير</h1><p class="og-sub">كل الأرقام والنسب هنا، مفيش أي حاجة متحسبة من التطبيق لوحده.</p>';
     html += '<form class="og-settings" id="set-form">';
     html += '<div class="og-field"><label>رقم واتساب استقبال الطلبات</label>' +
       '<input class="og-input" id="st_wa" type="tel" inputmode="numeric" dir="ltr" value="' + esc(s.whatsapp) + '">' +
@@ -931,7 +931,7 @@
       '<input class="og-input" id="st_staff" type="password" dir="ltr" placeholder="سيبها فاضية لو مش عايز تغيّرها"></div>';
     html += '<div class="og-field"><label>كلمة سر المدير الجديدة</label>' +
       '<input class="og-input" id="st_pass" type="password" dir="ltr" placeholder="سيبها فاضية لو مش عايز تغيّرها">' +
-      '<div class="og-hint">بتتحفظ على الجهاز ده — للتجربة بس، مش حماية حقيقية.</div></div>';
+      '<div class="og-hint">بتتحفظ على الجهاز ده، للتجربة بس، مش حماية حقيقية.</div></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">حفظ الإعدادات</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/manager">رجوع للوحة المدير</a>';
     html += '</form></div></main>';
@@ -942,8 +942,8 @@
   var HK = { handovers: 'og_handovers_v1', machines: 'og_machines_v1', mlog: 'og_mlog_v1' };
 
   var DEFAULT_MACHINES = [
-    { id: 'vf1', name: 'فودافون كاش — شريحة ١', balance: 0 },
-    { id: 'vf2', name: 'فودافون كاش — شريحة ٢', balance: 0 },
+    { id: 'vf1', name: 'فودافون كاش، شريحة ١', balance: 0 },
+    { id: 'vf2', name: 'فودافون كاش، شريحة ٢', balance: 0 },
     { id: 'saib', name: 'سايب باي', balance: 0 },
     { id: 'talqa', name: 'طلقة', balance: 0 },
     { id: 'fawry', name: 'فوري', balance: 0 },
@@ -972,7 +972,7 @@
   function allServices() {
     var out = [];
     CATS.forEach(function (c) {
-      c.services.forEach(function (sv) { if (!sv.soon) out.push({ cat: c, svc: sv, key: c.id + '|' + sv.id, label: c.title + ' — ' + sv.name }); });
+      c.services.forEach(function (sv) { if (!sv.soon) out.push({ cat: c, svc: sv, key: c.id + '|' + sv.id, label: c.title + '، ' + sv.name }); });
     });
     return out;
   }
@@ -984,7 +984,7 @@
 
   function pillFor(o) {
     if (o.paid === false && !o.settledAt) return { cls: 'credit', label: 'آجل' };
-    if (o.paid === false && o.settledAt) return { cls: 'done', label: 'آجل — مسدد' };
+    if (o.paid === false && o.settledAt) return { cls: 'done', label: 'آجل، مسدد' };
     if (o.status === 'done') return { cls: 'done', label: 'تم' };
     if (o.status === 'cancel') return { cls: 'cancel', label: 'ملغي' };
     return { cls: 'new', label: 'جديد' };
@@ -998,7 +998,7 @@
     }).join('');
     var html = topbar({ right: '<a class="og-iconbtn" href="#/staff" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">شحن / طلب آجل</h1><p class="og-sub">العميل ميستلمش فلوس دلوقتي — الطلب بيتسجل آجل باسم اللي خده.</p>';
+    html += '<h1 class="og-h1">شحن / طلب آجل</h1><p class="og-sub">العميل ميستلمش فلوس دلوقتي، الطلب بيتسجل آجل باسم اللي خده.</p>';
     html += '<form class="og-settings" id="credit-form">';
     html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_name" type="text" placeholder="اسم العميل"></div>';
     html += '<div class="og-field"><label>رقم الموبايل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_phone" type="tel" inputmode="numeric" dir="ltr" placeholder="01xxxxxxxxx"></div>';
@@ -1018,14 +1018,14 @@
     var closed = creditOrders().filter(function (o) { return !!o.settledAt; }).slice(0, 8);
     var html = topbar({ right: '<a class="og-iconbtn" href="#/staff" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">تسجيل سداد</h1><p class="og-sub">عميل جه يدفع اللي عليه — سجّل المبلغ ويتقفل الآجل.</p>';
+    html += '<h1 class="og-h1">تسجيل سداد</h1><p class="og-sub">عميل جه يدفع اللي عليه، سجّل المبلغ ويتقفل الآجل.</p>';
     if (!open.length) {
       html += '<div class="og-empty">' + ic('check') + 'مفيش آجل مفتوح.</div>';
     } else {
       html += '<form class="og-settings" id="settle-form">';
       html += '<div class="og-field"><label>الآجل <span style="color:#C0392B">*</span></label><select class="og-select" id="st_credit">' +
         open.map(function (o) {
-          return '<option value="' + esc(o.id) + '">' + esc(o.id + ' — ' + o.customer.name + ' — متبقي ' + egp(creditRemaining(o))) + '</option>';
+          return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>';
         }).join('') + '</select></div>';
       html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="number" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
       html += '<div class="og-field"><label>اسم اللي سدّد <span style="color:#C0392B">*</span></label><input class="og-input" id="st_by" type="text" placeholder="اسم اللي دفع"></div>';
@@ -1048,7 +1048,7 @@
   function renderHandoverForm() {
     var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">تسليم نقد للمحل</h1><p class="og-sub">اكتب المبلغ اللي سايبه والتفصيل — المسؤول يأكد الاستلام.</p>';
+    html += '<h1 class="og-h1">تسليم نقد للمحل</h1><p class="og-sub">اكتب المبلغ اللي سايبه والتفصيل، المسؤول يأكد الاستلام.</p>';
     html += '<form class="og-settings" id="handover-form">';
     html += '<div class="og-field"><label>المبلغ الإجمالي <span style="color:#C0392B">*</span></label><input class="og-input" id="hv_total" type="number" inputmode="decimal" min="0" step="0.5" placeholder="مثال: 5000"></div>';
     html += '<div class="og-field"><label>التفصيل (عدد الأوراق)</label><div class="og-hv-grid">' +
@@ -1131,11 +1131,11 @@
     var logs = mlog().slice(0, 8);
     var html = topbar({ right: '<a class="og-iconbtn" href="#/' + (role === 'manager' ? 'manager' : 'supervisor') + '" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">أرصدة الماكينات</h1><p class="og-sub">سجّل الرصيد الحالي لكل ماكينة — بيتحفظ في السجل.</p>';
+    html += '<h1 class="og-h1">أرصدة الماكينات</h1><p class="og-sub">سجّل الرصيد الحالي لكل ماكينة، بيتحفظ في السجل.</p>';
     html += list.map(function (m) {
       return '<div class="og-order" style="margin-bottom:8px"><div class="og-order-top"><b>' + esc(m.name) + '</b>' +
         '<b style="font-size:16px">' + egp(m.balance) + '</b></div>' +
-        '<div class="og-small og-muted">' + (m.updatedAt ? 'آخر تحديث ' + fmtDateHTML(m.updatedAt) + ' — ' + esc(m.updatedBy || '') : 'لسه ما اتسجلش') + '</div></div>';
+        '<div class="og-small og-muted">' + (m.updatedAt ? 'آخر تحديث ' + fmtDateHTML(m.updatedAt) + '، ' + esc(m.updatedBy || '') : 'لسه ما اتسجلش') + '</div></div>';
     }).join('');
     html += '<form class="og-settings" id="machine-form" style="margin-top:16px">';
     html += '<div class="og-field"><label>الماكينة</label><select class="og-select" id="mc_id">' +
@@ -1180,7 +1180,7 @@
     var tCredit = rows.reduce(function (a, b) { return a + b.credit; }, 0);
     var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap">';
-    html += '<h1 class="og-h1">الحسابات</h1><p class="og-sub">كل مبلغ داخل متصنّف ببنده — كاش، آجل، والمتبقي على العملاء.</p>';
+    html += '<h1 class="og-h1">الحسابات</h1><p class="og-sub">كل مبلغ داخل متصنّف ببنده، كاش، آجل، والمتبقي على العملاء.</p>';
     html += '<div class="og-stats">' +
       '<div class="og-stat"><span>كاش داخل</span><b style="font-size:17px">' + egp(tCash) + '</b></div>' +
       '<div class="og-stat"><span>آجل اتسجل</span><b style="font-size:17px">' + egp(tCredit) + '</b></div>' +
@@ -1196,7 +1196,7 @@
         }).join('') +
         '</tbody><tfoot><tr><td><b>الإجمالي</b></td><td><b>' + egp(tCash) + '</b></td><td><b>' + egp(tCredit) + '</b></td><td><b>' + egp(tOpen) + '</b></td></tr></tfoot></table></div>';
     }
-    html += '<div class="og-note">' + ic('info') + '<span>العمولة مش محسوبة هنا — دي هامش المحل. الأرقام دي للمبالغ اللي دخلت أو اتسجلت آجل.</span></div>';
+    html += '<div class="og-note">' + ic('info') + '<span>العمولة مش محسوبة هنا، دي هامش المحل. الأرقام دي للمبالغ اللي دخلت أو اتسجلت آجل.</span></div>';
     html += '</div></main>';
     return html;
   }
@@ -1212,7 +1212,7 @@
     var openTotal = open.reduce(function (a, o) { return a + creditRemaining(o); }, 0);
     var html = topbar({ right: '<button class="og-iconbtn" data-act="logout" aria-label="خروج">' + ic('user') + '</button>' });
     html += '<main class="og-main"><div class="og-wrap">';
-    html += '<h1 class="og-h1">المسؤول</h1><p class="og-sub">أهلاً ' + esc(ses.name || '') + ' — العهد والماكينات تحت إيدك.</p>';
+    html += '<h1 class="og-h1">المسؤول</h1><p class="og-sub">أهلاً ' + esc(ses.name || '') + '، العهد والماكينات تحت إيدك.</p>';
     html += '<div class="og-stats">' +
       '<div class="og-stat"><span>عهد مستلمة</span><b style="font-size:17px">' + egp(total) + '</b></div>' +
       '<div class="og-stat"><span>مستني تأكيد</span><b>' + pending.length + '</b></div>' +
@@ -1392,7 +1392,7 @@
         if (h.id === hid) { h.status = 'confirmed'; h.confirmedBy = who; h.confirmedAt = nowISO(); }
         return h;
       }));
-      toast('تم تأكيد الاستلام — العهدة بقت على مسؤوليتك');
+      toast('تم تأكيد الاستلام، العهدة بقت على مسؤوليتك');
       render();
       return;
     }
@@ -1491,7 +1491,7 @@
         executedBy: (session() || {}).name || '', executedAt: nowISO()
       };
       var list = orders(); list.unshift(o); saveOrders(list);
-      toast('الطلب اتسجل آجل — ' + egp(cAmt));
+      toast('الطلب اتسجل آجل، ' + egp(cAmt));
       location.hash = '#/staff';
       render();
       return;
@@ -1512,7 +1512,7 @@
       target.payments.push({ ts: nowISO(), amount: sAmt, by: sBy });
       if (creditRemaining(target) <= 0.01) target.settledAt = nowISO();
       saveOrders(all);
-      toast('السداد اتسجل — ' + egp(sAmt));
+      toast('السداد اتسجل، ' + egp(sAmt));
       render();
       return;
     }
@@ -1535,7 +1535,7 @@
         status: 'pending', by: (session() || {}).name || ''
       };
       var hl = handovers(); hl.unshift(hv); saveHandovers(hl);
-      toast('التسليم اتسجل — مستني تأكيد المسؤول');
+      toast('التسليم اتسجل، مستني تأكيد المسؤول');
       location.hash = '#/handovers';
       render();
       return;
