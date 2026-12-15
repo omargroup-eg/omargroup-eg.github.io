@@ -2358,7 +2358,7 @@
   /* ---------------- router ---------------- */
   /* ---------------- المصحف: تلاوة الشيخ مشاري راشد العفاسي ---------------- */
   var QK = 'og_quran_v1';
-  var Q = { audio: null, playing: false, blocked: false, err: false, alt: false, armed: false };
+  var Q = { audio: null, pre: null, playing: false, blocked: false, err: false, alt: false, armed: false, buffering: false, autoResumes: 0 };
   function quranCfg() { return read(QK, null) || { surah: 1, on: true }; }
   function quranSave(patch) { write(QK, Object.assign(quranCfg(), patch)); }
   function surahs() { return (window.OG_SURAHS || []); }
@@ -2367,56 +2367,113 @@
     for (var i = 0; i < l.length; i++) if (l[i].n === Number(n)) return l[i].name;
     return '';
   }
-  function quranSrc(n) { return 'https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/' + Number(n) + '.mp3'; }
-  function quranAlt(n) { return 'https://server8.mp3quran.net/afs/' + ('00' + Number(n)).slice(-3) + '.mp3'; }
-  function quranAudio() {
-    if (Q.audio) return Q.audio;
+  function surahMeta(n) {
+    var l = surahs();
+    for (var i = 0; i < l.length; i++) if (Number(l[i].n) === Number(n)) return l[i];
+    return l[0] || { n: 1, name: 'الفاتحة', ayat: 7 };
+  }
+  function ayahCount(n) { return Number(surahMeta(n).ayat) || 7; }
+  function quranGlobal(s, a) {
+    var l = surahs(), t = 0;
+    for (var i = 0; i < l.length; i++) { if (Number(l[i].n) === Number(s)) break; t += Number(l[i].ayat || 0); }
+    return t + Number(a);
+  }
+  function ayahUrl(s, a, alt) {
+    if (alt) return 'https://everyayah.com/data/Alafasy_128kbps/' + ('00' + Number(s)).slice(-3) + ('00' + Number(a)).slice(-3) + '.mp3';
+    return 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/' + quranGlobal(s, a) + '.mp3';
+  }
+  function nextPos(s, a) {
+    s = Number(s) || 1; a = Number(a) + 1;
+    if (a > ayahCount(s)) { s = s + 1; a = 1; }
+    if (s > 114) { s = 1; a = 1; }
+    return { s: s, a: a };
+  }
+  function quranNewAudio(id) {
     var a = document.createElement('audio');
-    a.id = 'og-quran-audio';
+    a.id = id;
     a.preload = 'auto';
     a.setAttribute('playsinline', '');
-    a.addEventListener('ended', function () { quranNext(); });
-    a.addEventListener('play', function () { Q.playing = true; Q.blocked = false; Q.err = false; quranPaint(); });
+    a.addEventListener('ended', function () { if (a === Q.audio) onAyahEnd(); });
+    a.addEventListener('play', function () { if (a !== Q.audio) return; Q.playing = true; Q.blocked = false; Q.err = false; Q.buffering = false; quranPaint(); });
+    a.addEventListener('playing', function () { if (a !== Q.audio) return; Q.buffering = false; quranPaint(); });
+    a.addEventListener('waiting', function () { if (a !== Q.audio) return; Q.buffering = true; quranPaint(); });
+    a.addEventListener('stalled', function () { if (a !== Q.audio) return; Q.buffering = true; quranPaint(); });
     a.addEventListener('pause', function () {
+      if (a !== Q.audio) return;
       Q.playing = false;
       var sinceUser = Date.now() - (Q.userToggleAt || 0);
       if (!a.ended && a.currentTime > 0.3 && sinceUser > 1500 && (Q.autoResumes || 0) < 2) {
         Q.autoResumes = (Q.autoResumes || 0) + 1;
-        setTimeout(function () { if (a.paused && !a.ended) { a.play().catch(function () {}); } }, 250);
+        setTimeout(function () { if (a.paused && !a.ended && a === Q.audio) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } }, 250);
       }
       quranPaint();
     });
-    a.addEventListener('timeupdate', function () { quranTick(); });
-    a.addEventListener('error', function () {
-      var n = Number(quranCfg().surah) || 1;
-      if (!Q.alt) { Q.alt = true; a.src = quranAlt(n); var pr = a.play(); if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); }); }
-      else { Q.err = true; Q.playing = false; quranPaint(); }
-    });
+    a.addEventListener('timeupdate', function () { if (a === Q.audio) quranTick(); });
+    a.addEventListener('error', function () { if (a === Q.audio) quranFail(); });
     document.body.appendChild(a);
-    Q.audio = a;
     return a;
   }
-  function quranLoad(n, autoplay) {
-    var a = quranAudio();
-    Q.alt = false; Q.err = false;
-    a.src = quranSrc(n);
-    quranSave({ surah: Number(n) });
+  function quranEnsure() {
+    if (!Q.audio) Q.audio = quranNewAudio('og-quran-audio');
+    if (!Q.pre) { Q.pre = quranNewAudio('og-quran-pre'); Q.pre.volume = 0; }
+    return Q.audio;
+  }
+  function quranPreload(s, a) {
+    if (!Q.pre) return;
+    var n = nextPos(s, a);
+    Q.pre.src = ayahUrl(n.s, n.a, false);
+    try { Q.pre.load(); } catch (e) {}
+  }
+  function quranLoadAyah(s, a, autoplay) {
+    quranEnsure();
+    s = Number(s) || 1; a = Number(a) || 1;
+    if (a > ayahCount(s)) { s = s + 1; a = 1; }
+    if (s > 114) { s = 1; a = 1; }
+    Q.alt = false; Q.err = false; Q.buffering = false;
+    Q.audio.src = ayahUrl(s, a, false);
+    quranSave({ surah: s, ayah: a });
+    quranPreload(s, a);
     if (autoplay) quranPlay();
     quranPaint();
   }
-  function quranPlay() {
-    var a = quranAudio();
-    var n = Number(quranCfg().surah) || 1;
-    if (!a.getAttribute('src') || a.getAttribute('src').indexOf('/' + n + '.mp3') === -1) { Q.alt = false; a.src = quranSrc(n); }
-    Q.startedAt = Date.now();
-    var pr = a.play();
-    if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); });
+  function quranLoad(n, autoplay) { quranLoadAyah(n, 1, autoplay); }
+  function onAyahEnd() {
+    var c = quranCfg();
+    var n = nextPos(Number(c.surah) || 1, Number(c.ayah) || 1);
+    quranLoadAyah(n.s, n.a, true);
   }
-  function quranPause() { if (Q.audio) Q.audio.pause(); }
+  function quranPlay() {
+    quranEnsure();
+    var c = quranCfg();
+    var s = Number(c.surah) || 1, a = Number(c.ayah) || 1;
+    var want = ayahUrl(s, a, false);
+    if (Q.audio.getAttribute('src') !== want) Q.audio.src = want;
+    Q.startedAt = Date.now();
+    var pr = Q.audio.play();
+    if (pr && pr.catch) pr.catch(function () { Q.blocked = true; quranPaint(); });
+    quranPreload(s, a);
+  }
+  function quranPause() { if (Q.audio) Q.audio.pause(); if (Q.pre) Q.pre.pause(); }
   function quranNext() {
-    var n = (Number(quranCfg().surah) || 1) + 1;
+    var c = quranCfg();
+    var n = (Number(c.surah) || 1) + 1;
     if (n > 114) n = 1;
-    quranLoad(n, true);
+    quranLoadAyah(n, 1, true);
+  }
+  function quranFail() {
+    var c = quranCfg();
+    var s = Number(c.surah) || 1, a = Number(c.ayah) || 1;
+    if (!Q.alt) {
+      Q.alt = true;
+      var pos = Q.audio.currentTime || 0;
+      Q.audio.src = ayahUrl(s, a, true);
+      try { if (pos > 0.3) Q.audio.currentTime = pos; } catch (e) {}
+      var pr = Q.audio.play();
+      if (pr && pr.catch) pr.catch(function () { Q.blocked = true; });
+      quranPaint();
+    } else {
+      Q.err = true; Q.playing = false; Q.buffering = false; quranPaint();
+    }
   }
   function quranToggle() {
     Q.userToggleAt = Date.now();
@@ -2439,8 +2496,8 @@
     var once = function (ev) {
       var t = ev && ev.target;
       var onToggle = t && t.closest && t.closest('[data-act="q-toggle"]');
-      disarm();                       // مهما حصل، الـlistener بيتشال بعد أول تفاعل
-      if (onToggle) return;           // الزرار بيتحكم في نفسه
+      disarm();
+      if (onToggle) return;
       if (quranCfg().on !== false) quranPlay();
     };
     document.addEventListener('pointerdown', once, true);
@@ -2458,11 +2515,13 @@
   function quranPaint() {
     var bar = document.getElementById('og-quran-bar');
     if (!bar) return;
-    var n = Number(quranCfg().surah) || 1;
+    var c = quranCfg();
+    var n = Number(c.surah) || 1, ay = Number(c.ayah) || 1;
     var txt;
     if (Q.err) txt = 'تعذّر التشغيل، جرّب سورة تانية';
     else if (Q.blocked) txt = 'المتصفح منع التشغيل التلقائي — دوس تشغيل';
-    else txt = 'سورة ' + surahName(n);
+    else if (Q.buffering) txt = 'بيحمّل… سورة ' + surahName(n);
+    else txt = 'سورة ' + surahName(n) + ' · آية ' + arDigits(ay);
     var a = Q.audio;
     var cur = a ? (a.currentTime || 0) : 0, dur = a ? (a.duration || 0) : 0;
     var pct = dur ? Math.min(100, Math.round(cur / dur * 100)) : 0;
@@ -2493,6 +2552,7 @@
     html += '<h1 class="og-h1">المصحف</h1><p class="og-sub">تلاوة كاملة بصوت الشيخ مشاري راشد العفاسي.</p>';
     html += '<div class="og-qnow">' +
       '<div class="og-qnow-t">سورة ' + esc(surahName(cur)) + ' <span class="og-qnow-n">(' + arDigits(cur) + ')</span></div>' +
+      '<div class="og-qnow-a">' + (Q.playing ? 'شغّال' : 'واقف') + ' · آية ' + arDigits(Number(quranCfg().ayah) || 1) + ' من ' + arDigits(ayahCount(cur)) + '</div>' +
       '<div class="og-qnow-btns">' +
       '<button class="og-btn og-btn--primary og-btn--sm" data-act="q-toggle">' + (Q.playing ? 'إيقاف' : 'تشغيل') + '</button>' +
       '<button class="og-btn og-btn--ghost og-btn--sm" data-act="q-next">السورة اللي بعدها</button>' +
