@@ -30,6 +30,7 @@
   }
   function write(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    if (SHOP_KEYS[key]) cloudPush();
   }
   function settings() {
     var s = read(K.settings, {});
@@ -46,6 +47,54 @@
   function saveOrders(list) { write(K.orders, list); }
   function session() { return read(K.session, null); }
   function saveSession(v) { write(K.session, v); }
+
+  /* ---------------- طبقة المزامنة (Firestore) ---------------- */
+  var hydrating = false;
+  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1 };
+  function isShop() {
+    var r = (session() || {}).role;
+    return r === 'staff' || r === 'supervisor' || r === 'manager';
+  }
+  function cloudPayload() {
+    return {
+      settings: read('og_settings_v1', {}),
+      orders: read('og_orders_v1', []),
+      handovers: read('og_handovers_v1', []),
+      machines: read('og_machines_v1', null),
+      mlog: read('og_mlog_v1', []),
+      savedAt: new Date().toISOString()
+    };
+  }
+  function cloudPush() {
+    if (hydrating || !window.OGCloud || !isShop()) return;
+    try { window.OGCloud.push(cloudPayload()); } catch (e) {}
+  }
+  function cloudAddOrder(o) {
+    if (!window.OGCloud || !window.OGCloud.addOrder) return;
+    try { window.OGCloud.addOrder(o); } catch (e) {}
+  }
+  function hydrate(p) {
+    if (!p) return;
+    hydrating = true;
+    try {
+      if (p.settings) write('og_settings_v1', p.settings);
+      if (p.orders) write('og_orders_v1', p.orders);
+      if (p.handovers) write('og_handovers_v1', p.handovers);
+      if (p.machines) write('og_machines_v1', p.machines);
+      if (p.mlog) write('og_mlog_v1', p.mlog);
+    } finally { hydrating = false; }
+  }
+  function boot() {
+    render();
+    if (!window.OGCloud) return;
+    window.OGCloud.ready.then(function () {
+      if (!isShop()) return;
+      window.OGCloud.pull().then(function (p) {
+        if (p) { hydrate(p); render(); }
+        window.OGCloud.watch(function (payload) { hydrate(payload); render(); });
+      }).catch(function () {});
+    }).catch(function () {});
+  }
 
   /* ---------------- icons ---------------- */
   var ICONS = {
@@ -1244,6 +1293,7 @@
     };
     list.unshift(o);
     saveOrders(list);
+    cloudAddOrder(o);
     write(K.draft, null);
     var url = waLink(orderText(o));
     try { window.open(url, '_blank'); } catch (e) {}
@@ -1487,5 +1537,5 @@
     });
   }
 
-  render();
+  boot();
 })();
