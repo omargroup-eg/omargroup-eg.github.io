@@ -926,11 +926,9 @@
 
   function renderLogin() {
     var html = topbar({});
-    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<div class="og-hero" style="padding:22px">' +
-      '<span class="og-eyebrow">' + esc(settings().brand) + '</span>' +
-      '<h1 style="font-size:24px">ادخل من الباب بتاعك</h1>' +
-      '<p>موظف، أو عميل، أو المدير.</p></div>';
+    html += '<main class="og-main og-main--gate"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-gate">';
+    html += '<img class="og-gate-logo" src="' + esc(CFG.logo || './icons/icon-512.png') + '" alt="' + esc(settings().brand) + '">';
     html += '<div class="og-doors">' +
       '<a class="og-door" href="#/staff"><span class="og-door-ic">' + ic('user') + '</span><b>موظف</b></a>' +
       '<a class="og-door" href="#/customer"><span class="og-door-ic">' + ic('bag') + '</span><b>عميل</b></a>' +
@@ -940,7 +938,7 @@
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
         '<div><b>ثبّت التطبيق على الجهاز</b><span>' + (deferredPrompt ? 'دوس هنا وهيتثبت على طول، ويفتح في نافذة لوحده من غير شريط عنوان.' : 'دوس هنا وهنقولك الخطوة الأخيرة في المتصفح.') + '</span></div></button>';
     }
-    html += '</div></main>';
+    html += '</div></div></main>';
     return html;
   }
 
