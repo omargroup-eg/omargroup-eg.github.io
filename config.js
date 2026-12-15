@@ -11,5 +11,5 @@ window.OG_CONFIG = {
   whatsapp: "201000000000",
   /* اللوجو: المكان الوحيد اللي بيتغيّر فيه. لما اللوجو النهائي يخلص،
      حط الملف في icons/ وغيّر السطر ده وبس. */
-  logo: "./icons/icon-512.png?v=2"
+  logo: "./icons/logo-icon.png?v=1"
 };
