@@ -389,7 +389,7 @@
   }
   function egp(n) {
     var v = Number(n || 0);
-    if (v < 0) return '<span dir="ltr" style="unicode-bidi:isolate">−' + arDigits(Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 })) + '</span> ج.م';
+    if (v < 0) return '\u2066−' + arDigits(Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 })) + '\u2069 ج.م';
     return arDigits(v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
   }
   function localizeDigits(root) {
