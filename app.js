@@ -381,7 +381,7 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function digits(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+  function digits(s) { return String(s || '').replace(/[\u0660-\u0669]/g, function (d) { return String(AR_DIGITS.indexOf(d)); }).replace(/[^0-9]/g, ''); }
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   function arDigits(v) {
     return String(v == null ? '' : v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; })
@@ -1116,7 +1116,7 @@
     return out;
   }
   function hashPass(pass, salt) { return sha256(salt + ':' + pass); }
-  function codeDigits(v) { return String(v || '').replace(/[^\d]/g, ''); }
+  function codeDigits(v) { return String(v || '').replace(/[\u0660-\u0669]/g, function (d) { return String(AR_DIGITS.indexOf(d)); }).replace(/[^0-9]/g, ''); }
   function employees() { return authStore().employees || []; }
   function saveEmployees(list) {
     saveAuth({ employees: list });
