@@ -389,6 +389,7 @@
   }
   function egp(n) {
     var v = Number(n || 0);
+    if (v < 0) return '<span dir="ltr" style="unicode-bidi:isolate">−' + arDigits(Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 })) + '</span> ج.م';
     return arDigits(v.toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
   }
   function localizeDigits(root) {
@@ -420,6 +421,11 @@
     var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12;
     return arDigits(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() +
       ' - ' + pad(h12) + ':' + pad(d.getMinutes())) + ' ' + ap;
+  }
+  function fmtDateOnly(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return arDigits(pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear());
   }
   function fmtDateHTML(ts) { return '<span dir="ltr">' + esc(fmtDate(ts)) + '</span>'; }
   function toast(msg, ms) {
@@ -1697,7 +1703,7 @@
     if (sh) {
       var sAt = sh && sh.startedAt ? new Date(sh.startedAt) : null;
       if (sAt && !isNaN(sAt.getTime())) {
-        html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDate(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
+        html += '<div class="og-note">' + ic('info') + '<span>الوردية بدأت ' + esc(fmtDateOnly(sh.startedAt)) + ' على ' + esc(fmtTime(sh.startedAt)) + '.</span></div>';
       }
     }
     html += '</div></main>';
