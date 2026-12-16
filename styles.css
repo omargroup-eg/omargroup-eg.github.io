@@ -975,3 +975,37 @@ main.og-main .og-wrap{padding-bottom:26px}
 .og-hist-type{font-weight:700;color:#1F7A4D}
 .og-hist-type.is-pay{color:#25406B}
 .og-hist-row b{margin-inline-start:auto;color:#0E1B2C}
+/* v134: خانات على قد محتواها + أزرار أوضح */
+.og-field{display:flex;flex-direction:column;align-items:stretch}
+.og-input,.og-select,.og-textarea{border:1.5px solid #C7D2E4 !important;font-size:14px !important}
+.og-input::placeholder,.og-textarea::placeholder{font-size:13px}
+.og-field input.og-input,.og-field select.og-select{max-width:100%}
+/* عرض كل خانة على قد اللي بيتكتب فيها */
+#cu_name,#db_name,#cr_name,#nu_name{width:64% !important}
+#cu_phone,#db_phone,#cr_phone,#nu_phone{width:52% !important;max-width:210px;letter-spacing:.5px}
+#db_code,#cr_code,#nu_code,#cu_code{width:128px !important;max-width:128px;text-align:center;letter-spacing:1px;font-size:13px !important;font-weight:700}
+#db_amount,#dp_amount,#cr_amount,#nu_amount{width:58% !important;max-width:230px;font-weight:700}
+#db_note,#cr_note{width:100% !important}
+#db_date{width:56% !important;max-width:200px}
+/* الأزرار: خط أكبر ووزن أعرض وتباين واضح */
+.og-btn{font-size:16px !important;font-weight:800 !important;letter-spacing:0;min-height:50px;white-space:nowrap;line-height:1.2}
+.og-btn--primary{background:linear-gradient(140deg,#2B3896,#141C6E) !important;color:#fff !important;border:1.5px solid transparent !important;
+  box-shadow:0 12px 24px -16px rgba(20,28,110,.85)}
+.og-btn--ghost{background:#fff !important;color:#141C6E !important;border:1.5px solid #C7D2E4 !important;font-weight:800 !important}
+.og-btn--ghost:hover{background:#F4F7FC !important}
+.og-btn--sm{font-size:13.5px !important;min-height:40px;padding:9px 16px}
+.og-btn--wa{color:#fff !important}
+.og-payopt b{font-size:14px}
+.og-payopt i{font-size:11.5px;font-style:normal}
+/* v134b: حدود واضحة + تباين أعلى */
+.og-input,.og-select,.og-textarea{border:1.5px solid #9FB3CE !important;background:#fff !important;
+  box-shadow:inset 0 1px 2px rgba(20,28,110,.06)}
+.og-input::placeholder,.og-textarea::placeholder{color:#6C7B94 !important;opacity:1 !important;font-size:13px}
+.og-field label,.og-label{color:#16224F !important;font-size:13.5px !important}
+.og-field .og-hint{color:#54637D !important;font-size:12px !important;line-height:1.5}
+#cu_pass,#cu_pass2{width:64% !important}
+#db_code,#cr_code,#nu_code{font-family:inherit;font-weight:800 !important;letter-spacing:1.5px}
+.og-card.og-pad{background:rgba(255,255,255,.92) !important}
+/* v134c: تغليب حدود الخانات على ستايل الجلاس */
+.og-field input.og-input,.og-field select.og-select,.og-field textarea.og-textarea,.og-form input.og-input,.og-settings input.og-input,.og-settings select.og-select,.og-settings textarea.og-textarea{
+  border:1.5px solid #9FB3CE !important;background:#fff !important;box-shadow:inset 0 1px 2px rgba(20,28,110,.07) !important}
