@@ -82,7 +82,24 @@
     post(payload).catch(function (err) { enqueue(payload); notifyFail(err && err.message); });
   }
 
+  /* v118: قراءة حالة المحل من الشيت عند الدخول */
+  function pull() {
+    var u = cfgUrl();
+    if (!u) return Promise.reject(new Error('no-url'));
+    var url = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'type=snapshot&t=' + Date.now();
+    return fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' })
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(String(txt || '').trim()); } catch (e) { j = null; }
+          if (!j) throw new Error('bad-snapshot');
+          if (j.ok !== true) throw new Error('rejected:' + (j.error || 'ok=false'));
+          return j;
+        });
+      });
+  }
   window.OG_SHEET = {
+    pull: pull,
     /* العملية بالعقد المتفق عليه */
     op: function (o) {
       push({
