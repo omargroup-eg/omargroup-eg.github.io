@@ -67,6 +67,7 @@
           id: o.id, ts: o.ts, opType: o.opType,
           customerName: o.customerName || '', customerPhone: String(o.customerPhone == null ? '' : o.customerPhone),
           payNumber: String(o.payNumber == null ? '' : o.payNumber),
+          customerCode: String(o.customerCode == null ? '' : o.customerCode),
           amount: Number(o.amount || 0), fee: Number(o.fee || 0),
           drawerDelta: Number(o.drawerDelta || 0),
           walletDelta: Number(o.walletDelta || 0),
