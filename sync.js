@@ -129,6 +129,10 @@
         }
       });
     },
+    /* v118: إعدادات المحل للسحابة (أكواد الموظفين، أرقام الدفع، إعدادات المدير) */
+    settings: function (s) {
+      push({ type: 'settings', settings: s || {} });
+    },
     /* v111: مديونية جديدة */
     debt: function (d) {
       push({ type: 'debt', debt: {
