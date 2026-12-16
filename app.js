@@ -5153,7 +5153,7 @@
     } else {
       html += '<div class="og-card og-pad" style="margin-top:14px"><div class="og-field"><label>كود الدفتر اللي هيرتبط</label>' +
         '<select class="og-select og-code-ltr" id="lk_code" dir="ltr">' +
-        (codes.length ? codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('')
+        (codes.length ? codes.map(function (c) { return '<option value="' + esc(c) + '" data-latin dir="ltr">' + esc(c) + '</option>'; }).join('')
                       : '<option value="">مفيش أكواد في الدفتر</option>') +
         '</select></div>' +
         '<div class="og-field"><label>أو اكتب كود جديد</label><input class="og-input og-code-ltr" id="lk_code_manual" type="text" dir="ltr" placeholder="OG_0015"></div></div>';
@@ -5178,7 +5178,7 @@
     if (codes.length < 2) {
       html += '<div class="og-empty">محتاج كودين على الأقل في الدفتر عشان تدمج.</div>';
     } else {
-      var opts = codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+      var opts = codes.map(function (c) { return '<option value="' + esc(c) + '" data-latin dir="ltr">' + esc(c) + '</option>'; }).join('');
       html += '<div class="og-card og-pad" style="margin-top:14px">' +
         '<div class="og-field"><label>الكود اللي هيفضل</label><select class="og-select" id="mg_to">' + opts + '</select></div>' +
         '<div class="og-field"><label>الكود اللي هيتشال</label><select class="og-select" id="mg_from">' + opts + '</select></div>' +
