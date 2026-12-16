@@ -920,3 +920,9 @@ body{
 .og-form .og-field .og-input,.og-form .og-field .og-select,.og-form .og-field .og-textarea{height:46px;min-height:46px}
 .og-form .og-field .og-textarea{height:auto;min-height:80px}
 .og-card.og-pad{display:block}
+/* v125: بديل عربي لمكان التاريخ الإنجليزي */
+.og-datewrap{position:relative;display:block}
+.og-dateph{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);
+  color:#8A90A8;font-size:13px;pointer-events:none}
+.og-date:not(.has-val)::-webkit-datetime-edit{color:transparent}
+.og-date:focus + .og-dateph,.og-date.has-val + .og-dateph{display:none}
