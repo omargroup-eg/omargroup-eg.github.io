@@ -1009,3 +1009,13 @@ main.og-main .og-wrap{padding-bottom:26px}
 /* v134c: تغليب حدود الخانات على ستايل الجلاس */
 .og-field input.og-input,.og-field select.og-select,.og-field textarea.og-textarea,.og-form input.og-input,.og-settings input.og-input,.og-settings select.og-select,.og-settings textarea.og-textarea{
   border:1.5px solid #9FB3CE !important;background:#fff !important;box-shadow:inset 0 1px 2px rgba(20,28,110,.07) !important}
+/* v135: الأزرار الداكنة نصها يبان + أرقام المديونية أوضح */
+.og-btn--dark{background:linear-gradient(140deg,#1B2450,#0E1B2C) !important;color:#fff !important;border:1.5px solid transparent !important}
+.og-btn--dark:hover{background:linear-gradient(140deg,#242F63,#13233A) !important}
+.og-btn--wa{background:#128C4B !important;color:#fff !important}
+.og-debt-line b{font-size:15.5px !important;font-weight:800}
+.og-debt-line span{font-size:12.5px}
+/* v135b: صندوق الملاحظة يبان نص عادي مش مستطيل فاضي */
+.og-note{background:rgba(255,255,255,.55) !important;border:1px dashed #B9C7DC !important;color:#33415C !important;
+  font-size:12.5px !important;line-height:1.55;border-radius:12px;padding:9px 12px}
+.og-note svg{color:#4A5B7A}
