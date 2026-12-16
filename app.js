@@ -130,6 +130,20 @@
     attempt();
   }
 
+  /* v139: أكواد الدفتر من الشيت (كود + اسم + مبالغ) */
+  function pullSheetLedger() {
+    if (!window.OG_SHEET || !window.OG_SHEET.pull || pullSheetLedger._on) return;
+    pullSheetLedger._on = true;
+    try {
+      window.OG_SHEET.pull().then(function (snap) {
+        var list = (snap && snap.debts && snap.debts.list) || [];
+        if (!list.length) return;
+        write('og_sheet_debts_v1', list);
+        render();
+      }).catch(function () { pullSheetLedger._on = false; });
+    } catch (e) { pullSheetLedger._on = false; }
+  }
+
   /* ---------------- v136: الطلبات لحظياً من Firestore ---------------- */
   function orderAt(o) { return Date.parse(o.ts || o.sortKey || '') || 0; }
   function normalizeOrder(d) {
@@ -238,6 +252,7 @@
     } catch (e) {}
     if (!window.OGCloud) return;
     try { window.OGCloud.init(); } catch (e) {}
+    try { if (isShop()) pullSheetLedger(); } catch (e) {}
     window.OGCloud.ready.then(function () {
       cloudStart(); syncStaff(); ordersLiveStart(); customerOrdersLiveStart();
     }).catch(function () {});
@@ -1427,12 +1442,17 @@
       '</dl>';
     if (o.total) html += '<div class="og-total"><span>الإجمالي</span><b>' + egp(o.total) + '</b></div>';
     html += '</div>';
-    html += '<div class="og-status-actions">' +
-      (o.status !== 'inprogress' ? '<button class="og-btn og-btn--primary" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="inprogress">استلم وابدأ التنفيذ</button>' : '') +
-      (o.status !== 'done' ? '<button class="og-btn og-btn--dark" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="done">تم التسليم</button>' : '') +
-      (o.status !== 'cancel' ? '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="cancel">إلغاء الطلب</button>' : '') +
-      (o.status === 'done' || o.status === 'cancel' ? '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="new">رجّع الطلب جديد</button>' : '') +
-      '</div>';
+    /* v137b: الأزرار حسب الحالة بس — طلب منتهي مفيش فيه أزرار أفعال */
+    if (o.status === 'new' || o.status === 'inprogress') {
+      html += '<div class="og-status-actions">' +
+        (o.status === 'new' ? '<button class="og-btn og-btn--primary" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="inprogress">استلم وابدأ التنفيذ</button>' : '') +
+        (o.status === 'inprogress' ? '<button class="og-btn og-btn--dark" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="done">تم التسليم</button>' : '') +
+        '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="cancel">إلغاء الطلب</button>' +
+        (o.status === 'inprogress' ? '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="new">رجّع الطلب جديد</button>' : '') +
+        '</div>';
+    } else {
+      html += '<div class="og-note" style="margin-top:14px">' + ic('check') + '<span>الطلب ده اتقفل (' + st.label + ')، مفيش عليه إجراءات.</span></div>';
+    }
     if (settings().waOrders !== false && waReady()) {
       html += '<a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener" style="margin-top:10px">' + ic('wa') + 'إرسال نسخة على واتساب</a>';
     }
@@ -1741,16 +1761,25 @@
     var total = list.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0);
     var paid = list.reduce(function (a, o) { return a + paidOnCredit(o); }, 0);
     var rest = list.reduce(function (a, o) { return a + creditRemaining(o); }, 0);
+    /* v139: مديونيات العميل بالكود أو الموبايل — قبل الهيدر عشان الإجمالي يبان صح */
+    var myPhone = digits(ses.phone || '');
+    var myRec = findCustomer(myPhone) || { phone: myPhone, name: ses.name || '' };
+    var myCode = customerCode(myRec);
+    var myCodes = codeAliases(myCode);
+    var myDebts = debts().filter(function (d) {
+      if (myPhone && digits(d.phone || '') === myPhone) return true;
+      return myCodes.length > 0 && myCodes.indexOf(canonCode(d.code)) >= 0;
+    });
+    var debtsRest = myDebts.reduce(function (t, d) { return t + debtRemainingOf(d); }, 0);
+    var totalRest = Math.round((rest + debtsRest) * 100) / 100;
     var html = topbar({ right: ordersBtn() });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<h1 class="og-h1">حسابي</h1><p class="og-sub">آجل المحل عليك، وكل عملية، وتقدر تعترض على أي عملية.</p>';
-    html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
-    if (rest > 0.01) html += '<a class="og-btn og-btn--primary" href="#/customer/pay" style="margin-bottom:14px">سدّد ' + egp(rest) + '</a>';
-    /* v111: مديونيات مسجلة على العميل بالكود أو الموبايل */
-    var myPhone = digits(ses.phone || '');
-    var myDebts = debts().filter(function (d) {
-      return (myPhone && digits(d.phone || '') === myPhone);
-    });
+    if (myCode) {
+      html += '<div class="og-code" style="margin-bottom:12px">كودك في المحل: <b>' + esc(myCode) + '</b></div>';
+    }
+    html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(totalRest) + '</b></div>';
+    if (totalRest > 0.01) html += '<a class="og-btn og-btn--primary" href="#/customer/pay" style="margin-bottom:14px">سدّد ' + egp(totalRest) + '</a>';
     if (myDebts.length) {
       var dTot = myDebts.reduce(function (t, d) { return t + Number(d.amount || 0); }, 0);
       var dPaid = myDebts.reduce(function (t, d) { return t + debtPaid(d); }, 0);
@@ -1842,6 +1871,92 @@
     return null;
   }
 
+  /* ================= v139: كود واحد لكل عميل ================= */
+  var MERGEK = 'og_code_merges_v1';
+  var custPrefill = '';
+  function merges() { return read(MERGEK, {}) || {}; }
+  function saveMerges(m) { write(MERGEK, m || {}); }
+  function normCode(c) {
+    var t = String(c || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!t) return '';
+    return t.replace(/^OG[-_]?/, 'OG_');
+  }
+  /* الكود الأساسي: لو الكود اتدمج في كود تاني بنمشي لآخر كود */
+  function canonCode(code) {
+    var c = normCode(code), m = merges(), guard = 0;
+    while (m[c] && guard++ < 20) c = normCode(m[c]);
+    return c;
+  }
+  function codeAliases(code) {
+    var c = canonCode(code), m = merges(), out = c ? [c] : [];
+    Object.keys(m).forEach(function (k) {
+      if (canonCode(k) === c && out.indexOf(normCode(k)) < 0) out.push(normCode(k));
+    });
+    return out;
+  }
+  function normName(v) {
+    return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(AR_DIGITS.indexOf(d)); })
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  /* كل الأكواد اللي في الدفتر (المحلي + اللي جاي من الشيت) */
+  function ledgerCodes() {
+    var seen = {};
+    debts().forEach(function (d) { if (d.code) seen[canonCode(d.code)] = 1; });
+    (read('og_sheet_debts_v1', []) || []).forEach(function (g) { if (g && g.code) seen[canonCode(g.code)] = 1; });
+    return Object.keys(seen).filter(Boolean).sort();
+  }
+  function ledgerByPhone(phone) {
+    var p = digits(phone || '');
+    if (!p) return '';
+    var hit = '';
+    debts().forEach(function (d) { if (!hit && digits(d.phone || '') === p) hit = canonCode(d.code); });
+    if (!hit) {
+      ops().forEach(function (o) { if (!hit && digits(o.phone || '') === p && o.customerCode) hit = canonCode(o.customerCode); });
+    }
+    return hit;
+  }
+  function ledgerByName(name) {
+    var n = normName(name);
+    if (!n) return '';
+    var hit = '';
+    debts().forEach(function (d) { if (!hit && normName(d.name) === n) hit = canonCode(d.code); });
+    return hit;
+  }
+  /* كود العميل الجديد: OG_0101 وبعدها OG_0102 … */
+  function nextCustomerCode() {
+    var max = 100;
+    ledgerCodes().concat(customers().map(function (c) { return c.code || ''; })).forEach(function (c) {
+      var n = parseInt(normCode(c).replace(/[^0-9]/g, ''), 10);
+      if (!isNaN(n) && n >= 101 && n <= 199) max = Math.max(max, n);
+    });
+    return 'OG_0' + (max + 1);
+  }
+  function customerCode(c) {
+    if (!c) return '';
+    if (c.code) return canonCode(c.code);
+    return ledgerByPhone(c.phone) || ledgerByName(c.name) || '';
+  }
+  /* نقل مديونيات كود لكود، وتسجيل القديم كمرجع */
+  function moveDebts(fromCode, toCode) {
+    var from = canonCode(fromCode), to = canonCode(toCode);
+    if (!from || !to || from === to) return 0;
+    var list = debts(), n = 0;
+    list.forEach(function (d) {
+      if (canonCode(d.code) === from) { d.code = to; d.movedFrom = from; n++; }
+    });
+    saveDebts(list);
+    var m = merges(); m[from] = to; saveMerges(m);
+    return n;
+  }
+  function repointCustomers(fromCode, toCode) {
+    var from = canonCode(fromCode), to = canonCode(toCode), list = customers(), n = 0;
+    if (!from || !to || from === to) return 0;
+    list.forEach(function (c) { if (c.code && canonCode(c.code) === from) { c.code = to; n++; } });
+    if (n) saveCustomers(list);
+    return n;
+  }
+
   function renderLogin() {
     var html = topbar({});
     html += '<main class="og-main og-main--gate"><div class="og-wrap og-wrap--narrow">';
@@ -1876,7 +1991,7 @@
         '<input class="og-input" id="cu_name" type="text" autocomplete="name"></div>';
     }
     html += '<div class="og-field"><label for="cu_phone">رقم الموبايل</label>' +
-      '<input class="og-input" id="cu_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></div>' +
+      '<input class="og-input" id="cu_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" value="' + esc(isNew ? '' : custPrefill) + '"></div>' +
       '<div class="og-field"><label for="cu_pass">الباسورد</label>' +
       '<input class="og-input" id="cu_pass" type="password" autocomplete="' + (isNew ? 'new-password' : 'current-password') + '" dir="ltr"></div>';
     if (isNew) {
@@ -2311,7 +2426,9 @@
       tile('#/manager/disputes','bell','اعتراضات العملاء', openDisputes().length + ' مستني رد') +
       tile('#/manager/payments','transfer','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد') +
       tile('#/manager/paynumbers','phone','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي') +
-      tile('#/manager/debts','receipt','المديونيات', debtsRemaining() > 0 ? 'متبقي ' + egp(debtsRemaining()) : 'مفيش مديونيات'));
+      tile('#/manager/debts','receipt','المديونيات', debtsRemaining() > 0 ? 'متبقي ' + egp(debtsRemaining()) : 'مفيش مديونيات') +
+      tile('#/manager/link','user','ربط عميل بكود','كود واحد للعميل') +
+      tile('#/manager/merge','transfer','دمج كودين','لو العميل ظهر بكودين'));
     html += sect('الكاش والعهد',
       tile('#/manager/handover','coins','تسليم نقد','عهدة للمحل') +
       tile('#/handovers','clipboard','العهد','تأكيد الاستلام'));
@@ -3591,6 +3708,8 @@
       else if (parts[1] === 'orders') html = renderOrdersBoard();
       else if (parts[1] === 'ord') html = renderOrderDetail(parts[2]);
       else if (parts[1] === 'debts') html = renderManagerDebts();
+      else if (parts[1] === 'link') html = renderLinkCustomer();
+      else if (parts[1] === 'merge') html = renderMergeCodes();
       else if (parts[1] === 'handover') html = renderHandoverForm();
       else html = renderManagerHome();
     } else if (view === 'supervisor') {
@@ -4025,6 +4144,40 @@
     if (a === 'confirm') { confirmOrder(); return; }
     if (a === 'filter') { adminState.filter = act.getAttribute('data-val'); render(); return; }
     if (a === 'oboard-filter') { boardFilter = act.getAttribute('data-val'); render(); return; }
+    if (a === 'link-code') {
+      var lkPhone = act.getAttribute('data-phone');
+      var lkSel = document.getElementById('lk_code');
+      var lkMan = document.getElementById('lk_code_manual');
+      var lkTo = normCode((lkMan && lkMan.value || '').trim() || (lkSel ? lkSel.value : ''));
+      if (!lkTo) { toast('اختار كود أو اكتبه'); return; }
+      var lkList = customers(), lkRec = null;
+      lkList.forEach(function (c) { if (String(digits(c.phone)) === String(digits(lkPhone))) lkRec = c; });
+      if (!lkRec) { toast('العميل مش موجود'); return; }
+      var lkOld = canonCode(lkRec.code || '');
+      lkRec.code = lkTo;
+      lkRec.linked = true;
+      lkRec.linkedAt = nowISO();
+      saveCustomers(lkList);
+      var lkMoved = lkOld ? moveDebts(lkOld, lkTo) : 0;
+      repointCustomers(lkOld, lkTo);
+      pushDebtsSnapshot();
+      logAudit({ action: 'ربط كود', target: digits(lkPhone), before: lkOld || '—', after: lkTo });
+      toast('اتربط على ' + lkTo + (lkMoved ? ' واتنقل ' + arDigits(lkMoved) + ' سجل' : ''));
+      render();
+      return;
+    }
+    if (a === 'merge-codes') {
+      var mgToEl = document.getElementById('mg_to'), mgFromEl = document.getElementById('mg_from');
+      var mgTo = canonCode(mgToEl ? mgToEl.value : ''), mgFrom = canonCode(mgFromEl ? mgFromEl.value : '');
+      if (!mgTo || !mgFrom || mgTo === mgFrom) { toast('اختار كودين مختلفين'); return; }
+      var mgMoved = moveDebts(mgFrom, mgTo);
+      repointCustomers(mgFrom, mgTo);
+      pushDebtsSnapshot();
+      logAudit({ action: 'دمج أكواد', target: mgFrom, before: mgFrom, after: mgTo });
+      toast('اتدمج ' + mgFrom + ' في ' + mgTo + ' (' + arDigits(mgMoved) + ' سجل)');
+      render();
+      return;
+    }
     if (a === 'ostatus') {
       var odoc = act.getAttribute('data-doc'), oval = act.getAttribute('data-val');
       var oTarget = null;
@@ -4243,15 +4396,26 @@
         if (!nm) { showErr('اكتب اسمك'); return; }
         if (pass.length < 6) { showErr('الباسورد لازم ٦ حروف أو أرقام على الأقل'); return; }
         if (pass !== p2) { showErr('الباسوردين مش زي بعض'); return; }
-        if (findCustomer(phone)) { showErr('الرقم ده متسجل قبل كده، ادخل من «تسجيل الدخول»'); return; }
+        /* v139: الرقم لو متسجل قبل كده، بنفتح الحساب الموجود — مفيش عميل بكودين */
+        if (findCustomer(phone)) {
+          custPrefill = phone;
+          location.hash = '#/customer';
+          render();
+          toast('الرقم ده متسجل عندنا — اكتب باسوردك وهتدخل على حسابك ومديونيتك');
+          return;
+        }
         var salt = newSalt();
         hashPass(pass, salt).then(function (h) {
           var l = customers();
-          l.push({ phone: phone, name: nm, salt: salt, hash: h, ts: nowISO() });
+          var linked = ledgerByPhone(phone) || ledgerByName(nm);
+          var code = linked || nextCustomerCode();
+          l.push({ phone: phone, name: nm, salt: salt, hash: h, ts: nowISO(), code: code, linked: !!linked, linkedAt: nowISO() });
           saveCustomers(l);
           saveSession({ role: 'customer', name: nm, phone: phone });
           if (window.OGCloud && window.OGCloud.ensureCustomer) { try { window.OGCloud.ensureCustomer(nm, phone); } catch (e) {} }
-          splash(); toast('أهلاً ' + nm); location.hash = '#/'; render();
+          splash();
+          toast(linked ? 'أهلاً ' + nm + ' — حسابك مربوط بكود ' + code : 'أهلاً ' + nm + ' — كودك ' + code);
+          location.hash = '#/'; render();
         });
         return;
       }
@@ -4956,8 +5120,9 @@
   function debtsSnapshot() {
     var groups = {};
     debts().forEach(function (d) {
-      var key = digits(d.code || '') || ('n:' + (d.name || ''));
-      if (!groups[key]) groups[key] = { code: d.code || '', name: d.name || '', amount: 0, paid: 0, remaining: 0 };
+      var ccode = canonCode(d.code || '');
+      var key = digits(ccode) || ('n:' + (d.name || ''));
+      if (!groups[key]) groups[key] = { code: ccode || d.code || '', name: d.name || '', amount: 0, paid: 0, remaining: 0 };
       groups[key].amount += Number(d.amount || 0);
       groups[key].paid += debtPaid(d);
       groups[key].remaining += debtRemainingOf(d);
@@ -4975,6 +5140,62 @@
   function pushDebtsSnapshot() {
     try { if (window.OG_SHEET && window.OG_SHEET.debts) window.OG_SHEET.debts(debtsSnapshot()); } catch (e) {}
   }
+  /* ================= v139: شاشات ربط ودمج الأكواد ================= */
+  function renderLinkCustomer() {
+    var list = customers().slice().sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+    var codes = ledgerCodes();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">ربط عميل بكود</h1><p class="og-sub">اختار حساب عميل مسجل، واختار كوده من الدفتر، فيبقى كود واحد ورصيد واحد.</p>';
+    html += '<div class="og-note">' + ic('info') + '<span>أي مديونية على كود تاني للعميل ده هتتنقل على الكود اللي تختاره، والكود القديم يبقى مرجع ليه.</span></div>';
+    if (!list.length) {
+      html += '<div class="og-empty">مفيش عملاء مسجلين في التطبيق لسه.</div>';
+    } else {
+      html += '<div class="og-card og-pad" style="margin-top:14px"><div class="og-field"><label>كود الدفتر اللي هيرتبط</label>' +
+        '<select class="og-select" id="lk_code">' +
+        (codes.length ? codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('')
+                      : '<option value="">مفيش أكواد في الدفتر</option>') +
+        '</select></div>' +
+        '<div class="og-field"><label>أو اكتب كود جديد</label><input class="og-input" id="lk_code_manual" type="text" dir="ltr" placeholder="OG_0015"></div></div>';
+      list.forEach(function (c) {
+        var cur = customerCode(c);
+        html += '<div class="og-order-admin"><div class="og-spread"><div><b>' + esc(c.name || 'بدون اسم') + '</b>' +
+          '<div class="og-small og-muted"><span dir="ltr" data-latin>' + esc(digits(c.phone)) + '</span> · كود: <span dir="ltr" data-latin>' + esc(cur || '—') + '</span></div></div>' +
+          '<button class="og-mini-btn" data-act="link-code" data-phone="' + esc(c.phone) + '">اربط بالكود</button></div></div>';
+      });
+    }
+    html += '</div></main>';
+    return html;
+  }
+
+  function renderMergeCodes() {
+    var codes = ledgerCodes();
+    var m = merges();
+    var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">دمج كودين</h1><p class="og-sub">لو نفس العميل ظهر بكودين، اختار الكود اللي هيفضل والكود اللي هيتشال.</p>';
+    html += '<div class="og-note">' + ic('info') + '<span>المبالغ والمدفوعات وكل الحركات بتتنقل على الكود اللي هيفضل، ومفيش حاجة بتضيع.</span></div>';
+    if (codes.length < 2) {
+      html += '<div class="og-empty">محتاج كودين على الأقل في الدفتر عشان تدمج.</div>';
+    } else {
+      var opts = codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+      html += '<div class="og-card og-pad" style="margin-top:14px">' +
+        '<div class="og-field"><label>الكود اللي هيفضل</label><select class="og-select" id="mg_to">' + opts + '</select></div>' +
+        '<div class="og-field"><label>الكود اللي هيتشال</label><select class="og-select" id="mg_from">' + opts + '</select></div>' +
+        '<button class="og-btn og-btn--primary" data-act="merge-codes" type="button">ادمج الكودين</button></div>';
+    }
+    var keys = Object.keys(m);
+    if (keys.length) {
+      html += '<div class="og-section-title"><h2>عمليات دمج سابقة</h2></div>';
+      html += keys.map(function (k) {
+        return '<div class="og-order-admin"><div class="og-spread"><b><span dir="ltr" data-latin>' + esc(k) + '</span></b>' +
+          '<span class="og-pill og-pill--done">اتدمج في <span dir="ltr" data-latin>' + esc(canonCode(k)) + '</span></span></div></div>';
+      }).join('');
+    }
+    html += '</div></main>';
+    return html;
+  }
+
   function renderManagerDebts() {
     var list = debts().slice().sort(function (x, y) { return new Date(y.ts || 0) - new Date(x.ts || 0); });
     var snap = debtsSnapshot();
