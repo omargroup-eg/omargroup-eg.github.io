@@ -1056,3 +1056,7 @@ main.og-main .og-wrap{padding-bottom:26px}
 .og-live svg{width:15px;height:15px}
 .og-status-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .og-status-actions .og-btn{width:100%}
+/* v142: عزل اتجاه الأكواد (OG_0013) في الخانات والقوايم */
+.og-code-ltr{direction:ltr !important;unicode-bidi:isolate !important;text-align:center}
+select.og-code-ltr{text-align-last:center}
+.og-code-ltr option{direction:ltr;unicode-bidi:isolate}

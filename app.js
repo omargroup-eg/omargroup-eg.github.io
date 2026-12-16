@@ -1786,7 +1786,7 @@
       html += '<div class="og-section-title"><h2>مديونياتك</h2></div>';
       html += '<div class="og-card og-pad">' +
         '<div class="og-spread"><span class="og-small og-muted">الإجمالي</span><b>' + egp(dTot) + '</b></div>' +
-        '<div class="og-spread"><span class="og-small og-muted">اتحاسب عليه</span><b>' + egp(dPaid) + '</b></div>' +
+        '<div class="og-spread"><span class="og-small og-muted">المسدد</span><b>' + egp(dPaid) + '</b></div>' +
         '<div class="og-spread"><span class="og-small og-muted">المتبقي</span><b style="color:#C42439">' + egp(dTot - dPaid) + '</b></div>' +
         myDebts.map(function (d) {
           var rem = debtRemainingOf(d);
@@ -5152,11 +5152,11 @@
       html += '<div class="og-empty">مفيش عملاء مسجلين في التطبيق لسه.</div>';
     } else {
       html += '<div class="og-card og-pad" style="margin-top:14px"><div class="og-field"><label>كود الدفتر اللي هيرتبط</label>' +
-        '<select class="og-select" id="lk_code">' +
+        '<select class="og-select og-code-ltr" id="lk_code" dir="ltr">' +
         (codes.length ? codes.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('')
                       : '<option value="">مفيش أكواد في الدفتر</option>') +
         '</select></div>' +
-        '<div class="og-field"><label>أو اكتب كود جديد</label><input class="og-input" id="lk_code_manual" type="text" dir="ltr" placeholder="OG_0015"></div></div>';
+        '<div class="og-field"><label>أو اكتب كود جديد</label><input class="og-input og-code-ltr" id="lk_code_manual" type="text" dir="ltr" placeholder="OG_0015"></div></div>';
       list.forEach(function (c) {
         var cur = customerCode(c);
         html += '<div class="og-order-admin"><div class="og-spread"><div><b>' + esc(c.name || 'بدون اسم') + '</b>' +
