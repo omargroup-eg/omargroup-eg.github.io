@@ -926,3 +926,22 @@ body{
   color:#8A90A8;font-size:13px;pointer-events:none}
 .og-date:not(.has-val)::-webkit-datetime-edit{color:transparent}
 .og-date:focus + .og-dateph,.og-date.has-val + .og-dateph{display:none}
+/* v127: تخطيط شاشة المديونيات الجديد */
+.og-debt-line{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#5A6382}
+.og-debt-line span{display:flex;flex-direction:column;gap:2px}
+.og-debt-line b{font-size:14px;color:var(--navy)}
+.og-debt-btns{display:flex;gap:8px;margin-top:10px}
+.og-fab{position:fixed;inset-inline-start:50%;transform:translateX(-50%);bottom:18px;z-index:60;
+  background:linear-gradient(140deg,#2A3490,#141C6E);color:#fff;border-radius:999px;padding:13px 22px;
+  font-weight:800;font-size:14px;box-shadow:0 18px 34px -18px rgba(20,28,110,.9);text-decoration:none}
+.og-fab:hover{color:#fff}
+body{padding-bottom:78px}
+/* v128: اختيارات طريقة السداد بشرح الأثر */
+.og-payopts{display:flex;flex-direction:column;gap:8px}
+.og-payopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;
+  background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85)}
+.og-payopt input{width:18px;height:18px;accent-color:#141C6E}
+.og-payopt span{display:flex;flex-direction:column;gap:2px}
+.og-payopt b{font-size:13.5px;color:var(--navy)}
+.og-payopt i{font-style:normal;font-size:11.5px;color:#6B7390}
+.og-payopt:has(input:checked){border-color:rgba(20,28,110,.45);background:rgba(255,255,255,.78)}
