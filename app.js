@@ -50,7 +50,7 @@
 
   /* ---------------- طبقة المزامنة (Firestore) ---------------- */
   var hydrating = false;
-  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1, 'og_payclaims_v1': 1 };
+  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1, 'og_payclaims_v1': 1, 'og_ops_v1': 1, 'og_notifs_v1': 1 };
   function isShop() {
     var r = (session() || {}).role;
     return r === 'staff' || r === 'supervisor' || r === 'manager';
@@ -62,6 +62,7 @@
       handovers: read('og_handovers_v1', []),
       machines: read('og_machines_v1', null),
       mlog: read('og_mlog_v1', []),
+      notifs: read('og_notifs_v1', []),
       savedAt: new Date().toISOString()
     };
   }
@@ -82,6 +83,7 @@
       if (p.handovers) write('og_handovers_v1', p.handovers);
       if (p.machines) write('og_machines_v1', p.machines);
       if (p.mlog) write('og_mlog_v1', p.mlog);
+      if (p.notifs) write('og_notifs_v1', p.notifs);
     } finally { hydrating = false; }
   }
   function cloudStart() {
@@ -121,6 +123,7 @@
     heart: '<path d="M12 20.3S4.8 16 4.8 10.9A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.2 2.9c0 5.1-7.2 9.4-7.2 9.4z"/>',
     gamepad: '<rect x="2.2" y="7" width="19.6" height="10" rx="4.4"/><path d="M7 10.2v3.6M5.2 12h3.6"/><circle cx="16.2" cy="11" r="1"/><circle cx="18.4" cy="13.4" r="1"/>',
     plane: '<path d="M10.4 20.8l2.2-6.1 8.4-4.4-1-2-9.2 3.2-4.2-5.2H4.3l2.1 6.2-3.9 2.1.9 2 4.9-1.1 1.2 5.3h.9z"/>',
+    ticket: '<path d="M3.5 8.2a2.2 2.2 0 0 1 0 4.4v3.2a1.6 1.6 0 0 0 1.6 1.6h13.8a1.6 1.6 0 0 0 1.6-1.6v-3.2a2.2 2.2 0 0 1 0-4.4V5a1.6 1.6 0 0 0-1.6-1.6H5.1A1.6 1.6 0 0 0 3.5 5v3.2z"/><path d="M14.2 4.2v2M14.2 9.4v2M14.2 14.4v2"/>',
     transfer: '<path d="M4 8.2h13.5l-3.2-3.2"/><path d="M20 15.8H6.5l3.2 3.2"/>',
     doc: '<path d="M6.5 2.8h7.2l4.3 4.3v14.1H6.5V2.8z"/><path d="M13.5 2.9v4.3h4.2"/><path d="M9.4 12.5h6M9.4 16h6"/>',
     bag: '<path d="M4.8 8h14.4l-1.1 12.2H5.9L4.8 8z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/>',
@@ -134,6 +137,8 @@
     install: '<path d="M12 3.5v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 19.5h15"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/>',
     user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20.4c0-3.6 3.2-5.8 7.2-5.8s7.2 2.2 7.2 5.8"/>',
+    bell: '<path d="M6.5 9.2a5.5 5.5 0 1 1 11 0c0 3.4 1.3 4.6 1.8 5.2H4.7c.5-.6 1.8-1.8 1.8-5.2Z"/><path d="M10 17.6a2 2 0 0 0 4 0"/>',
+    refresh: '<path d="M20 11.5a8 8 0 1 0-2.6 5.9"/><path d="M20 4.6v6.2h-6.2"/>',
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M4.6 7.9l1.9 1.1M17.5 15l1.9 1.1M4.6 16.1l1.9-1.1M17.5 9l1.9-1.1"/>',
     wallet: '<path d="M3.5 7.5h13.8a3.2 3.2 0 0 1 3.2 3.2v6.3a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V7.5z"/><path d="M3.5 7.5V6.2a2 2 0 0 1 2-2h9.6"/><circle cx="16.6" cy="13.4" r="1.1"/>',
     play: '<path d="M8 5.2 19 12 8 18.8V5.2z"/>',
@@ -142,7 +147,15 @@
     book: '<path d="M4.5 5.2c3-1.2 5.6-1.2 7.5 0 1.9-1.2 4.5-1.2 7.5 0v13.4c-3-1.2-5.6-1.2-7.5 0-1.9-1.2-4.5-1.2-7.5 0V5.2z"/><path d="M12 5.4v13.2"/>',
     trash: '<path d="M4.8 7h14.4"/><path d="M9.4 7V5.2h5.2V7"/><path d="M6.6 7l.9 12.8h9l.9-12.8"/>'
   };
+  var icSeq = 0;
   function ic(name, cls) {
+    var d3 = (window.OG_ICONS3D || {})[name];
+    if (d3) {
+      /* v101: كل أيقونة بتاخد معرّفات تدرج خاصة بيها، عشان التكرار ميخليش الأيقونة تطلع رمادي */
+      var n = '_' + (++icSeq);
+      var body = String(d3).replace(/(id="|url\(#)([A-Za-z0-9_-]+)/g, function (m, pre, id) { return pre + id + n; });
+      return '<svg class="og-i3d ' + (cls || '') + '" viewBox="0 0 48 48" aria-hidden="true">' + body + '</svg>';
+    }
     return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       (ICONS[name] || '') + '</svg>';
@@ -168,12 +181,12 @@
       id: 'bills', title: 'فواتير', icon: 'receipt',
       desc: 'أرضي · إنترنت · محمول',
       services: [
-        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', img: './icons/svc_mobile.svg?v=1', fields: [
+        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'sim', img: './icons/svc_mobile.svg?v=1', fields: [
           F('bundle', 'اسم الباقة أو فئتها', 'text', { placeholder: 'مثال: باقة ٢٠٠٠ دقيقة' }),
           F('target', 'رقم الموبايل', 'tel', { placeholder: '01xxxxxxxxx' }),
           F('amount', 'قيمة الباقة', 'amount', { optional: true })
         ]},
-        { id: 'landline-bill', name: 'دفع فاتورة أرضي', icon: 'receipt', fields: [
+        { id: 'landline-bill', name: 'دفع فاتورة أرضي', icon: 'doc', fields: [
           F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
@@ -196,11 +209,11 @@
           F('account', 'رقم العداد أو الاشتراك', 'text', { placeholder: 'رقم المشترك' }),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'water', name: 'مياه', icon: 'bolt', img: './icons/svc_water.svg?v=1', fields: [
+        { id: 'water', name: 'مياه', icon: 'drop', img: './icons/svc_water.svg?v=1', fields: [
           F('account', 'رقم الاشتراك', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]},
-        { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', img: './icons/svc_gas.svg?v=1', fields: [
+        { id: 'gas', name: 'غاز طبيعي', icon: 'flame', img: './icons/svc_gas.svg?v=1', fields: [
           F('account', 'رقم الاشتراك', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]}
@@ -273,7 +286,7 @@
       ]
     },
     {
-      id: 'tickets', title: 'تذاكر وتحويلات', icon: 'plane',
+      id: 'tickets', title: 'تذاكر وتحويلات', icon: 'ticket',
       desc: 'طيران · قطارات · تحويل فلوس',
       services: [
         { id: 'flight', name: 'تذاكر طيران', icon: 'plane', img: './icons/egyptair.png?v=2', fields: [
@@ -325,12 +338,12 @@
       id: 'products', title: 'منتجات', icon: 'bag',
       desc: 'سماعات، شواحن، بطاريات، اسكرينات',
       services: [
-        { id: 'earbuds', name: 'سماعات', icon: 'bag', kind: 'product' },
-        { id: 'charger', name: 'شواحن', icon: 'bag', kind: 'product' },
-        { id: 'battery', name: 'بطاريات', icon: 'bag', kind: 'product' },
-        { id: 'screen', name: 'اسكرينات', icon: 'bag', kind: 'product' },
-        { id: 'keyboard', name: 'كيبورد', icon: 'bag', kind: 'product' },
-        { id: 'mouse', name: 'ماوس', icon: 'bag', kind: 'product' }
+        { id: 'earbuds', name: 'سماعات', icon: 'headphones', kind: 'product' },
+        { id: 'charger', name: 'شواحن', icon: 'plug', kind: 'product' },
+        { id: 'battery', name: 'بطاريات', icon: 'battery', kind: 'product' },
+        { id: 'screen', name: 'اسكرينات', icon: 'screen', kind: 'product' },
+        { id: 'keyboard', name: 'كيبورد', icon: 'keyboard', kind: 'product' },
+        { id: 'mouse', name: 'ماوس', icon: 'mouse', kind: 'product' }
       ]
     },
     {
@@ -409,8 +422,14 @@
       out += '<div class="og-grp"><h2 class="og-grp-h">' + esc(g.title) + '</h2><div class="og-grp-grid">' +
         items.map(function (it) {
           var ed = svcEdits(), nm = (ed[it.key] && ed[it.key].name) || it.svc.name;
-          var vis = it.svc.img ? '<img src="' + it.svc.img + '" alt="">' : ic(it.svc.icon || it.cat.icon);
-          return '<a class="og-svc" href="#/svc/' + it.cat.id + '/' + it.svc.id + '"><span class="og-svc-ic">' + vis + '</span><b>' + esc(nm) + '</b></a>';
+          var D3 = window.OG_ICONS3D || {};
+          var d3n = D3[it.svc.icon] ? it.svc.icon : (D3[it.cat.icon] ? it.cat.icon : 'doc');
+          var brandImg = it.svc.img && it.svc.img.indexOf('tel_') >= 0;
+          var vis = brandImg ? '<img src="' + it.svc.img + '" alt="">'
+            : ((window.OG_ICONS3D && window.OG_ICONS3D[d3n]) ? ic(d3n)
+              : (it.svc.img ? '<img src="' + it.svc.img + '" alt="">' : ic(d3n)));
+          var dsc = it.svc.desc || it.cat.desc || '';
+          return '<a class="og-svc" href="#/svc/' + it.cat.id + '/' + it.svc.id + '"><span class="og-svc-ic">' + vis + '</span><b>' + esc(nm) + '</b>' + (dsc ? '<span class="og-svc-d">' + esc(dsc) + '</span>' : '') + '</a>';
         }).join('') + '</div></div>';
     });
     return out;
@@ -438,6 +457,14 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+  /* v104: أي رقم تليفون بيتبعت للشيت كنص، وبيرجّعله الصفر اللي بيتشال لما الرقم يتخزن كرقم */
+  function phoneText(v) {
+    var s = digits(v);
+    if (!s) return '';
+    if (/^1[0-9]{9}$/.test(s)) s = '0' + s;          /* 1012345678 ← 01012345678 */
+    else if (/^20[0-9]{10}$/.test(s)) s = '+' + s;    /* 201012345678 ← +201012345678 */
+    return s;
   }
   function digits(s) { return String(s || '').replace(/[\u0660-\u0669]/g, function (d) { return String(AR_DIGITS.indexOf(d)); }).replace(/[^0-9]/g, ''); }
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -592,7 +619,7 @@
     return '<header class="og-top"><div class="og-wrap">' +
       (opts.back ? actions : '') +
       '<a class="og-brand" href="#/">' +
-        '<img src="./icons/icon-192.png" alt="">' +
+        '<img src="' + esc(CFG.logo || './icons/logo-omar.svg') + '" alt="">' +
         '<div><b>' + esc(s.brand) + '</b><span>' + esc(s.tagline) + '</span></div>' +
       '</a>' +
       '<div class="og-top-actions"><span id="og-quran-bar" class="og-qbar"></span>' + right + '</div>' +
@@ -634,19 +661,24 @@
     var n = items.length;
     if (!n) return;
     var w = root.clientWidth || 360;
-    var R = Math.max(120, Math.min(340, w * 0.42));
+    var R = Math.max(112, Math.min(340, w * 0.34));
     var step = 360 / n;
     for (var i = 0; i < n; i++) {
       var a = (i * step + WHEEL.rot) * Math.PI / 180;
       var x = Math.sin(a) * R;
       var c = Math.cos(a);
       var el = items[i];
-      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
-      el.style.opacity = c > -0.2 ? (0.42 + 0.58 * Math.max(0, c)) : 0;
+      var sc = 0.84 + 0.06 * Math.max(0, c);
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0) scale(' + sc.toFixed(3) + ')';
+      el.style.opacity = c > -0.2 ? (0.72 + 0.28 * Math.max(0, c)) : 0;
       el.style.zIndex = String(100 + Math.round(c * 50));
     }
     var front = ((Math.round(-WHEEL.rot / step) % n) + n) % n;
     WHEEL.idx = front;
+    for (var fi = 0; fi < n; fi++) {
+      if (fi === front) items[fi].classList.add('is-front');
+      else items[fi].classList.remove('is-front');
+    }
     var dots = root.parentElement ? root.parentElement.querySelectorAll('.og-wheel-dots i') : [];
     for (var d = 0; d < dots.length; d++) dots[d].className = d === front ? 'on' : '';
   }
@@ -700,11 +732,19 @@
     }, true);
     window.addEventListener('resize', function () { wheelPos(root); });
   }
+  function wheelIcons(c) {
+    var svcs = c.services.filter(function (x) { return !x.soon; }).slice(0, 4);
+    return svcs.map(function (sv) {
+      return sv.img
+        ? '<img src="' + sv.img + '" alt="">'
+        : '<span class="og-wi-svg">' + ic(sv.icon || c.icon) + '</span>';
+    }).join('');
+  }
   function wheelHTML() {
     var cats = CATS.slice(0, 6);
     return '<div class="og-wheel">' + cats.map(function (c) {
       return '<a class="og-wheel-item" href="#/cat/' + c.id + '">' +
-        '<span class="og-wi-ic">' + ic(c.icon) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
+        '<span class="og-wi-ic og-wi-ic--multi">' + wheelIcons(c) + '</span><b>' + c.title + '</b><span>' + (c.desc || '') + '</span></a>';
     }).join('') + '</div>' +
       '<div class="og-wheel-dots">' + cats.map(function () { return '<i></i>'; }).join('') + '</div>';
   }
@@ -742,6 +782,40 @@
     return html;
   }
 
+
+  function dateCard() {
+    var now = new Date();
+    var months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var dnames = ['أحد','اثن','ثلا','أربع','خمي','جمع','سبت'];
+    var h = now.getHours(), mi = now.getMinutes();
+    var h12 = h % 12; if (!h12) h12 = 12;
+    var suf = h < 12 ? 'ص' : 'م';
+    var hijri = '';
+    try { hijri = new Intl.DateTimeFormat('ar-EG-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(now); } catch (e) {}
+    var strip = '';
+    for (var i = -3; i <= 3; i++) {
+      var d = new Date(now.getTime() + i * 86400000);
+      strip += '<div class="og-dc-day' + (i === 0 ? ' is-today' : '') + '"><span>' + dnames[d.getDay()] + '</span><b>' + arDigits(d.getDate()) + '</b></div>';
+    }
+    return '<section class="og-dcard" aria-label="التاريخ والوقت">' +
+      '<svg class="og-dc-wave" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 92 C 70 62 150 118 300 74" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/></svg>' +
+      '<div class="og-dc-top">' +
+        '<div class="og-dc-seg"><b>أسبوعي</b><span>شهري</span></div>' +
+        '<button class="og-dc-set" type="button" aria-label="إعدادات">' + ic('gear') + '</button>' +
+      '</div>' +
+      '<div class="og-dc-main">' +
+        '<div class="og-dc-month">' + months[now.getMonth()] + '</div>' +
+        '<div class="og-dc-day">' + arDigits(now.getDate()) + '</div>' +
+      '</div>' +
+      '<div class="og-dc-sub">' + arDigits(now.getFullYear()) + ' · ' + (hijri ? hijri + ' هـ' : '') + '</div>' +
+      '<div class="og-dc-clock"><b dir="ltr">' + arDigits(h12) + ':' + arDigits(mi < 10 ? '0' + mi : mi) + '</b><span>' + suf + '</span></div>' +
+      '<div class="og-dc-week">' + strip + '</div>' +
+      '<div class="og-dc-foot">' +
+        '<span class="og-dc-note">' + ic('note') + ' أضف ملاحظة…</span>' +
+        '<a class="og-dc-new" href="#/new">+ عملية جديدة</a>' +
+      '</div>' +
+    '</section>';
+  }
   function renderHome(query) {
     var s = settings();
     var ses = session();
@@ -762,9 +836,11 @@
         '<span class="og-chip-meta">مرافق</span>' +
         '<span class="og-chip-meta">تحويل أموال</span>' +
         '<span class="og-chip-meta">منتجات</span>' +
-      '</div></section>';
+      '</div>' +
+      '<div class="og-hero-art" aria-hidden="true"><span>' + ic('phone') + '</span><span>' + ic('receipt') + '</span><span>' + ic('bolt') + '</span></div>' +
+      '</section>';
 
-    html += wheelHTML();
+    html += '<div class="og-duo">' + wheelHTML() + dateCard() + '</div>';
 
     html += '<div class="og-search">' + ic('search') +
       '<input id="q" type="search" placeholder="دوّر على خدمة… مثال: شحن، كهرباء، إيربودز" value="' + esc(q) + '" autocomplete="off">' +
@@ -796,7 +872,7 @@
         '</div>';
     }
 
-    html += groupsHTML();
+    html += '<section class="og-glass"><span class="og-glass-glint"></span>' + groupsHTML() + '</section>';
 
     if (!isStandalone()) {
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
@@ -1455,9 +1531,9 @@
     html += '<div class="og-gate">';
     html += '<img class="og-gate-logo" src="' + esc(CFG.logo || './icons/logo-icon.png') + '" alt="' + esc(settings().brand) + '">';
     html += '<div class="og-doors">' +
-      '<a class="og-door" href="#/staff"><span class="og-door-ic">' + ic('user') + '</span><b>موظف</b></a>' +
-      '<a class="og-door" href="#/customer"><span class="og-door-ic">' + ic('bag') + '</span><b>عميل</b></a>' +
-      '<a class="og-door" href="#/manager"><span class="og-door-ic">' + ic('gear') + '</span><b>المدير</b></a>' +
+      '<a class="og-door" href="#/staff"><span class="og-door-ic">' + ic('staff') + '</span><b>موظف</b></a>' +
+      '<a class="og-door" href="#/customer"><span class="og-door-ic">' + ic('customer') + '</span><b>عميل</b></a>' +
+      '<a class="og-door" href="#/manager"><span class="og-door-ic">' + ic('manager') + '</span><b>المدير</b></a>' +
       '</div>';
     if (!isStandalone()) {
       html += '<button class="og-install" data-act="install" type="button">' + ic('install') +
@@ -1734,7 +1810,9 @@
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<div class="og-spread"><div><h1 class="og-h1">طلبات العملاء</h1>' +
       '<p class="og-sub">أهلاً ' + esc(ses.name || '') + '، نفّذ الطلب وعلّمه «تم».</p></div>' +
-      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' + ic('gear') + 'المدير</a></div>';
+      '<span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' + ic('refresh') + 'إعادة تهيئة</a>' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' + ic('gear') + 'المدير</a></span></div>';
     html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news.length + '</b></div>' +
       '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div></div>';
@@ -1756,17 +1834,17 @@
         '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
     }
     html += sect('البيع والطلبات',
-      tile('#/staff/op-new','bolt','عملية جديدة','كل العمليات من شاشة واحدة', true) +
-      tile('#/staff/service','receipt','خدمات عامة','فاتورة أو خدمة حكومية') +
-      tile('#/staff/vf','phone','فودافون كاش','شراء وبيع · فودافون كاش وإنستاباي') +
-      tile('#/staff/credit','receipt','شحن آجل','طلب آجل باسم اللي خده'));
+      tile('#/staff/op-new','fix','عملية جديدة','كل العمليات من شاشة واحدة', true) +
+      tile('#/staff/service','doc','خدمات عامة','فاتورة أو خدمة حكومية') +
+      tile('#/staff/vf','sim','فودافون كاش','شراء وبيع · فودافون كاش وإنستاباي') +
+      tile('#/staff/credit','book','شحن آجل','طلب آجل باسم اللي خده'));
     html += sect('الكاش والوردية',
-      tile('#/staff/cashout','transfer','مصروفات يومية','كاش خرج من الدرج') +
-      tile('#/staff/advance','transfer','تحصيل سلفة','فلوس رجعت من سلفة') +
-      tile('#/staff/settle','check','تسجيل سداد', openCredits().length + ' آجل مفتوح') +
-      tile('#/staff/payments','check','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد'));
+      tile('#/staff/cashout','wallet','مصروفات يومية','كاش خرج من الدرج') +
+      tile('#/staff/advance','coins','تحصيل سلفة','فلوس رجعت من سلفة') +
+      tile('#/staff/settle','receipt','تسجيل سداد', openCredits().length + ' آجل مفتوح') +
+      tile('#/staff/payments','shield','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد'));
     html += sect('الخدمات والأرصدة',
-      tile('#/staff/balances','wallet','أرصدة الخدمات','رصيد كل خدمة بعد الحركة'));
+      tile('#/staff/balances','chart','أرصدة الخدمات','رصيد كل خدمة بعد الحركة'));
     html += '<a class="og-cash-tile" href="#/staff/ops">' +
       '<span class="og-cash-tile-top"><b>عمليات الكاش النهاردة</b><span>' + opsOfDay(new Date()).length + ' عملية</span></span>' +
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
@@ -1829,6 +1907,43 @@
     });
   }
 
+
+  /* v100: تصدير Excel (CSV بترميز UTF-8 مع BOM عشان العربي يفتح صح) */
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function exportExcel() {
+    var rows = [];
+    rows.push(['النوع', 'المعرف', 'التاريخ', 'العميل', 'الموبايل', 'الخدمة', 'المبلغ', 'العمولة', 'الإجمالي', 'الحالة', 'الموظف', 'ملاحظات']);
+    orders().forEach(function (o) {
+      rows.push(['طلب', o.id, fmtDate(o.ts), (o.customer || {}).name || '', (o.customer || {}).phone || '',
+        o.serviceName || '', o.amount || 0, o.commission || 0, o.total || 0,
+        o.status === 'done' ? 'منفذ' : (o.status === 'cancel' ? 'ملغي' : 'جديد'),
+        o.executedBy || '', o.note || '']);
+    });
+    ops().forEach(function (x) {
+      rows.push(['عملية كاش', x.id, fmtDate(x.ts), x.customer || '', x.phone || '', x.service || '',
+        x.amount || 0, x.commission || 0, x.amount || 0,
+        (OP_TYPES[x.type] || {}).label || x.type, x.employee || '', x.note || '']);
+    });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var d = new Date();
+    var name = 'omar-group-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.csv';
+    if (window.navigator && window.navigator.msSaveBlob) { window.navigator.msSaveBlob(blob, name); }
+    else {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    toast('تم تصدير ' + (rows.length - 1) + ' سطر لملف Excel');
+  }
+
   function renderManagerHome() {
     var all = orders();
     var news = all.filter(function (o) { return o.status === 'new'; }).length;
@@ -1840,7 +1955,12 @@
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<div class="og-spread"><div><h1 class="og-h1">لوحة المدير</h1>' +
       '<p class="og-sub">كل الطلبات اللي جت واتنفذت، ومين نفّذها.</p></div>' +
-      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' + ic('gear') + 'الإعدادات</a></div>';
+      '<span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+      '<a class="og-btn og-btn--ghost og-btn--sm og-bell" href="#/manager/notifs">' + ic('bell') + 'الإشعارات' +
+        (unreadNotifs() ? '<i class="og-bell-n">' + arDigits(unreadNotifs()) + '</i>' : '') + '</a>' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' + ic('refresh') + 'إعادة تهيئة</a>' +
+      '<button class="og-btn og-btn--ghost og-btn--sm" data-act="export-excel" type="button">' + ic('chart') + 'تصدير Excel</button>' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' + ic('gear') + 'الإعدادات</a></span></div>';
     html += '<div class="og-banner" style="margin-top:14px">' + ic('info') +
       '<div>رقم واتساب استقبال الطلبات: <code data-latin>+' + esc(digits(s.whatsapp)) + '</code>' +
       (digits(s.whatsapp) === digits(CFG.whatsapp || '') ? '، الرقم مؤقت (من إعدادات التطبيق).' : '، متغيّر على الجهاز ده.') +
@@ -1854,15 +1974,15 @@
     html += fixturesCard();
     html += prayerCard();
     html += sect('الإدارة',
-      tile('#/manager/employees','user','الموظفين والأكواد','إضافة موظف وباسورداته') +
-      tile('#/manager/accounts','receipt','الحسابات','بند بند: كاش وآجل') +
-      tile('#/manager/audit','check','سجل التعديلات','كل تعديل ومين عمله') +
-      tile('#/manager/disputes','receipt','اعتراضات العملاء', openDisputes().length + ' مستني رد') +
-      tile('#/manager/payments','check','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد') +
-      tile('#/manager/paynumbers','wallet','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي'));
+      tile('#/manager/employees','staff','الموظفين والأكواد','إضافة موظف وباسورداته') +
+      tile('#/manager/accounts','orders','الحسابات','بند بند: كاش وآجل') +
+      tile('#/manager/audit','lock','سجل التعديلات','كل تعديل ومين عمله') +
+      tile('#/manager/disputes','bell','اعتراضات العملاء', openDisputes().length + ' مستني رد') +
+      tile('#/manager/payments','transfer','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد') +
+      tile('#/manager/paynumbers','phone','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي'));
     html += sect('الكاش والعهد',
-      tile('#/manager/handover','transfer','تسليم نقد','عهدة للمحل') +
-      tile('#/handovers','check','العهد','تأكيد الاستلام'));
+      tile('#/manager/handover','coins','تسليم نقد','عهدة للمحل') +
+      tile('#/handovers','clipboard','العهد','تأكيد الاستلام'));
     html += sect('الخدمات والأرصدة',
       tile('#/machines','bolt','أرصدة الماكينات','تحديث الأرصدة'));
     html += '<div class="og-search" style="margin:6px 0 12px">' + ic('search') +
@@ -2129,14 +2249,40 @@
     }, o);
     if (rec.channel == null && rec.type !== 'credit') rec.channel = 'drawer';
     var amt0 = Number(rec.amount || 0);
-    if (rec.cashDelta == null) rec.cashDelta = rec.dir === 'out' ? -amt0 : (rec.dir === 'in' ? amt0 : 0);
+    var ch0 = channelById(rec.channel);
+    var onCash = (!ch0 || ch0.kind === 'cash');
+    /* v93: الخزنة اللي العملية بتمر عليها هي اللي بتتحرك بس.
+       الدرج مبيتحركش لو العملية على محفظة، والمحفظة بتزيد بالداخل وتنقص بالخارج. */
+    if (rec.cashDelta == null) {
+      rec.cashDelta = onCash ? (rec.dir === 'out' ? -amt0 : (rec.dir === 'in' ? amt0 : 0)) : 0;
+    }
     if (rec.channelDelta == null) {
-      var ch = channelById(rec.channel);
-      if (!ch || ch.kind === 'cash') rec.channelDelta = 0;
-      else if (ch.kind === 'machine') rec.channelDelta = rec.dir === 'in' ? -amt0 : 0;
-      else rec.channelDelta = 0;
+      rec.channelDelta = onCash ? 0 : (rec.dir === 'out' ? -amt0 : (rec.dir === 'in' ? amt0 : 0));
     }
     var l = ops(); l.unshift(rec); saveOps(l);
+    /* v93: ترحيل للشيت بعد الحفظ (لو الرابط متظبط) */
+    try {
+      if (window.OG_SHEET) {
+        var deferred = 0;
+        if (rec.type === 'credit') deferred = amt0;
+        else if (rec.type === 'settle') deferred = -amt0;
+        window.OG_SHEET.op({
+          id: rec.id, ts: rec.ts, opType: rec.type,
+          customerName: rec.customer || '', customerPhone: phoneText(rec.phone),
+          amount: amt0, fee: Number(rec.commission || 0),
+          drawerDelta: Number(rec.cashDelta || 0),
+          walletDelta: Number(rec.channelDelta || 0),
+          deferredDelta: deferred,
+          staffName: rec.employee || '', note: rec.note || ''
+        });
+        window.OG_SHEET.balance({
+          drawer: channelBalance('drawer').now,
+          wallet: channels().filter(function (c) { return c.kind !== 'cash'; })
+            .reduce(function (t, c) { return t + channelBalance(c.id).now; }, 0),
+          deferred: orders().reduce(function (t2, o2) { return t2 + (o2.paid === false ? creditRemaining(o2) : 0); }, 0)
+        });
+      }
+    } catch (e) {}
     return rec;
   }
   function sameDay(iso, d) {
@@ -3083,7 +3229,9 @@
     var ses = session();
     var role = ses ? (ses.role || 'customer') : null;
     var html;
-    if (view === 'quran') {
+    if (view === 'reset') {
+      html = (role === 'manager' || role === 'staff' || role === 'supervisor') ? renderReset() : renderGate();
+    } else if (view === 'quran') {
       html = renderQuran();
     } else if (view === 'manager' || view === 'admin') {
       if (role !== 'manager') {
@@ -3099,6 +3247,7 @@
       else if (parts[1] === 'balances') html = renderBalances();
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
+      else if (parts[1] === 'notifs') html = renderManagerNotifs();
       else if (parts[1] === 'handover') html = renderHandoverForm();
       else html = renderManagerHome();
     } else if (view === 'supervisor') {
@@ -3514,14 +3663,38 @@
     if (a === 'status') {
       var id = act.getAttribute('data-id'), val = act.getAttribute('data-val');
       var who = (session() || {}).name || '';
+      var target = null;
       var list = orders().map(function (o) {
         if (o.id === id) {
           o.status = val;
           if (val === 'done') { o.executedBy = who; o.executedAt = nowISO(); }
+          target = o;
         }
         return o;
       });
       saveOrders(list);
+      /* v93: تنفيذ الطلب بيسجل العملية أوتوماتيك مرة واحدة بس، مربوطة بالطلب */
+      if (val === 'done' && target) {
+        var already = ops().some(function (x) { return x.orderId === id; });
+        if (already) {
+          toast('العملية مسجلة قبل كده على الطلب ده، مش هتتكرر');
+        } else {
+          /* v96: كل طلب من شاشة العميل آجل. التنفيذ بيسجل في دفتر الآجل بس،
+             من غير أي حركة على الدرج أو المحفظة. التحصيل بعدين من «تسجيل سداد». */
+          addOp({
+            type: 'credit',
+            customer: (target.customer || {}).name || 'عميل',
+            phone: (target.customer || {}).phone || '',
+            service: target.serviceName || '',
+            catTitle: target.catTitle || '',
+            amount: Number(target.total != null ? target.total : (target.amount || 0)),
+            commission: Number(target.commission || 0),
+            note: 'تنفيذ طلب ' + id,
+            orderId: id,
+            dir: 'none'
+          });
+        }
+      }
       toast(val === 'done' ? 'تم تعليم الطلب كمنفّذ' : val === 'cancel' ? 'الطلب اتلغى' : 'الطلب رجع جديد');
       render();
       return;
@@ -3537,6 +3710,10 @@
       render();
       return;
     }
+    if (a === 'export-excel') { exportExcel(); return; }
+    if (a === 'reset-step2') { RESET_STEP = 2; render(); return; }
+    if (a === 'reset-cancel') { RESET_STEP = 1; location.hash = '#/'; render(); return; }
+    if (a === 'reset-do') { doReset(); return; }
     if (a === 'logout') {
       saveSession(null);
       if (window.OGCloud) { try { window.OGCloud.signOut(); } catch (e) {} }
@@ -4180,8 +4357,137 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+        try { reg.update(); } catch (e) {}
+      }).catch(function () {});
     });
+  }
+
+  /* ================= v106: إعادة التهيئة + إشعارات المدير ================= */
+  var NOTK = 'og_notifs_v1';
+  var RESET_STEP = 1;
+  function notifs() { return read(NOTK, []) || []; }
+  function saveNotifs(l) { write(NOTK, (l || []).slice(0, 300)); }
+  function unreadNotifs() { return notifs().filter(function (n) { return !n.read; }).length; }
+  function pushNotif(n) {
+    var l = notifs();
+    var rec = Object.assign({
+      id: 'N-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+      ts: nowISO(), read: false
+    }, n || {});
+    l.unshift(rec); saveNotifs(l); return rec;
+  }
+  function markNotifsRead() {
+    var l = notifs(), changed = false;
+    l.forEach(function (n) { if (!n.read) { n.read = true; changed = true; } });
+    if (changed) saveNotifs(l);
+  }
+  function arDateTime(iso) {
+    try {
+      var d = new Date(iso);
+      var date = arDigits(d.getDate()) + ' ' + (AR_MONTHS[d.getMonth()] || '') + ' ' + arDigits(d.getFullYear());
+      var t = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      return date + ' · ' + arDigits(t);
+    } catch (e) { return ''; }
+  }
+  function resetSnapshot() {
+    var wallets = 0;
+    channels().filter(function (c) { return c.kind !== 'cash'; }).forEach(function (c) {
+      wallets += channelBalance(c.id).now;
+    });
+    return {
+      ops: ops().length,
+      orders: orders().length,
+      claims: claims().length,
+      drawer: channelBalance('drawer').now,
+      wallets: Math.round(wallets * 100) / 100
+    };
+  }
+  function renderReset() {
+    var ses = session() || {};
+    var snap = resetSnapshot();
+    var html = topbar({ back: true });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">إعادة تهيئة</h1>';
+    html += '<p class="og-sub">بترجّع كل حسابات التطبيق لأصفار نضيفة قبل بداية الشغل.</p>';
+    if (RESET_STEP === 1) {
+      html += '<div class="og-note og-resetwarn">' +
+        '<b>تحذير قبل ما تكمّل</b>' +
+        'العملية دي بتصفّر كل حاجة جوه التطبيق: قايمة العمليات، دفتر الآجل، رصيد الدرج، أرصدة المحافظ والخدمات، والطلبات المعلقة. ' +
+        'مفيش رجوع بعد التأكيد، والصفوف القديمة بتفضل محفوظة في الشيت.</div>';
+      html += '<div class="og-stats">' +
+        '<div class="og-stat"><span>عمليات</span><b>' + arDigits(snap.ops) + '</b></div>' +
+        '<div class="og-stat"><span>طلبات</span><b>' + arDigits(snap.orders) + '</b></div>' +
+        '<div class="og-stat"><span>درج</span><b style="font-size:16px">' + egp(snap.drawer) + '</b></div>' +
+        '<div class="og-stat"><span>محافظ</span><b style="font-size:16px">' + egp(snap.wallets) + '</b></div>' +
+        '</div>';
+      html += '<button class="og-btn og-btn--primary" data-act="reset-step2" type="button" style="margin-top:14px">فاهم، كمّل</button>';
+    } else {
+      html += '<div class="og-note og-resetwarn">' +
+        'الخطوة الأخيرة: اكتب كلمة <b>تصفير</b> في الخانة اللي تحت، وبعدها اضغط الزرار الأحمر.</div>';
+      html += '<div class="og-field"><label>كلمة التأكيد</label>' +
+        '<input class="og-input" id="rst_word" autocomplete="off" placeholder="تصفير"><div class="og-err" id="err_rst" hidden></div></div>';
+      html += '<button class="og-btn og-btn--primary" data-act="reset-do" type="button" style="background:linear-gradient(140deg,#C42439,#9E1B2E)!important;border-color:transparent">إعادة تهيئة نهائية</button>';
+      html += '<button class="og-btn og-btn--ghost" data-act="reset-cancel" type="button" style="margin-top:8px">إلغاء</button>';
+    }
+    html += '</div></main>';
+    return html;
+  }
+  function doReset() {
+    var wordEl = document.getElementById('rst_word');
+    var word = wordEl ? String(wordEl.value || '').trim() : '';
+    if (word !== 'تصفير') {
+      var e = document.getElementById('err_rst');
+      if (e) { e.hidden = false; e.textContent = 'اكتب كلمة التأكيد زي ما هي: تصفير'; }
+      if (wordEl) { wordEl.classList.add('is-err'); wordEl.focus(); }
+      return;
+    }
+    var ses = session() || {};
+    var snap = resetSnapshot();
+    /* صفر كل حاجة: العمليات، الطلبات، دفتر الآجل، أرصدة الخدمات، الطلبات المعلقة */
+    saveOps([]);
+    saveOrders([]);
+    write(CLAIMK, []);
+    write('og_shifts_v1', {});
+    var rec = {
+      id: 'R-' + Date.now(), ts: nowISO(),
+      by: ses.name || 'المدير', code: ses.code || '', role: ses.role || 'manager',
+      removedOps: snap.ops, removedOrders: snap.orders,
+      drawerBefore: snap.drawer, walletsBefore: snap.wallets
+    };
+    try { if (window.OG_SHEET && window.OG_SHEET.reset) window.OG_SHEET.reset(rec); } catch (err) {}
+    if (ses.role !== 'manager') {
+      pushNotif({
+        title: 'الموظف ' + (ses.name || '') + ' عمل إعادة تهيئة',
+        body: 'التاريخ والوقت: ' + arDateTime(rec.ts) + ' · رقم الموظف: ' + (ses.code || '—') +
+              ' · اتشال ' + arDigits(snap.ops) + ' عملية و' + arDigits(snap.orders) + ' طلب.',
+        kind: 'reset', by: ses.name || '', code: ses.code || '', at: rec.ts
+      });
+    }
+    RESET_STEP = 1;
+    toast('تمت إعادة التهيئة، كل الأرصدة بقت صفر');
+    location.hash = '#/';
+    render();
+  }
+  function renderManagerNotifs() {
+    var list = notifs();
+    markNotifsRead();
+    var html = topbar({ back: true });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">الإشعارات</h1>';
+    html += '<p class="og-sub">كل إشعارات الإدارة، وبتتزامن مع أجهزة المدير.</p>';
+    if (!list.length) {
+      html += '<div class="og-empty">مفيش إشعارات لحد دلوقتي.</div>';
+    } else {
+      html += '<div class="og-list">' + list.map(function (n) {
+        return '<div class="og-notif">' +
+          '<b>' + esc(n.title || '') + '</b>' +
+          '<span>' + esc(n.body || '') + '</span>' +
+          '<i>' + arDateTime(n.ts) + '</i></div>';
+      }).join('') + '</div>';
+    }
+    html += '</div></main>';
+    return html;
   }
 
   boot();
