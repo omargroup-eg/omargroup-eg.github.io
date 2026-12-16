@@ -1060,3 +1060,66 @@ main.og-main .og-wrap{padding-bottom:26px}
 .og-code-ltr{direction:ltr !important;unicode-bidi:isolate !important;text-align:center}
 select.og-code-ltr{text-align-last:center}
 .og-code-ltr option{direction:ltr;unicode-bidi:isolate}
+/* ================= v144: عمود بعرض موبايل في نص الشاشة + خانات مضغوطة ================= */
+:root{--wrap:480px}
+.og-wrap,.og-wrap--narrow{max-width:480px !important;padding-inline:14px !important}
+.og-top .og-wrap{max-width:480px !important}
+.og-main{padding:10px 0 22px !important}
+.og-h1{font-size:20px !important;margin:2px 0 4px !important}
+.og-sub{font-size:12.5px !important;margin-bottom:8px !important}
+.og-section-title{margin:14px 0 8px !important}
+.og-sect{margin-bottom:10px !important}
+.og-form,.og-settings{gap:10px !important;margin-top:10px !important}
+.og-field label,.og-label{font-size:12.5px !important;margin-bottom:4px !important}
+.og-field .og-hint{font-size:11px !important;margin-top:4px !important}
+.og-input,.og-select,.og-textarea{padding:9px 11px !important;border-radius:10px !important;font-size:13.5px !important}
+.og-textarea{min-height:60px !important}
+/* كل خانة على قد اللي بيتكتب فيها */
+.og-field input[type="tel"],.og-field input[type="date"],
+.og-field input[inputmode="numeric"],.og-field input[inputmode="decimal"]{max-width:190px}
+.og-field input#cu_pass,.og-field input#cu_pass2{max-width:240px !important}
+.og-field input#cu_name,.og-field input#cr_name,.og-field input#db_name,.og-field input#emp_name{max-width:100%}
+.og-input#lk_code_manual{max-width:190px}
+.og-amount-wrap{max-width:280px}
+.og-card,.og-pad{padding:11px !important}
+.og-card.og-pad{padding:11px !important}
+.og-stats{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;margin:10px 0 !important}
+.og-stat{padding:8px 10px !important;border-radius:10px !important}
+.og-stat span{font-size:11px !important}
+.og-stat b{font-size:15px !important}
+.og-navtiles{gap:8px !important}
+.og-tile{padding:10px !important;border-radius:12px !important}
+.og-btn{padding:12px 14px !important;font-size:14px !important;border-radius:12px !important}
+.og-btn--sm{padding:8px 12px !important;font-size:12.5px !important}
+.og-cta-bar{padding:8px 0 calc(8px + env(safe-area-inset-bottom)) !important}
+.og-filters{gap:6px !important;margin:6px 0 10px !important}
+.og-chip{padding:6px 11px !important;font-size:12px !important}
+.og-rowline{padding:8px 0 !important;font-size:13px !important}
+.og-oc{margin-bottom:6px !important}
+.og-oc-row{grid-template-columns:minmax(0,1fr) auto auto !important;
+  grid-template-areas:"t pill amt" "meta meta btn" !important;gap:5px 8px !important;padding:8px 10px !important}
+.og-oc-t{font-size:13px !important}
+.og-oc-meta{font-size:11px !important}
+.og-oc-amt{font-size:13px !important}
+.og-ocard{padding:9px 11px !important;margin-bottom:7px !important;border-radius:11px !important}
+.og-order-admin{padding:10px 12px !important;margin-bottom:8px !important}
+.og-newbar{padding:9px 11px !important;margin:10px 0 8px !important}
+.og-newbar-ic{width:34px !important;height:34px !important}
+.og-notif{padding:9px 11px !important;margin-bottom:7px !important}
+.og-code{font-size:14px !important;padding:6px 12px !important}
+.og-debt{padding:12px 14px !important}
+.og-debt b{font-size:22px !important}
+.og-empty{padding:26px 14px !important}
+.og-main{border-radius:24px 24px 20px 20px !important}
+.og-top{padding:8px 0 !important}
+.og-brand b{font-size:14px !important}
+.og-brand span{font-size:10.5px !important}
+.og-brand img{width:30px !important;height:30px !important}
+.og-dcard,.og-wheel{max-width:100% !important}
+.og-grp-grid,.og-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+@media(min-width:640px){.og-grid,.og-grp-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media(min-width:960px){.og-grid,.og-grp-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+.og-navtiles{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+@media(min-width:640px){.og-navtiles{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+.og-settings .og-sec{margin-top:8px !important}
+.og-payrow{grid-template-columns:1fr !important;gap:8px !important}
