@@ -86,7 +86,7 @@
   function pull() {
     var u = cfgUrl();
     if (!u) return Promise.reject(new Error('no-url'));
-    var url = u + (u.indexOf('?') >= 0 ? '&' : '?') + 'type=snapshot&t=' + Date.now();
+    var url = u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
     return fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' })
       .then(function (res) {
         return res.text().then(function (txt) {
