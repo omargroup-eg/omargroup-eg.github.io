@@ -165,8 +165,32 @@
       ]
     },
     {
-      id: 'bills', title: 'فواتير ومرافق', icon: 'receipt',
-      desc: 'كهربا · مياه · غاز · إنترنت وأرضي',
+      id: 'bills', title: 'فواتير', icon: 'receipt',
+      desc: 'أرضي · إنترنت · محمول',
+      services: [
+        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', img: './icons/svc_mobile.svg?v=1', fields: [
+          F('bundle', 'اسم الباقة أو فئتها', 'text', { placeholder: 'مثال: باقة ٢٠٠٠ دقيقة' }),
+          F('target', 'رقم الموبايل', 'tel', { placeholder: '01xxxxxxxxx' }),
+          F('amount', 'قيمة الباقة', 'amount', { optional: true })
+        ]},
+        { id: 'landline-bill', name: 'دفع فاتورة أرضي', icon: 'receipt', fields: [
+          F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        ]},
+        { id: 'landline-renew', name: 'تليفون أرضي', icon: 'receipt', fields: [
+          F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
+          F('amount', 'قيمة الاشتراك', 'amount', { optional: true })
+        ]},
+        { id: 'internet', name: 'فاتورة إنترنت', icon: 'wifi', img: './icons/svc_mobile.svg?v=1', fields: [
+          F('entity', 'الشركة', 'select', { options: ['وي', 'أورنج', 'فودافون', 'اتصالات', 'شركة أخرى'] }),
+          F('account', 'رقم الخط أو الحساب', 'text', {}),
+          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
+        ]}
+      ]
+    },
+    {
+      id: 'utilities', title: 'مرافق', icon: 'bolt',
+      desc: 'كهرباء · مياه · غاز',
       services: [
         { id: 'elec', name: 'كهرباء', icon: 'bolt', img: './icons/svc_elec.svg?v=1', fields: [
           F('account', 'رقم العداد أو الاشتراك', 'text', { placeholder: 'رقم المشترك' }),
@@ -178,24 +202,6 @@
         ]},
         { id: 'gas', name: 'غاز طبيعي', icon: 'bolt', img: './icons/svc_gas.svg?v=1', fields: [
           F('account', 'رقم الاشتراك', 'text', {}),
-          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
-        ]},
-        { id: 'mobile-bundle', name: 'تجديد باقة', icon: 'phone', img: './icons/svc_mobile.svg?v=1', fields: [
-          F('bundle', 'اسم الباقة أو فئتها', 'text', { placeholder: 'مثال: باقة ٢٠٠٠ دقيقة' }),
-          F('target', 'رقم الموبايل', 'tel', { placeholder: '01xxxxxxxxx' }),
-          F('amount', 'قيمة الباقة', 'amount', { optional: true })
-        ]},
-        { id: 'landline-renew', name: 'تليفون أرضي', icon: 'receipt', fields: [
-          F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
-          F('amount', 'قيمة الاشتراك', 'amount', { optional: true })
-        ]},
-        { id: 'landline-bill', name: 'دفع فاتورة أرضي', icon: 'receipt', fields: [
-          F('target', 'رقم التليفون الأرضي', 'landline', { placeholder: '02xxxxxxxx' }),
-          F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
-        ]},
-        { id: 'internet', name: 'فاتورة إنترنت', icon: 'wifi', img: './icons/svc_mobile.svg?v=1', fields: [
-          F('entity', 'الشركة', 'select', { options: ['وي', 'أورنج', 'فودافون', 'اتصالات', 'شركة أخرى'] }),
-          F('account', 'رقم الخط أو الحساب', 'text', {}),
           F('amount', 'قيمة الفاتورة', 'amount', { optional: true })
         ]}
       ]
@@ -368,9 +374,9 @@
 
   function catById(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i]; return null; }
   var SERVICE_GROUPS = [
-    { title: 'الشحن وكروت الفكة', keys: ['recharge|orange', 'recharge|vodafone', 'recharge|etisalat', 'recharge|we'] },
-    { title: 'الفواتير: الأرضي والإنترنت والمحمول', keys: ['bills|mobile-bundle', 'bills|landline-renew', 'bills|landline-bill', 'bills|internet'] },
-    { title: 'المرافق: الكهرباء والغاز والمياه', keys: ['bills|elec', 'bills|water', 'bills|gas'] },
+    { title: 'شحن رصيد', keys: ['recharge|orange', 'recharge|vodafone', 'recharge|etisalat', 'recharge|we'] },
+    { title: 'فواتير', keys: ['bills|mobile-bundle', 'bills|landline-bill', 'bills|landline-renew', 'bills|internet'] },
+    { title: 'مرافق', keys: ['utilities|elec', 'utilities|water', 'utilities|gas'] },
     { title: 'مصاريف الجامعات', keys: ['education|university'] },
     { title: 'الأقساط الشهرية: البنوك والشركات والتأمينات', keys: ['installments|loans', 'installments|microfinance', 'installments|insurance'] },
     { title: 'فوري باي', keys: ['fawrypay|pay'] },
@@ -752,7 +758,8 @@
       '<p>اختار الخدمة، اكتب البيانات، وأبعت الطلب على واتساب المحل. مفيش دفع جوه التطبيق، الحساب مع المحل.</p>' +
       '<div class="og-hero-meta">' +
         '<span class="og-chip-meta">شحن كل الشبكات</span>' +
-        '<span class="og-chip-meta">فواتير ومرافق</span>' +
+        '<span class="og-chip-meta">فواتير</span>' +
+        '<span class="og-chip-meta">مرافق</span>' +
         '<span class="og-chip-meta">تحويل أموال</span>' +
         '<span class="og-chip-meta">منتجات</span>' +
       '</div></section>';
@@ -1213,6 +1220,12 @@
   }
   function savePayNumbers(p) { saveSettings({ pay: p }); }
   function payActive(kind) { return (payNumbers()[kind] || []).filter(function (x) { return x.on !== false; }); }
+  /* v88: أرقام مؤقتة (010000000xx) ممنوع تظهر للعميل، عشان محدش يحوّل فلوس لرقم مش بتاعنا */
+  function isPlaceholderPay(n) {
+    var d = digits(n || '');
+    return d.indexOf('010000000') === 0 || d.length < 11;
+  }
+  function payReal(kind) { return payActive(kind).filter(function (x) { return !isPlaceholderPay(x.n); }); }
   function claims() { return read(CLAIMK, []) || []; }
   function saveClaims(l) { write(CLAIMK, l); }
   function pendingClaims() { return claims().filter(function (c) { return c.status === 'pending'; }); }
@@ -1238,18 +1251,20 @@
     html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
     if (payState.step === 2 && payState.claim) {
       var c = payState.claim;
-      var list = payActive(c.method);
+      var list = payReal(c.method);
       html += '<div class="og-card og-pad" style="margin-top:14px">' +
         '<div class="og-pay-ref"><span>الكود المرجعي</span><b data-latin dir="ltr">' + esc(c.ref) + '</b></div>' +
         '<div class="og-pay-amounts">' +
           '<div><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>' +
           '<div><span>هتحوّل</span><b>' + egp(c.amount) + '</b></div>' +
         '</div>' +
-        '<div class="og-small og-muted" style="margin:6px 0 12px">اكتب الكود ده في ملاحظات التحويل، وحوّل ' + egp(c.amount) + ' على أحد الأرقام دي:</div>' +
-        list.map(function (x) {
-          return '<div class="og-oc-line"><span>' + esc(x.label) + '</span><b dir="ltr" data-latin>' + esc(x.n) + '</b></div>';
-        }).join('') +
-        '<button class="og-btn og-btn--primary" style="margin-top:14px" data-act="pay-sent" type="button">تم التحويل</button>' +
+        (list.length
+          ? '<div class="og-small og-muted" style="margin:6px 0 12px">اكتب الكود ده في ملاحظات التحويل، وحوّل ' + egp(c.amount) + ' على أحد الأرقام دي:</div>' +
+            list.map(function (x) {
+              return '<div class="og-oc-line"><span>' + esc(x.label) + '</span><b dir="ltr" data-latin>' + esc(x.n) + '</b></div>';
+            }).join('')
+          : '<div class="og-banner" style="margin:10px 0;background:#FDECEA;color:#8A1C10">' + ic('info') + '<div><b>التحويل مش متاح دلوقتي.</b> أرقام المحل الحقيقية لسه مستلمناهاش، فالتطبيق مش بيعرض أي رقم. متحوّلش فلوس على أي رقم من بره التطبيق.</div></div>') +
+        (list.length ? '<button class="og-btn og-btn--primary" style="margin-top:14px" data-act="pay-sent" type="button">تم التحويل</button>' : '') +
         '<div class="og-small og-muted" style="margin-top:8px">مش بنعلن إنه مدفوع — الحالة هتفضل «بانتظار التأكيد» لحد ما الموظف يشوف التحويل.</div>' +
         '</div>';
     } else {
@@ -1730,16 +1745,20 @@
         '<b>ابدأ ورديتك</b><span>اكتب كاش الدرج ورصيد فودافون كاش قبل ما تبدأ.</span>' +
         '<span class="og-shift-cta">تسجيل الافتتاحي</span></a>';
     } else {
+      var dCash = channelBalance('drawer');
       html += '<div class="og-shift-box">' +
-        '<div class="og-shift-line"><span>افتتاحي الدرج</span><b>' + egp(sh.opening) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ١' + (sh.sims && sh.sims[0] ? ' · <span dir="ltr" data-latin>' + esc(sh.sims[0]) + '</span>' : '') + '</span><b>' + egp(simBalance(1).now) + '</b></div>' +
-        '<div class="og-shift-line"><span>فودافون كاش شريحة ٢' + (sh.sims && sh.sims[1] ? ' · <span dir="ltr" data-latin>' + esc(sh.sims[1]) + '</span>' : '') + '</span><b>' + egp(simBalance(2).now) + '</b></div>' +
+        '<div class="og-shift-line"><span>كاش الدرج دلوقتي <small>(افتتاحي ' + egp(dCash.open) + ')</small></span><b>' + egp(dCash.now) + '</b></div>' +
+        channels().filter(function (c) { return c.kind === 'wallet'; }).map(function (c) {
+          var wb = channelBalance(c.id);
+          var sim = c.id === 'vf1' ? (sh.sims && sh.sims[0]) : (c.id === 'vf2' ? (sh.sims && sh.sims[1]) : '');
+          return '<div class="og-shift-line"><span>' + esc(c.name) + (sim ? ' · <span dir="ltr" data-latin>' + esc(sim) + '</span>' : '') + '</span><b>' + egp(wb.now) + '</b></div>';
+        }).join('') +
         '<a class="og-shift-edit" href="#/staff/shift">تعديل</a></div>';
     }
     html += sect('البيع والطلبات',
       tile('#/staff/op-new','bolt','عملية جديدة','كل العمليات من شاشة واحدة', true) +
       tile('#/staff/service','receipt','خدمات عامة','فاتورة أو خدمة حكومية') +
-      tile('#/staff/vf','phone','فودافون كاش','تحويل على شريحة') +
+      tile('#/staff/vf','phone','فودافون كاش','شراء وبيع · فودافون كاش وإنستاباي') +
       tile('#/staff/credit','receipt','شحن آجل','طلب آجل باسم اللي خده'));
     html += sect('الكاش والوردية',
       tile('#/staff/cashout','transfer','مصروفات يومية','كاش خرج من الدرج') +
@@ -1867,9 +1886,9 @@
       '<input class="og-input" id="st_wa" type="tel" inputmode="numeric" dir="ltr" value="' + esc(s.whatsapp) + '">' +
       '<div class="og-err" id="err_wa" hidden></div>' +
       '<div class="og-hint">اكتبه محلي <span dir="ltr" data-latin>01227372220</span> أو دولي <span dir="ltr" data-latin>201227372220</span> — التطبيق بيحوّله لوحده للصيغة الدولية. افتح نفس الرقم على واتساب الويب في المحل عشان الإشعار ييجي على الكمبيوتر. الرقم الافتراضي لكل الأجهزة في <b>config.js</b>.</div></div>';
-    html += '<div class="og-field"><label>نسبة العمولة على المدفوعات (%)</label>' +
+    html += '<div class="og-field"><label>نسبة العمولة على المدفوعات (٪)</label>' +
       '<input class="og-input" id="st_pct" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionPercent)) + '">' +
-      '<div class="og-hint">٠ = مفيش عمولة. لو حطيت نسبة، بتتحسب على مبلغ الطلب وتظهر في المراجعة.</div></div>';
+      '<div class="og-hint">٠ = مفيش عمولة. لو كتبت نسبة، بتتحسب على مبلغ الطلب وتظهر في المراجعة.</div></div>';
     html += '<div class="og-field"><label>عمولة ثابتة لكل طلب (ج.م)</label>' +
       '<input class="og-input" id="st_fixed" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionFixed)) + '"></div>';
     html += '<div class="og-field"><label>فئات الشحن السريع (بالجنيه، مفصولة بفاصلة)</label>' +
@@ -1883,6 +1902,8 @@
         '<input class="og-input" id="ch_name_' + esc(c.id) + '" type="text" value="' + esc(c.name) + '">' +
         '<div class="og-chcard-b"><span class="og-small og-muted">عمولة %</span>' +
         '<input class="og-input og-chpct" id="ch_pct_' + esc(c.id) + '" type="text" inputmode="decimal" value="' + esc(arDigits(c.pct || 0)) + '">' +
+        '<span class="og-small og-muted">عمولة ثابتة (ج.م)</span>' +
+        '<input class="og-input og-chpct" id="ch_fee_' + esc(c.id) + '" type="text" inputmode="decimal" value="' + esc(arDigits(c.fee || 0)) + '">' +
         '<button type="button" class="og-mini-btn og-mini-btn--del" data-act="ch-del" data-id="' + esc(c.id) + '">حذف</button></div>' +
         '</div>';
     });
@@ -1890,7 +1911,7 @@
       '<input class="og-input" id="ch_new" type="text" placeholder="اسم خدمة جديدة">' +
       '<select class="og-select og-chpct" id="ch_new_kind"><option value="machine">ماكينة</option><option value="wallet">محفظة/شريحة</option></select>' +
       '<button type="button" class="og-mini-btn" data-act="ch-add">إضافة</button></div>';
-    html += '<div class="og-hint">نسبة العمولة (%) بتتحسب لوحدها على عمليات فودافون كاش لهذه الخدمة. ٠ = مفيش عمولة.</div></div>';
+    html += '<div class="og-hint">نسبة العمولة (٪) بتتحسب لوحدها على عمليات فودافون كاش لهذه الخدمة. ٠ = مفيش عمولة.</div></div>';
     html += '<div class="og-sec"><h2 class="og-h2">خدمات الكتالوج</h2>' +
       '<p class="og-small og-muted">غيّر اسم أي خدمة أو اخفيها من الكتالوج. الأسعار مش ثابتة في التطبيق، السعر بيتحدد وقت الطلب.</p>';
     CATS.forEach(function (c) {
@@ -2007,6 +2028,7 @@
     { id: 'drawer',   name: 'كاش الدرج',              kind: 'cash',    pct: 0 },
     { id: 'vf1',      name: 'فودافون كاش شريحة ١',    kind: 'wallet',  pct: 0 },
     { id: 'vf2',      name: 'فودافون كاش شريحة ٢',    kind: 'wallet',  pct: 0 },
+    { id: 'ip1',      name: 'إنستاباي',               kind: 'wallet',  pct: 0 },
     { id: 'superpay', name: 'سوبر باي',               kind: 'machine', pct: 0 },
     { id: 'talqa',    name: 'طلقة',                   kind: 'machine', pct: 0 },
     { id: 'basata',   name: 'بساطة',                  kind: 'machine', pct: 0 },
@@ -2014,8 +2036,14 @@
   ];
   function channels() {
     var c = settings().channels;
-    if (!c || !c.length) return DEFAULT_CHANNELS.map(function (x) { return Object.assign({}, x); });
-    return c;
+    var list = (!c || !c.length) ? DEFAULT_CHANNELS.map(function (x) { return Object.assign({}, x); }) : c.slice();
+    /* v88: خانة إنستاباي لازم تكون موجودة كخانة محفظة */
+    var hasIp = list.some(function (x) { return x.id === 'ip1'; });
+    if (!hasIp) {
+      list.push({ id: 'ip1', name: 'إنستاباي', kind: 'wallet', pct: 0 });
+      saveSettings({ channels: list });
+    }
+    return list;
   }
   function saveChannels(list) { saveSettings({ channels: list }); }
   function channelById(id) {
@@ -2071,6 +2099,9 @@
     return out;
   }
 
+  function drawerNow() { return channelBalance('drawer').now; }
+  function cashToast(msg) { toast(msg + ' · كاش الدرج بقى ' + egp(drawerNow())); }
+
   var OPK = 'og_ops_v1';
   var OP_TYPES = {
     credit:  { label: 'شحن آجل',   dir: 'none' },
@@ -2079,8 +2110,10 @@
     advance: { label: 'تحصيل سلفة', dir: 'in' },
     cashout: { label: 'مصروفات يومية', dir: 'out' },
     vf:      { label: 'فودافون كاش', dir: 'in' },
-    vfbuy:   { label: 'استلام فودافون كاش (شراء)', dir: 'out' },
-    vfsell:  { label: 'فودافون كاش (بيع)', dir: 'in' }
+    vfbuy:   { label: 'فودافون كاش (شراء)', dir: 'out' },
+    vfsell:  { label: 'فودافون كاش (بيع)', dir: 'in' },
+    ipbuy:   { label: 'إنستاباي (شراء)', dir: 'out' },
+    ipsell:  { label: 'إنستاباي (بيع)', dir: 'in' }
   };
   var CASHOUT_REASONS = ['تحويل كاش لعميل (فودافون كاش/محفظة)', 'مصروف محل', 'رد مبلغ لعميل', 'سلفة لموظف', 'أخرى'];
   function ops() { return read(OPK, []) || []; }
@@ -2115,7 +2148,7 @@
     var t = { in: 0, out: 0, credit: 0, commission: 0 };
     list.forEach(function (o) {
       var v = Number(o.amount || 0);
-      if (o.type === 'vf' || o.type === 'vfbuy' || o.type === 'vfsell') t.commission += Number(o.commission || 0);
+      if (o.type === 'vf' || o.type === 'vfbuy' || o.type === 'vfsell' || o.type === 'ipbuy' || o.type === 'ipsell') t.commission += Number(o.commission || 0);
       if (o.dir === 'none') { t.credit += v; return; }
       if (o.dir === 'out') t.out += v; else t.in += v;
     });
@@ -2373,9 +2406,7 @@
     { id: 'service', label: 'خدمات عامة' },
     { id: 'credit', label: 'شحن آجل' },
     { id: 'advance', label: 'تحصيل سلفة' },
-    { id: 'cashout', label: 'مصروفات يومية' },
-    { id: 'vfbuy', label: 'فودافون كاش (شراء)' },
-    { id: 'vfsell', label: 'فودافون كاش (بيع)' }
+    { id: 'cashout', label: 'مصروفات يومية' }
   ];
   function renderUnifiedOp() {
     var t = opTypeSel;
@@ -2385,6 +2416,7 @@
     html += '<div class="og-typechips">' + OP_NEW_TYPES.map(function (x) {
       return '<button type="button" class="og-typechip' + (x.id === t ? ' is-on' : '') + '" data-act="op-type" data-t="' + x.id + '">' + esc(x.label) + '</button>';
     }).join('') + '</div>';
+    html += '<div class="og-note">' + ic('info') + '<span>تحويلات فودافون كاش وإنستاباي (شراء وبيع) بقت في <a href="#/staff/vf">خانة فودافون كاش</a>.</span></div>';
     html += '<form class="og-settings" id="op-new-form" data-type="' + t + '">';
     var noCredit = false;
     if (t === 'settle') {
@@ -2401,11 +2433,7 @@
       var opts = allServices().map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.label) + '</option>'; }).join('');
       html += '<div class="og-field"><label>الخدمة <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_svc">' + opts + '</select></div>';
     }
-    if (t === 'vfbuy' || t === 'vfsell') {
-      html += channelField('nu_wallet', 'الشريحة', 'vf1', 'wallet');
-    } else {
-      html += channelField('nu_ch', t === 'service' ? 'اتعملت من' : (t === 'cashout' ? 'اتصرف من' : 'اتحصل على إيه'), 'drawer');
-    }
+    html += channelField('nu_ch', t === 'service' ? 'اتعملت من' : (t === 'cashout' ? 'اتصرف من' : 'اتحصل على إيه'), 'drawer');
     if (t === 'credit') {
       html += '<div class="og-field"><label>اسم العميل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_name" type="text" placeholder="اسم العميل"></div>';
       html += '<div class="og-field"><label>رقم الموبايل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_phone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>';
@@ -2417,10 +2445,6 @@
       html += '<div class="og-field"><label>خرج في إيه <span style="color:#C0392B">*</span></label><select class="og-select" id="nu_reason">' +
         CASHOUT_REASONS.map(function (r) { return '<option value="' + esc(r) + '">' + esc(r) + '</option>'; }).join('') + '</select></div>';
       html += '<div class="og-field"><label>البيان <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_note" type="text" placeholder="مثال: مصروف محل"></div>';
-    } else if (t === 'vfbuy' || t === 'vfsell') {
-      html += '<div class="og-field"><label>مبلغ التحويل <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_amount" type="text" inputmode="decimal" placeholder="مثال: ١٠٠٠"></div>';
-      html += '<div class="og-field"><label>العمولة</label><input class="og-input" id="nu_fee" type="text" inputmode="decimal" placeholder="مثال: ١٠"></div>';
-      html += '<div class="og-calc" id="nu_calc">النقدي: —</div>';
     } else {
       html += '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="nu_amount" type="text" inputmode="decimal" placeholder="المبلغ بالجنيه"></div>';
       if (t === 'service' || t === 'advance') html += '<div class="og-field"><label>ملاحظات</label><textarea class="og-textarea" id="nu_note" placeholder="تفاصيل إضافية"></textarea></div>';
@@ -2530,25 +2554,45 @@
     return html;
   }
 
-  /* ---- فودافون كاش: تحويل على شريحة ---- */
+  /* ---- فودافون كاش / إنستاباي: شراء وبيع ---- */
+  var vfState = { method: 'vfcash', dir: 'buy' };
+  function walletChannels(method) {
+    return channels().filter(function (c) {
+      if (c.kind !== 'wallet') return false;
+      return method === 'instapay' ? c.id === 'ip1' : c.id !== 'ip1';
+    });
+  }
   function renderVf() {
-    var wallets = channels().filter(function (c) { return c.kind === 'wallet'; });
+    var vfM = vfState.method, vfBuy = vfState.dir === 'buy';
+    var wallets = walletChannels(vfM);
     var html = topbar({ right: '<a class="og-iconbtn" href="#/staff/ops" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">فودافون كاش</h1><p class="og-sub">كل تحويل بيتسجل على شريحة، ورصيدها بيتحرك مع العملية.</p>';
+    html += '<h1 class="og-h1">فودافون كاش وإنستاباي</h1><p class="og-sub">شراء وبيع. المحفظة بتتحرك على خانتها، والكاش اللي بيتحرك بيتسجل على الدرج في نفس العملية.</p>';
     html += '<div class="og-sim-bal">' + wallets.map(function (c) {
       return '<span>' + esc(c.name) + '<b>' + egp(channelBalance(c.id).now) + '</b></span>';
     }).join('') + '</div>';
-    html += '<form class="og-settings" id="vf-form">';
-    html += channelField('vf_sim', 'الشريحة', 'vf1', 'wallet');
-    html += '<div class="og-field"><label>نوع العملية <span style="color:#C0392B">*</span></label>' +
-      '<select class="og-select" id="vf_dir">' +
-      '<option value="recv">استلام فودافون كاش (شراء): الشريحة تزيد والكاش يطلع للعميل</option>' +
-      '<option value="send">فودافون كاش (بيع): الشريحة تنقص والكاش يدخل من العميل</option></select></div>';
+    html += '<div class="og-field"><label>المحفظة <span style="color:#C0392B">*</span></label><div class="og-typechips">' +
+      '<button type="button" class="og-typechip' + (vfM === 'vfcash' ? ' is-on' : '') + '" data-act="vf-method" data-m="vfcash">فودافون كاش</button>' +
+      '<button type="button" class="og-typechip' + (vfM === 'instapay' ? ' is-on' : '') + '" data-act="vf-method" data-m="instapay">إنستاباي</button>' +
+      '</div></div>';
+    html += '<div class="og-field"><label>نوع العملية <span style="color:#C0392B">*</span></label><div class="og-typechips">' +
+      '<button type="button" class="og-typechip' + (vfBuy ? ' is-on' : '') + '" data-act="vf-dir" data-d="buy">شراء</button>' +
+      '<button type="button" class="og-typechip' + (!vfBuy ? ' is-on' : '') + '" data-act="vf-dir" data-d="sell">بيع</button>' +
+      '</div>' +
+      '<div class="og-hint">' + (vfBuy
+        ? 'شراء: العميل يحوّل لنا الرصيد، وإحنا بنديله كاش. المحفظة تزيد، والدرج ينقص بالمبلغ ناقص العمولة.'
+        : 'بيع: العميل يدينا كاش، وإحنا بنحوّل له رصيد. المحفظة تنقص، والدرج يزيد بالمبلغ زائد العمولة.') + '</div></div>';
+    html += '<form class="og-settings" id="vf-form" data-m="' + vfM + '" data-d="' + vfState.dir + '">';
+    if (wallets.length > 1) {
+      html += '<div class="og-field"><label>الشريحة <span style="color:#C0392B">*</span></label><select class="og-select" id="vf_sim">' +
+        wallets.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div>';
+    } else {
+      html += '<input type="hidden" id="vf_sim" value="' + esc(wallets[0] ? wallets[0].id : 'ip1') + '">';
+    }
     html += '<div class="og-field"><label>اسم العميل</label><input class="og-input" id="vf_who" type="text" placeholder="اسم العميل"></div>';
     html += '<div class="og-field"><label>مبلغ التحويل <span style="color:#C0392B">*</span></label><input class="og-input" id="vf_amount" type="text" inputmode="decimal" placeholder="مثال: ١٠٠٠"></div>';
     html += '<div class="og-field"><label>العمولة</label><input class="og-input" id="vf_fee" type="text" inputmode="decimal" placeholder="مثال: ١٠"></div>';
-    html += '<div class="og-calc" id="vf_calc">النقدي: —</div>';
+    html += '<div class="og-calc" id="vf_calc">المحفظة: — · الدرج: —</div>';
     html += '<div class="og-err" id="vf_err" hidden></div>';
     html += '<button class="og-btn og-btn--primary" type="submit">تسجيل التحويل</button>';
     html += '<a class="og-btn og-btn--ghost" href="#/staff/ops">رجوع</a></form></div></main>';
@@ -3223,20 +3267,22 @@
       var chSel = document.getElementById('vf_sim');
       var chc = chSel ? channelById(chSel.value) : null;
       var pctv = chc ? Number(chc.pct || 0) : 0;
+      var fixv = chc ? Number(chc.fee || 0) : 0;
       var feeEl = document.getElementById('vf_fee');
-      if (pctv > 0 && feeEl && !feeEl.dataset.touched) {
-        var a0 = numVal('vf_amount');
-        feeEl.value = arDigits(Math.round(a0 * pctv) / 100);
+      if (feeEl && !feeEl.dataset.touched) {
+        if (fixv > 0) feeEl.value = arDigits(fixv);
+        else if (pctv > 0) feeEl.value = arDigits(Math.round(numVal('vf_amount') * pctv) / 100);
       }
     }
     if (e.target && (e.target.id === 'vf_amount' || e.target.id === 'vf_fee')) {
       var amt = numVal('vf_amount'), fee = numVal('vf_fee');
       var out = document.getElementById('vf_calc');
-      var dirEl = document.getElementById('vf_dir');
-      var isRecv = !dirEl || dirEl.value === 'recv';
-      var cashv = Math.max(0, isRecv ? (amt - fee) : (amt + fee));
-      if (out) out.textContent = 'النقدي: ' + egp(cashv) +
-        (fee ? (isRecv ? ' (تحويل ' + egp(amt) + ' − عمولة ' + egp(fee) + ')' : ' (تحويل ' + egp(amt) + ' + عمولة ' + egp(fee) + ')') : '');
+      var vfF = document.getElementById('vf-form');
+      var isRecv = !vfF || vfF.getAttribute('data-d') === 'buy';
+      var wD = isRecv ? amt : -amt;
+      var dD = isRecv ? -(amt - fee) : (amt + fee);
+      if (out) out.textContent = 'المحفظة ' + (wD >= 0 ? '+' : '−') + egp(Math.abs(wD)) + ' · الدرج ' + (dD >= 0 ? '+' : '−') + egp(Math.abs(dD)) +
+        (fee ? ' (العمولة ' + egp(fee) + ' بتفضل في الدرج)' : '');
     }
   });
   document.addEventListener('change', function (e) {
@@ -3459,6 +3505,8 @@
     if (!act) return;
     var a = act.getAttribute('data-act');
     if (a === 'back') { if (history.length > 1) history.back(); else location.hash = '#/'; return; }
+    if (a === 'vf-method') { vfState.method = act.getAttribute('data-m'); render(); return; }
+    if (a === 'vf-dir') { vfState.dir = act.getAttribute('data-d'); render(); return; }
     if (a === 'to-review') { goReview(act.getAttribute('data-cat'), act.getAttribute('data-svc')); return; }
     if (a === 'edit') { var d = read(K.draft, null); if (d) location.hash = '#/svc/' + d.catId + '/' + d.svcId; else location.hash = '#/'; return; }
     if (a === 'confirm') { confirmOrder(); return; }
@@ -3748,9 +3796,12 @@
         var pEl = document.getElementById('ch_pct_' + c.id);
         var nm = nEl ? (nEl.value || '').trim() : c.name;
         var pc = pEl ? numVal('ch_pct_' + c.id) : Number(c.pct || 0);
+        var feEl = document.getElementById('ch_fee_' + c.id);
+        var fe = feEl ? numVal('ch_fee_' + c.id) : Number(c.fee || 0);
         if (nm && nm !== c.name) logAudit({ action: 'edit', label: 'اسم خدمة: ' + c.name, before: c.name, after: nm });
         if (pc !== Number(c.pct || 0)) logAudit({ action: 'edit', label: 'نسبة عمولة ' + c.name, before: arDigits(c.pct || 0) + '%', after: arDigits(pc) + '%' });
-        return Object.assign({}, c, { name: nm || c.name, pct: pc });
+        if (fe !== Number(c.fee || 0)) logAudit({ action: 'edit', label: 'عمولة ثابتة ' + c.name, before: egp(c.fee || 0), after: egp(fe) });
+        return Object.assign({}, c, { name: nm || c.name, pct: pc, fee: fe });
       });
       saveChannels(chList);
       var edNow = svcEdits(), hidNow = svcHidden(), edNew = {}, hidNew = [];
@@ -3828,7 +3879,7 @@
       saveOrders(all);
       addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id,
               channel: (document.getElementById('se_ch') || {}).value || 'drawer' });
-      toast('السداد اتسجل، ' + egp(sAmt));
+      cashToast('السداد اتسجل، ' + egp(sAmt));
       render();
       return;
     }
@@ -3881,7 +3932,7 @@
         if (creditRemaining(target2) <= 0.01) target2.settledAt = nowISO();
         saveOrders(all2);
         addOp({ type: 'settle', customer: by2, service: target2.serviceName || '', amount: nAmt, orderId: target2.id, channel: nCh });
-        toast('السداد اتسجل، ' + egp(nAmt));
+        cashToast('السداد اتسجل، ' + egp(nAmt));
         location.hash = '#/staff/ops'; render(); return;
       }
       if (nt === 'credit') {
@@ -3909,13 +3960,13 @@
         if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
         var soSvc2 = findService(soKey2);
         addOp({ type: 'service', customer: nName || 'عميل', service: soSvc2 ? soSvc2.svc.name : '', catTitle: soSvc2 ? soSvc2.cat.title : '', amount: nAmt, note: nNote, channel: nCh });
-        toast('العملية اتسجلت، ' + egp(nAmt));
+        cashToast('العملية اتسجلت، ' + egp(nAmt));
         location.hash = '#/staff/ops'; render(); return;
       }
       if (nt === 'advance') {
         if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
         addOp({ type: 'advance', customer: nName || 'سلفة', service: 'سلفة', amount: nAmt, note: nNote, channel: nCh });
-        toast('التحصيل اتسجل، ' + egp(nAmt));
+        cashToast('التحصيل اتسجل، ' + egp(nAmt));
         location.hash = '#/staff/ops'; render(); return;
       }
       if (nt === 'cashout') {
@@ -3923,20 +3974,7 @@
         if (nNote.length < 4) { nuFail('لازم تكتب البيان: خرج في إيه'); return; }
         if (!nAmt || nAmt <= 0) { nuFail('اكتب المبلغ'); return; }
         addOp({ type: 'cashout', customer: nName || 'بدون اسم', service: coReason2, note: nNote, amount: nAmt, channel: nCh });
-        toast('المصروف اتسجل، ' + egp(nAmt));
-        location.hash = '#/staff/ops'; render(); return;
-      }
-      if (nt === 'vfbuy' || nt === 'vfsell') {
-        var wCh = (document.getElementById('nu_wallet') || {}).value || 'vf1';
-        var fee2 = numVal('nu_fee');
-        if (!nAmt || nAmt <= 0) { nuFail('اكتب مبلغ التحويل'); return; }
-        if (fee2 < 0 || fee2 >= nAmt) { nuFail('العمولة لازم تكون أقل من مبلغ التحويل'); return; }
-        var recv2 = nt === 'vfbuy';
-        var cash2 = Math.round((recv2 ? (nAmt - fee2) : (nAmt + fee2)) * 100) / 100;
-        addOp({ type: nt, customer: nName || 'عميل فودافون كاش', service: channelName(wCh) + ' · ' + (recv2 ? 'استلام رصيد' : 'بيع رصيد'),
-          amount: cash2, dir: recv2 ? 'out' : 'in', channel: wCh, channelDelta: recv2 ? nAmt : -nAmt,
-          vfAmount: nAmt, commission: fee2 });
-        toast((recv2 ? 'الشريحة زادت ' + egp(nAmt) + ' والكاش خرج ' : 'الشريحة قلت ' + egp(nAmt) + ' والكاش دخل ') + egp(cash2));
+        cashToast('المصروف اتسجل، ' + egp(nAmt));
         location.hash = '#/staff/ops'; render(); return;
       }
       return;
@@ -4012,7 +4050,8 @@
     }
     if (f.id === 'vf-form') {
       var vfSim = document.getElementById('vf_sim').value;
-      var vfDir = document.getElementById('vf_dir').value;
+      var vfDir = f.getAttribute('data-d') === 'buy' ? 'recv' : 'send';
+      var vfKind = f.getAttribute('data-m') === 'instapay' ? 'ip' : 'vf';
       var vfWho = (document.getElementById('vf_who').value || '').trim();
       var vfAmt = numVal('vf_amount');
       var vfFee = numVal('vf_fee');
@@ -4023,13 +4062,14 @@
       var cashDir = recv ? 'out' : 'in';
       var cash = Math.round((recv ? (vfAmt - vfFee) : (vfAmt + vfFee)) * 100) / 100;
       addOp({
-        type: recv ? 'vfbuy' : 'vfsell', customer: vfWho || 'عميل فودافون كاش',
+        type: vfKind === 'ip' ? (recv ? 'ipbuy' : 'ipsell') : (recv ? 'vfbuy' : 'vfsell'),
+        customer: vfWho || (vfKind === 'ip' ? 'عميل إنستاباي' : 'عميل فودافون كاش'),
         service: channelName(vfSim) + ' · ' + (recv ? 'استلام رصيد' : 'بيع رصيد'),
         amount: cash, dir: cashDir, channel: vfSim, channelDelta: recv ? vfAmt : -vfAmt,
         sim: vfSim, simDelta: recv ? vfAmt : -vfAmt,
         vfAmount: vfAmt, commission: vfFee
       });
-      toast((recv ? 'الشريحة زادت ' + egp(vfAmt) + ' والكاش خرج ' : 'الشريحة قلت ' + egp(vfAmt) + ' والكاش دخل ') + egp(cash) + '، عمولة ' + egp(vfFee));
+      toast((recv ? 'المحفظة زادت ' + egp(vfAmt) + ' والكاش خرج ' : 'المحفظة قلت ' + egp(vfAmt) + ' والكاش دخل ') + egp(cash) + '، عمولة ' + egp(vfFee) + ' · كاش الدرج بقى ' + egp(drawerNow()));
       location.hash = '#/staff/ops';
       render();
       return;
@@ -4044,7 +4084,7 @@
       if (!coAmt || coAmt <= 0) { coErr.textContent = 'اكتب المبلغ'; coErr.hidden = false; return; }
       addOp({ type: 'cashout', customer: coWho || 'بدون اسم', service: coReason, note: coNote, amount: coAmt,
               channel: (document.getElementById('co_ch') || {}).value || 'drawer' });
-      toast('الخارج اتسجل، ' + egp(coAmt));
+      cashToast('الخارج اتسجل، ' + egp(coAmt));
       location.hash = '#/staff/ops';
       render();
       return;
@@ -4059,7 +4099,7 @@
       var soSvc = findService(soKey);
       addOp({ type: 'service', customer: soName || 'عميل', service: soSvc ? soSvc.svc.name : '', catTitle: soSvc ? soSvc.cat.title : '', amount: soAmt, note: soNote,
               channel: (document.getElementById('so_ch') || {}).value || 'fawry' });
-      toast('العملية اتسجلت، ' + egp(soAmt));
+      cashToast('العملية اتسجلت، ' + egp(soAmt));
       location.hash = '#/staff/ops';
       render();
       return;
@@ -4072,7 +4112,7 @@
       if (!adAmt || adAmt <= 0) { adErr.textContent = 'اكتب المبلغ'; adErr.hidden = false; return; }
       addOp({ type: 'advance', customer: adName || 'سلفة', service: 'سلفة', amount: adAmt, note: adNote,
               channel: (document.getElementById('ad_ch') || {}).value || 'drawer' });
-      toast('التحصيل اتسجل، ' + egp(adAmt));
+      cashToast('التحصيل اتسجل، ' + egp(adAmt));
       location.hash = '#/staff/ops';
       render();
       return;
