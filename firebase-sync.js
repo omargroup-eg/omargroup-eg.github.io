@@ -237,7 +237,8 @@
     return ensureAnon().then(function () {
       var data = cleanOrder(o);
       data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      var ref = ordersCol().doc();
+      var docId = 'o-' + String(data.orderId || Date.now()).replace(/[^A-Za-z0-9-]/g, '');
+      var ref = ordersCol().doc(docId);
       return ref.set(data).then(function () { return { docId: ref.id, orderId: data.orderId }; });
     });
   }

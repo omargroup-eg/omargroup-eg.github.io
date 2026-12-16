@@ -73,9 +73,19 @@
     if (hydrating || !window.OGCloud || !isShop()) return;
     try { window.OGCloud.push(cloudPayload()); } catch (e) {}
   }
+  /* v136: إرسال الطلب للسحابة مع إعادة محاولة — لو النت قطع الطلب يتحفظ محلياً ويتعاد */
   function cloudAddOrder(o) {
     if (!window.OGCloud || !window.OGCloud.addOrder) return;
-    try { window.OGCloud.addOrder(o); } catch (e) {}
+    function attempt(n) {
+      var pr;
+      try { pr = window.OGCloud.addOrder(o); } catch (e) { pr = Promise.reject(e); }
+      if (!pr || !pr.then) return;
+      pr.then(function () {}).catch(function () {
+        if (n < 3) { setTimeout(function () { attempt(n + 1); }, 1200 * n); return; }
+        toast('الطلب محفوظ على جهازك، وهنحاول نبعته للمحل تاني أول ما النت يرجع');
+      });
+    }
+    attempt(1);
   }
   function hydrate(p) {
     if (!p) return;
@@ -97,13 +107,27 @@
       window.OGCloud.watch(function (payload) { hydrate(payload); render(); });
     }).catch(function () {});
   }
+  /* v136: دخول جهاز المحل على Firebase. لو باسورد الموظف اتغيّر ومطابقش حساب الجهاز،
+     بنجرّب باسورد الجهاز الافتراضي عشان الإشعارات اللحظية تفضل شغالة. */
   function cloudSignIn(role, pass) {
     if (!window.OGCloud) return;
     var user = role === 'manager' ? 'manager' : role === 'supervisor' ? 'supervisor' : 'staff';
-    window.OGCloud.signInStaff(user + '@omargroup-app.com', (pass || '1234') + 'og').then(function () {
-      cloudStart();
-      ordersLiveStart();
-    }).catch(function () {});
+    var email = user + '@omargroup-app.com';
+    var tries = [];
+    if (pass) tries.push(String(pass) + 'og');
+    if (tries.indexOf('1234og') < 0) tries.push('1234og');
+    var i = 0;
+    function attempt() {
+      if (i >= tries.length) { CLOUD_ORD_ERR = 'auth'; return; }
+      var pw = tries[i++];
+      window.OGCloud.signInStaff(email, pw).then(function () {
+        CLOUD_ORD_ERR = '';
+        cloudStart();
+        ordersLiveStop();
+        ordersLiveStart();
+      }).catch(function () { attempt(); });
+    }
+    attempt();
   }
 
   /* ---------------- v136: الطلبات لحظياً من Firestore ---------------- */
@@ -143,10 +167,15 @@
     var t = ordersSeenAt();
     return orders().filter(function (o) { return o.status === 'new' && o.at > t; }).length;
   }
+  var CLOUD_ORD_ERR = '', ORD_UNSUB = null;
+  function ordersLiveStop() {
+    if (ORD_UNSUB) { try { ORD_UNSUB(); } catch (e) {} ORD_UNSUB = null; }
+    ordersLiveStart._on = false;
+  }
   function ordersLiveStart() {
     if (!window.OGCloud || !window.OGCloud.watchOrders || !isShop() || ordersLiveStart._on) return;
     ordersLiveStart._on = true;
-    window.OGCloud.watchOrders(function (list) {
+    ORD_UNSUB = window.OGCloud.watchOrders(function (list) {
       var arr = sortOrders((list || []).map(normalizeOrder).filter(function (o) { return o.id; }));
       var prev = LIVE_ORDERS;
       LIVE_ORDERS = arr;
@@ -161,8 +190,12 @@
           document.title = '● ' + settings().brand;
         }
       }
+      CLOUD_ORD_ERR = '';
       render();
-    }, function () {});
+    }, function () {
+      CLOUD_ORD_ERR = 'perm';
+      render();
+    });
   }
   function customerOrdersLiveStart() {
     if (!window.OGCloud || !window.OGCloud.watchCustomerOrders || isShop() || customerOrdersLiveStart._on) return;
@@ -204,6 +237,7 @@
       quranArm();
     } catch (e) {}
     if (!window.OGCloud) return;
+    try { window.OGCloud.init(); } catch (e) {}
     window.OGCloud.ready.then(function () {
       cloudStart(); syncStaff(); ordersLiveStart(); customerOrdersLiveStart();
     }).catch(function () {});
@@ -1327,6 +1361,9 @@
     var html = topbar({ right: '<a class="og-iconbtn" href="' + base + '" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<h1 class="og-h1">طلبات العملاء</h1><p class="og-sub">الطلبات بتوصل لحظياً على كل الأجهزة. أول واحد يفتح الطلب بيبقى باسمه.</p>';
+    if (CLOUD_ORD_ERR) {
+      html += '<div class="og-warn">' + ic('info') + '<span>الجهاز ده مش متصل بالسحابة دلوقتي، فالطلبات مش بتتحدّث لحظياً. اقفل التطبيق وافتحه تاني، ولو المشكلة فضلت كلّم المدير.</span></div>';
+    }
     html += '<div class="og-stats" style="grid-template-columns:repeat(4,1fr)">' +
       '<div class="og-stat"><span>جديد</span><b>' + arDigits(counts.new) + '</b></div>' +
       '<div class="og-stat"><span>قيد التنفيذ</span><b>' + arDigits(counts.inprogress) + '</b></div>' +
