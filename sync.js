@@ -66,6 +66,7 @@
         op: {
           id: o.id, ts: o.ts, opType: o.opType,
           customerName: o.customerName || '', customerPhone: String(o.customerPhone == null ? '' : o.customerPhone),
+          payNumber: String(o.payNumber == null ? '' : o.payNumber),
           amount: Number(o.amount || 0), fee: Number(o.fee || 0),
           drawerDelta: Number(o.drawerDelta || 0),
           walletDelta: Number(o.walletDelta || 0),
@@ -85,6 +86,33 @@
           drawerBefore: Number(r.drawerBefore || 0), walletsBefore: Number(r.walletsBefore || 0)
         }
       });
+    },
+    /* v111: مديونية جديدة */
+    debt: function (d) {
+      push({ type: 'debt', debt: {
+        id: String(d.id || ''), code: String(d.code || ''), name: String(d.name || ''),
+        phone: String(d.phone || ''), amount: Number(d.amount || 0), date: String(d.date || ''),
+        note: String(d.note || ''), ts: String(d.ts || '')
+      } });
+    },
+    /* سداد مديونية */
+    debtPayment: function (p2) {
+      push({ type: 'debtPayment', payment: {
+        id: String(p2.id || ''), debtId: String(p2.debtId || ''), code: String(p2.code || ''),
+        name: String(p2.name || ''), phone: String(p2.phone || ''), amount: Number(p2.amount || 0),
+        method: String(p2.method || ''), ts: String(p2.ts || ''), by: String(p2.by || '')
+      } });
+    },
+    /* لقطة «المديونيات الحالية» بالكامل */
+    debts: function (s) {
+      push({ type: 'debts', debts: {
+        total: Number(s.total || 0), paid: Number(s.paid || 0), remaining: Number(s.remaining || 0),
+        list: (s.list || []).map(function (g) {
+          return { code: String(g.code || ''), name: String(g.name || ''), amount: Number(g.amount || 0),
+            paid: Number(g.paid || 0), remaining: Number(g.remaining || 0) };
+        }),
+        ts: new Date().toISOString()
+      } });
     },
     /* أرصدة الخزائن بعد أي تغيير */
     balance: function (b) {

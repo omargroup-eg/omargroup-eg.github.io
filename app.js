@@ -50,7 +50,7 @@
 
   /* ---------------- طبقة المزامنة (Firestore) ---------------- */
   var hydrating = false;
-  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1, 'og_payclaims_v1': 1, 'og_ops_v1': 1, 'og_notifs_v1': 1 };
+  var SHOP_KEYS = { 'og_settings_v1': 1, 'og_orders_v1': 1, 'og_handovers_v1': 1, 'og_machines_v1': 1, 'og_mlog_v1': 1, 'og_disputes_v1': 1, 'og_payclaims_v1': 1, 'og_ops_v1': 1, 'og_notifs_v1': 1, 'og_debts_v1': 1 };
   function isShop() {
     var r = (session() || {}).role;
     return r === 'staff' || r === 'supervisor' || r === 'manager';
@@ -63,6 +63,7 @@
       machines: read('og_machines_v1', null),
       mlog: read('og_mlog_v1', []),
       notifs: read('og_notifs_v1', []),
+      debts: read('og_debts_v1', []),
       savedAt: new Date().toISOString()
     };
   }
@@ -84,6 +85,7 @@
       if (p.machines) write('og_machines_v1', p.machines);
       if (p.mlog) write('og_mlog_v1', p.mlog);
       if (p.notifs) write('og_notifs_v1', p.notifs);
+      if (p.debts) write('og_debts_v1', p.debts);
     } finally { hydrating = false; }
   }
   function cloudStart() {
@@ -1285,14 +1287,33 @@
   /* ---------------- أرقام السداد وتأكيد التحويل ---------------- */
   var CLAIMK = 'og_payclaims_v1';
   var PAY_DEFAULT = {
-    vfcash: [{ n: '01000000001', label: 'فودافون كاش — شريحة ١ (رقم مؤقت)', on: true },
-             { n: '01000000002', label: 'فودافون كاش — شريحة ٢ (رقم مؤقت)', on: true }],
+    vfcash: [
+      { n: '01227372220', label: 'ايهاب', device: 'Oppo', emp: 'ايهاب', on: true },
+      { n: '01004022509', label: 'ايهاب', device: 'Oppo', emp: 'ايهاب', on: true },
+      { n: '01111644592', label: 'ايهاب', device: 'Oppo A98', emp: 'ايهاب', on: true },
+      { n: '01066658005', label: 'حنين', device: 'Oppo F11', emp: 'حنين', on: true },
+      { n: '01032285848', label: 'ناصر', device: 'Oppo F11', emp: 'ناصر', on: true },
+      { n: '01097570533', label: 'حنين', device: 'Redmi', emp: 'حنين', on: true },
+      { n: '01092842860', label: 'حنين', device: 'Redmi', emp: 'حنين', on: true },
+      { n: '01033234659', label: 'ناصر', device: 'Homer', emp: 'ناصر', on: true },
+      { n: '01028111380', label: 'ميار', device: 'Homer', emp: 'ميار', on: true },
+      { n: '01064429940', label: 'طارق', device: 'انفينكس', emp: 'طارق', on: true },
+      { n: '01096140716', label: 'محمد ناصر', device: 'انفينكس', emp: 'محمد ناصر', on: true },
+      { n: '01030498160', label: 'شريحة المدير الأولى', device: '', emp: '', on: true },
+      { n: '01080980278', label: 'شريحة المدير التانية', device: '', emp: '', on: true }
+    ],
     instapay: [{ n: '01000000003', label: 'إنستاباي — رقم ١ (رقم مؤقت)', on: true },
                { n: '01000000004', label: 'إنستاباي — رقم ٢ (رقم مؤقت)', on: true }]
   };
   function payNumbers() {
     var p = settings().pay || {};
-    return { vfcash: p.vfcash || PAY_DEFAULT.vfcash, instapay: p.instapay || PAY_DEFAULT.instapay };
+    /* v108: لو الأرقام المحفوظة لسه المؤقتة القديمة، بنستبدلها بأرقام المحل الحقيقية */
+    function fix(list, def) {
+      if (!list || !list.length) return def;
+      var allFake = list.every(function (x) { return digits(x.n || '').indexOf('010000000') === 0; });
+      return allFake ? def : list;
+    }
+    return { vfcash: fix(p.vfcash, PAY_DEFAULT.vfcash), instapay: fix(p.instapay, PAY_DEFAULT.instapay) };
   }
   function savePayNumbers(p) { saveSettings({ pay: p }); }
   function payActive(kind) { return (payNumbers()[kind] || []).filter(function (x) { return x.on !== false; }); }
@@ -1410,20 +1431,26 @@
     var html = topbar({ right: '<a class="og-iconbtn" href="#/manager" aria-label="رجوع">' + ic('back') + '</a>' });
     html += '<main class="og-main"><div class="og-wrap">';
     html += '<h1 class="og-h1">أرقام السداد</h1><p class="og-sub">الأرقام اللي العميل بيحوّل عليها. أي تعديل بيتسجل باسمك ووقته.</p>';
-    html += '<div class="og-banner" style="margin:12px 0">' + ic('info') + '<div>الأرقام الحالية <b>مؤقتة</b> (٠١٠٠٠٠٠٠٠٠١ لحد ٠١٠٠٠٠٠٠٠٠٤) لحد ما تجيب أرقام المحل الحقيقية.</div></div>';
+    var vfN = (p.vfcash || []).length, ipN = (p.instapay || []).length;
+    html += '<div class="og-banner" style="margin:12px 0">' + ic('info') + '<div>عندك <b>' + arDigits(vfN) + '</b> رقم فودافون كاش و<b>' + arDigits(ipN) + '</b> رقم إنستاباي. أي تعديل بيتسجل باسمك ووقته، وبيتزامن مع أجهزة المدير.</div></div>';
     ['vfcash', 'instapay'].forEach(function (kind) {
       html += '<div class="og-sec"><h2 class="og-h2">' + methodLabel(kind) + '</h2>';
       html += '<form class="og-settings" id="paynum_' + kind + '" data-kind="' + kind + '">';
       (p[kind] || []).forEach(function (x, i) {
         html += '<div class="og-payrow">' +
-          '<input class="og-input" data-pn="' + kind + '|' + i + '" dir="ltr" inputmode="numeric" type="tel" value="' + esc(x.n) + '">' +
-          '<input class="og-input" data-pl="' + kind + '|' + i + '" type="text" value="' + esc(x.label || '') + '" placeholder="اسم الرقم">' +
+          '<input class="og-input" data-pn="' + kind + '|' + i + '" dir="ltr" inputmode="numeric" type="tel" value="' + esc(x.n) + '" aria-label="الرقم">' +
+          '<input class="og-input" data-pl="' + kind + '|' + i + '" type="text" value="' + esc(x.label || '') + '" placeholder="الاسم اللي يظهر">' +
+          '<input class="og-input" data-pd="' + kind + '|' + i + '" type="text" value="' + esc(x.device || '') + '" placeholder="الجهاز">' +
+          '<input class="og-input" data-pe="' + kind + '|' + i + '" type="text" value="' + esc(x.emp || '') + '" placeholder="الموظف المخصص">' +
           '<label class="og-check"><input type="checkbox" data-pon="' + kind + '|' + i + '"' + (x.on !== false ? ' checked' : '') + '> شغال</label>' +
+          '<button class="og-mini-btn og-mini-btn--del" type="button" data-act="paynum-del" data-kind="' + kind + '" data-i="' + i + '" aria-label="حذف">حذف</button>' +
           '</div>';
       });
       html += '<div class="og-payrow og-payrow--new">' +
         '<input class="og-input" id="pn_new_' + kind + '" dir="ltr" inputmode="numeric" type="tel" placeholder="رقم جديد">' +
-        '<input class="og-input" id="pl_new_' + kind + '" type="text" placeholder="اسم الرقم">' +
+        '<input class="og-input" id="pl_new_' + kind + '" type="text" placeholder="الاسم اللي يظهر">' +
+        '<input class="og-input" id="pd_new_' + kind + '" type="text" placeholder="الجهاز">' +
+        '<input class="og-input" id="pe_new_' + kind + '" type="text" placeholder="الموظف المخصص">' +
         '<button class="og-mini-btn" type="button" data-act="paynum-add" data-kind="' + kind + '">إضافة</button></div>';
       html += '<button class="og-btn og-btn--primary" type="submit">حفظ ' + methodLabel(kind) + '</button></form></div>';
     });
@@ -1451,6 +1478,28 @@
     html += '<h1 class="og-h1">حسابي</h1><p class="og-sub">آجل المحل عليك، وكل عملية، وتقدر تعترض على أي عملية.</p>';
     html += '<div class="og-debt"><span>المتبقي عليك</span><b>' + egp(rest) + '</b></div>';
     if (rest > 0.01) html += '<a class="og-btn og-btn--primary" href="#/customer/pay" style="margin-bottom:14px">سدّد ' + egp(rest) + '</a>';
+    /* v111: مديونيات مسجلة على العميل بالكود أو الموبايل */
+    var myPhone = digits(ses.phone || '');
+    var myDebts = debts().filter(function (d) {
+      return (myPhone && digits(d.phone || '') === myPhone);
+    });
+    if (myDebts.length) {
+      var dTot = myDebts.reduce(function (t, d) { return t + Number(d.amount || 0); }, 0);
+      var dPaid = myDebts.reduce(function (t, d) { return t + debtPaid(d); }, 0);
+      html += '<div class="og-section-title"><h2>مديونياتك</h2></div>';
+      html += '<div class="og-card og-pad">' +
+        '<div class="og-spread"><span class="og-small og-muted">الإجمالي</span><b>' + egp(dTot) + '</b></div>' +
+        '<div class="og-spread"><span class="og-small og-muted">اتحاسب عليه</span><b>' + egp(dPaid) + '</b></div>' +
+        '<div class="og-spread"><span class="og-small og-muted">المتبقي</span><b style="color:#C42439">' + egp(dTot - dPaid) + '</b></div>' +
+        myDebts.map(function (d) {
+          var rem = debtRemainingOf(d);
+          return '<div class="og-small" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(20,28,110,.15)">' +
+            'كود <span dir="ltr" data-latin>' + esc(d.code || '') + '</span> · ' + esc(d.note || 'مديونية') +
+            ' · اتدفع ' + egp(debtPaid(d)) + ' · ' +
+            (rem <= 0.01 ? '<b>متسدد بالكامل</b>' : 'متبقي <b>' + egp(rem) + '</b>') + '</div>';
+        }).join('') +
+        '</div>';
+    }
     html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
       '<div class="og-stat"><span>إجمالي الآجل</span><b style="font-size:17px">' + egp(total) + '</b></div>' +
       '<div class="og-stat"><span>دفعت منّه</span><b style="font-size:17px">' + egp(paid) + '</b></div>' +
@@ -1606,9 +1655,11 @@
     if (!a.managerHash) a.managerHash = '';
     if (!a.managerSalt) a.managerSalt = '';
     if (!a.employees) a.employees = [{
-      code: '655660', name: 'موظف تجريبي', role: 'staff', salt: 'og2026x',
+      code: '655660', name: 'محمد', role: 'staff', salt: 'og2026x',
       hash: '8012a7e5ece3160fe8b72271b412adc454c7ab48d390e2f21e9513dfd25f8bd3', active: true, temp: true
     }];
+    /* v111: مفيش موظفين تجريبيين — المدير + الموظف محمد بس */
+    a.employees = a.employees.filter(function (e) { return !(e.temp && e.name === 'موظف تجريبي'); });
     return a;
   }
   function saveAuth(patch) {
@@ -1979,7 +2030,8 @@
       tile('#/manager/audit','lock','سجل التعديلات','كل تعديل ومين عمله') +
       tile('#/manager/disputes','bell','اعتراضات العملاء', openDisputes().length + ' مستني رد') +
       tile('#/manager/payments','transfer','تحويلات العملاء', pendingClaims().length + ' بانتظار التأكيد') +
-      tile('#/manager/paynumbers','phone','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي'));
+      tile('#/manager/paynumbers','phone','أرقام السداد','تعديل أرقام فودافون كاش وإنستاباي') +
+      tile('#/manager/debts','receipt','المديونيات', debtsRemaining() > 0 ? 'متبقي ' + egp(debtsRemaining()) : 'مفيش مديونيات'));
     html += sect('الكاش والعهد',
       tile('#/manager/handover','coins','تسليم نقد','عهدة للمحل') +
       tile('#/handovers','clipboard','العهد','تأكيد الاستلام'));
@@ -2269,6 +2321,7 @@
         window.OG_SHEET.op({
           id: rec.id, ts: rec.ts, opType: rec.type,
           customerName: rec.customer || '', customerPhone: phoneText(rec.phone),
+          payNumber: phoneText(rec.payNumber || ''),
           amount: amt0, fee: Number(rec.commission || 0),
           drawerDelta: Number(rec.cashDelta || 0),
           walletDelta: Number(rec.channelDelta || 0),
@@ -2795,6 +2848,12 @@
           return '<option value="' + esc(o.id) + '">' + esc(o.id + '، ' + o.customer.name + '، متبقي ' + egp(creditRemaining(o))) + '</option>';
         }).join('') + '</select></div>';
       html += channelField('se_ch', 'اتحصل على إيه', 'drawer');
+      var allNums = payNumbers().vfcash.concat(payNumbers().instapay).filter(function (x) { return x.on !== false; });
+      html += '<div class="og-field"><label>الرقم اللي استلم عليه (اختياري)</label><select class="og-select" id="se_num">' +
+        '<option value="">بدون تحديد</option>' +
+        allNums.map(function (x) {
+          return '<option value="' + esc(x.n) + '">' + esc(x.n + (x.emp ? ' — ' + x.emp : '') + (x.device ? ' · ' + x.device : '')) + '</option>';
+        }).join('') + '</select></div>';
     html += '<div class="og-field"><label>المبلغ المدفوع <span style="color:#C0392B">*</span></label><input class="og-input" id="st_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ"></div>';
       html += '<div class="og-field"><label>اسم اللي سدّد (اختياري)</label><input class="og-input" id="st_by" type="text" placeholder="سيبه فاضي وهيتحسب باسم العميل"></div>';
       html += '<div class="og-err" id="st_err" hidden></div>';
@@ -3248,6 +3307,7 @@
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'notifs') html = renderManagerNotifs();
+      else if (parts[1] === 'debts') html = renderManagerDebts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
       else html = renderManagerHome();
     } else if (view === 'supervisor') {
@@ -3513,13 +3573,27 @@
       if (!isManager()) return;
       var kindA = pna.getAttribute('data-kind');
       var nEl = document.getElementById('pn_new_' + kindA), lEl = document.getElementById('pl_new_' + kindA);
+      var dEl = document.getElementById('pd_new_' + kindA), eEl = document.getElementById('pe_new_' + kindA);
       var nv = digits(nEl ? nEl.value : '');
       if (!waValid(waNumber(nv))) { toast('رقم غير صحيح'); return; }
       var pn = payNumbers();
-      pn[kindA] = (pn[kindA] || []).concat([{ n: nv, label: (lEl && lEl.value) || '', on: true }]);
+      pn[kindA] = (pn[kindA] || []).concat([{ n: nv, label: (lEl && lEl.value) || '', device: (dEl && dEl.value) || '', emp: (eEl && eEl.value) || '', on: true }]);
       savePayNumbers(pn);
       logAudit({ action: 'أرقام السداد', target: methodLabel(kindA), before: '—', after: 'إضافة ' + nv });
       toast('اتضاف');
+      render();
+      return;
+    }
+    var pnd = e.target.closest('[data-act="paynum-del"]');
+    if (pnd) {
+      if (!isManager()) return;
+      var kindD = pnd.getAttribute('data-kind'), iD = Number(pnd.getAttribute('data-i'));
+      var pnD = payNumbers();
+      var listD = (pnD[kindD] || []).slice();
+      var gone = listD.splice(iD, 1)[0];
+      pnD[kindD] = listD; savePayNumbers(pnD);
+      logAudit({ action: 'أرقام السداد', target: methodLabel(kindD), before: (gone && gone.n) || '—', after: 'حذف' });
+      toast('اتحذف');
       render();
       return;
     }
@@ -3772,12 +3846,67 @@
         var nIn = document.querySelector('[data-pn="' + kindS + '|' + i + '"]');
         var lIn = document.querySelector('[data-pl="' + kindS + '|' + i + '"]');
         var oIn = document.querySelector('[data-pon="' + kindS + '|' + i + '"]');
-        arr.push({ n: digits(nIn ? nIn.value : x.n), label: (lIn ? lIn.value : x.label) || '', on: !!(oIn && oIn.checked) });
+        var dIn = document.querySelector('[data-pd="' + kindS + '|' + i + '"]');
+        var eIn = document.querySelector('[data-pe="' + kindS + '|' + i + '"]');
+        arr.push({ n: phoneText(nIn ? nIn.value : x.n), label: (lIn ? lIn.value : x.label) || '',
+          device: (dIn ? dIn.value : x.device) || '', emp: (eIn ? eIn.value : x.emp) || '', on: !!(oIn && oIn.checked) });
       });
       pnS[kindS] = arr;
       savePayNumbers(pnS);
       logAudit({ action: 'أرقام السداد', target: methodLabel(kindS), before: before, after: arr.map(function (x) { return x.n; }).join(', ') });
       toast('اتحفظ');
+      render();
+      return;
+    }
+    if (f.id === 'debt-add') {
+      var dName = (document.getElementById('db_name').value || '').trim();
+      var dCode = (document.getElementById('db_code').value || '').trim();
+      var dPhone = phoneText(document.getElementById('db_phone').value || '');
+      var dAmt = numVal('db_amount');
+      var dDate = document.getElementById('db_date').value || nowISO().slice(0, 10);
+      var dNote = (document.getElementById('db_note').value || '').trim();
+      var dErr = document.getElementById('err_debt');
+      var fail = function (m) { dErr.textContent = m; dErr.hidden = false; };
+      if (!dName) return fail('اكتب اسم العميل');
+      if (!dCode) return fail('اكتب كود العميل');
+      if (!dAmt || dAmt <= 0) return fail('اكتب مبلغ صحيح');
+      var dRec = { id: 'D-' + Date.now(), ts: nowISO(), name: dName, code: dCode, phone: dPhone,
+        amount: dAmt, date: dDate, note: dNote, payments: [] };
+      var dl = debts(); dl.unshift(dRec); saveDebts(dl);
+      try { if (window.OG_SHEET && window.OG_SHEET.debt) window.OG_SHEET.debt(dRec); } catch (e1) {}
+      pushDebtsSnapshot();
+      logAudit({ action: 'مديونيات', target: dCode, before: '—', after: 'مديونية ' + egp(dAmt) + ' — ' + dName });
+      toast('اتسجلت المديونية');
+      render();
+      return;
+    }
+    var dpForm = f.getAttribute && f.getAttribute('data-debt-code');
+    if (dpForm) {
+      var dCodeF = f.getAttribute('data-debt-code');
+      var dAmtIn = f.querySelector('[data-dp-amount]');
+      var dMetIn = f.querySelector('[data-dp-method]');
+      var payAmt = Number(String((dAmtIn || {}).value || '').replace(/[^0-9.]/g, ''));
+      if (!payAmt || payAmt <= 0) { toast('اكتب مبلغ السداد'); return; }
+      var method = (dMetIn || {}).value || 'drawer';
+      var allD = debts(), hit = null;
+      for (var di = 0; di < allD.length; di++) {
+        if (String(allD[di].code) === String(dCodeF) && debtRemainingOf(allD[di]) > 0.01) { hit = allD[di]; break; }
+      }
+      if (!hit) { toast('مفيش مديونية مفتوحة للكود ده'); return; }
+      if (payAmt > debtRemainingOf(hit) + 0.01) { toast('المبلغ أكبر من المتبقي (' + egp(debtRemainingOf(hit)) + ')'); return; }
+      var sesD = session() || {};
+      hit.payments = hit.payments || [];
+      hit.payments.push({ ts: nowISO(), amount: payAmt, method: method, by: sesD.name || 'المدير' });
+      saveDebts(allD);
+      /* السداد بيتسجل كعملية كاش في الدرج أو المحفظة، وبيقلل المديونية */
+      addOp({ type: 'settle', customer: hit.name || '', phone: hit.phone || '', service: 'سداد مديونية',
+        amount: payAmt, channel: method, note: 'مديونية كود ' + hit.code });
+      try { if (window.OG_SHEET && window.OG_SHEET.debtPayment) window.OG_SHEET.debtPayment({
+        id: 'DP-' + Date.now(), debtId: hit.id, code: hit.code, name: hit.name, phone: hit.phone || '',
+        amount: payAmt, method: method, ts: nowISO(), by: sesD.name || 'المدير' }); } catch (e2) {}
+      pushDebtsSnapshot();
+      logAudit({ action: 'مديونيات', target: hit.code, before: 'متبقي ' + egp(debtRemainingOf(hit) + payAmt), after: 'سداد ' + egp(payAmt) });
+      toast('اتسجل السداد، ' + egp(payAmt));
       render();
       return;
     }
@@ -4055,7 +4184,8 @@
       if (creditRemaining(target) <= 0.01) target.settledAt = nowISO();
       saveOrders(all);
       addOp({ type: 'settle', customer: sBy, service: target.serviceName || '', amount: sAmt, orderId: target.id,
-              channel: (document.getElementById('se_ch') || {}).value || 'drawer' });
+              channel: (document.getElementById('se_ch') || {}).value || 'drawer',
+              payNumber: (document.getElementById('se_num') || {}).value || '' });
       cashToast('السداد اتسجل، ' + egp(sAmt));
       render();
       return;
@@ -4485,6 +4615,86 @@
           '<span>' + esc(n.body || '') + '</span>' +
           '<i>' + arDateTime(n.ts) + '</i></div>';
       }).join('') + '</div>';
+    }
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ================= v111: المديونيات ================= */
+  var DEBTK = 'og_debts_v1';
+  function debts() { return read(DEBTK, []) || []; }
+  function saveDebts(l) { write(DEBTK, l); }
+  function debtPaid(d) {
+    return Math.round((d.payments || []).reduce(function (t, p) { return t + Number(p.amount || 0); }, 0) * 100) / 100;
+  }
+  function debtRemainingOf(d) { return Math.round((Number(d.amount || 0) - debtPaid(d)) * 100) / 100; }
+  function debtsRemaining() {
+    return Math.round(debts().reduce(function (t, d) { return t + debtRemainingOf(d); }, 0) * 100) / 100;
+  }
+  function debtsSnapshot() {
+    var groups = {};
+    debts().forEach(function (d) {
+      var key = digits(d.code || '') || ('n:' + (d.name || ''));
+      if (!groups[key]) groups[key] = { code: d.code || '', name: d.name || '', amount: 0, paid: 0, remaining: 0 };
+      groups[key].amount += Number(d.amount || 0);
+      groups[key].paid += debtPaid(d);
+      groups[key].remaining += debtRemainingOf(d);
+    });
+    var list = Object.keys(groups).map(function (k) {
+      var g = groups[k];
+      return { code: g.code, name: g.name, amount: Math.round(g.amount * 100) / 100,
+        paid: Math.round(g.paid * 100) / 100, remaining: Math.round(g.remaining * 100) / 100 };
+    });
+    var total = list.reduce(function (t, g) { return t + g.amount; }, 0);
+    var paid = list.reduce(function (t, g) { return t + g.paid; }, 0);
+    return { list: list, total: Math.round(total * 100) / 100, paid: Math.round(paid * 100) / 100,
+      remaining: Math.round((total - paid) * 100) / 100 };
+  }
+  function pushDebtsSnapshot() {
+    try { if (window.OG_SHEET && window.OG_SHEET.debts) window.OG_SHEET.debts(debtsSnapshot()); } catch (e) {}
+  }
+  function renderManagerDebts() {
+    var list = debts().slice().sort(function (x, y) { return new Date(y.ts || 0) - new Date(x.ts || 0); });
+    var snap = debtsSnapshot();
+    var html = topbar({ back: true });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">المديونيات</h1><p class="og-sub">مديونية كل عميل، اللي اتدفع، واللي فاضل عليه.</p>';
+    html += '<div class="og-stats">' +
+      '<div class="og-stat"><span>إجمالي المديونيات</span><b style="font-size:16px">' + egp(snap.total) + '</b></div>' +
+      '<div class="og-stat"><span>اتسدد</span><b style="font-size:16px">' + egp(snap.paid) + '</b></div>' +
+      '<div class="og-stat"><span>المتبقي</span><b style="font-size:16px">' + egp(snap.remaining) + '</b></div>' +
+      '</div>';
+    /* تسجيل مديونية */
+    html += '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تسجيل مديونية</h2>' +
+      '<form class="og-form" id="debt-add" novalidate>' +
+      '<div class="og-field"><label for="db_name">اسم العميل</label><input class="og-input" id="db_name" type="text" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="db_code">كود العميل</label><input class="og-input" id="db_code" type="text" dir="ltr" inputmode="numeric" placeholder="مثال: 13"></div>' +
+      '<div class="og-field"><label for="db_phone">رقم الموبايل (اختياري، يظهر في حساب العميل)</label><input class="og-input" id="db_phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx"></div>' +
+      '<div class="og-field"><label for="db_amount">المبلغ</label><input class="og-input" id="db_amount" type="text" inputmode="decimal" placeholder="10000"></div>' +
+      '<div class="og-field"><label for="db_date">التاريخ</label><input class="og-input" id="db_date" type="date" value="' + nowISO().slice(0, 10) + '"></div>' +
+      '<div class="og-field"><label for="db_note">ملاحظة</label><input class="og-input" id="db_note" type="text" placeholder="تفاصيل المديونية"></div>' +
+      '<div class="og-err" id="err_debt" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">حفظ المديونية</button></form></div>';
+    /* قايمة العملاء */
+    if (!snap.list.length) {
+      html += '<div class="og-empty" style="margin-top:14px">مفيش مديونيات مسجلة.</div>';
+    } else {
+      html += '<div class="og-section-title" style="margin-top:18px"><h2>مديونية العملاء</h2></div>';
+      snap.list.forEach(function (g) {
+        html += '<div class="og-order-admin"><div class="og-spread"><div><b>' + esc(g.name || 'بدون اسم') + '</b>' +
+          '<div class="og-small og-muted">كود <span dir="ltr" data-latin>' + esc(g.code || '—') + '</span></div></div>' +
+          '<span class="og-pill' + (g.remaining <= 0.01 ? ' og-pill--done' : '') + '">' +
+          (g.remaining <= 0.01 ? 'متسدد بالكامل' : 'متبقي ' + egp(g.remaining)) + '</span></div>' +
+          '<div class="og-small" style="margin-top:6px">الإجمالي ' + egp(g.amount) + ' · اتسدد ' + egp(g.paid) + '</div>';
+        /* سداد سريع — بيظهر بس لو فيه متبقي */
+        if (g.remaining > 0.01) {
+          html += '<form class="og-form og-debt-pay" data-debt-code="' + esc(g.code) + '" style="margin-top:8px">' +
+            '<div class="og-debt-payrow"><input class="og-input" data-dp-amount type="text" inputmode="decimal" placeholder="مبلغ السداد">' +
+            '<select class="og-select" data-dp-method>' + channelOptions('drawer') + '</select>' +
+            '<button class="og-mini-btn" type="submit">تسجيل سداد</button></div></form>';
+        }
+        html += '</div>';
+      });
     }
     html += '</div></main>';
     return html;
