@@ -10,6 +10,7 @@
     brand: 'عمر جروب',
     tagline: 'شحن · فواتير · تحويل · تكنولوجيا',
     whatsapp: CFG.whatsapp || '201000000000',
+    waOrders: true,
     staffUser: 'staff',
     staffPass: '1234',
     managerUser: 'manager',
@@ -43,7 +44,9 @@
     write(K.settings, s);
     return s;
   }
-  function orders() { return read(K.orders, []) || []; }
+  /* v136: الطلبات بقت جاية من السحابة لحظياً (LIVE_ORDERS)، والنسخة المحلية احتياطي */
+  var LIVE_ORDERS = null, CUST_ORDERS = null;
+  function orders() { return LIVE_ORDERS || read(K.orders, []) || []; }
   function saveOrders(list) { write(K.orders, list); }
   function session() { return read(K.session, null); }
   function saveSession(v) { write(K.session, v); }
@@ -58,7 +61,6 @@
   function cloudPayload() {
     return {
       settings: read('og_settings_v1', {}),
-      orders: read('og_orders_v1', []),
       handovers: read('og_handovers_v1', []),
       machines: read('og_machines_v1', null),
       mlog: read('og_mlog_v1', []),
@@ -100,7 +102,98 @@
     var user = role === 'manager' ? 'manager' : role === 'supervisor' ? 'supervisor' : 'staff';
     window.OGCloud.signInStaff(user + '@omargroup-app.com', (pass || '1234') + 'og').then(function () {
       cloudStart();
+      ordersLiveStart();
     }).catch(function () {});
+  }
+
+  /* ---------------- v136: الطلبات لحظياً من Firestore ---------------- */
+  function orderAt(o) { return Date.parse(o.ts || o.sortKey || '') || 0; }
+  function normalizeOrder(d) {
+    var o = {};
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) o[k] = d[k];
+    o.docId = d.docId || '';
+    o.id = d.orderId || d.id || d.docId;
+    o.ts = d.sortKey || d.clientTs || nowISO();
+    o.customer = { name: d.customerName || (d.customer || {}).name || '', phone: d.customerPhone || (d.customer || {}).phone || '' };
+    o.status = d.status || 'new';
+    o.executedBy = d.doneByName || d.takenByName || '';
+    o.at = orderAt(o);
+    return o;
+  }
+  function sortOrders(list) { return list.sort(function (a, b) { return b.at - a.at; }); }
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ac = beep._ac || (beep._ac = new AC());
+      var os = ac.createOscillator(), gn = ac.createGain();
+      os.type = 'sine'; os.frequency.value = 880;
+      gn.gain.value = 0.0001;
+      os.connect(gn); gn.connect(ac.destination);
+      var t = ac.currentTime;
+      gn.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      os.start(t); os.stop(t + 0.5);
+    } catch (e) {}
+  }
+  function ordersSeenAt() { return Number(read('og_ordseen_v1', 0) || 0); }
+  function markOrdersSeen() { write('og_ordseen_v1', Date.now()); }
+  function unreadOrders() {
+    if (!isShop()) return 0;
+    var t = ordersSeenAt();
+    return orders().filter(function (o) { return o.status === 'new' && o.at > t; }).length;
+  }
+  function ordersLiveStart() {
+    if (!window.OGCloud || !window.OGCloud.watchOrders || !isShop() || ordersLiveStart._on) return;
+    ordersLiveStart._on = true;
+    window.OGCloud.watchOrders(function (list) {
+      var arr = sortOrders((list || []).map(normalizeOrder).filter(function (o) { return o.id; }));
+      var prev = LIVE_ORDERS;
+      LIVE_ORDERS = arr;
+      try { localStorage.setItem(K.orders, JSON.stringify(arr.slice(0, 300))); } catch (e) {}
+      if (prev) {
+        var fresh = arr.filter(function (o) {
+          return o.status === 'new' && !prev.some(function (p) { return p.docId === o.docId; });
+        });
+        if (fresh.length) {
+          toast('طلب جديد: ' + fresh[0].serviceName + ' — ' + (fresh[0].customer.name || 'عميل'));
+          beep();
+          document.title = '● ' + settings().brand;
+        }
+      }
+      render();
+    }, function () {});
+  }
+  function customerOrdersLiveStart() {
+    if (!window.OGCloud || !window.OGCloud.watchCustomerOrders || isShop() || customerOrdersLiveStart._on) return;
+    customerOrdersLiveStart._on = true;
+    window.OGCloud.watchCustomerOrders(function (list) {
+      CUST_ORDERS = sortOrders((list || []).map(normalizeOrder).filter(function (o) { return o.id; }));
+      render();
+    }, function () {});
+  }
+  function myOrders() {
+    if (CUST_ORDERS) return CUST_ORDERS;
+    var ses = session();
+    return orders().filter(function (o) {
+      return !ses || !ses.phone || digits((o.customer || {}).phone) === digits(ses.phone);
+    });
+  }
+  function claimOrderNow(docId) {
+    if (!window.OGCloud || !window.OGCloud.claimOrder) return;
+    claimOrderNow._tried = claimOrderNow._tried || {};
+    if (claimOrderNow._tried[docId]) return;
+    claimOrderNow._tried[docId] = 1;
+    var ses = session() || {};
+    window.OGCloud.claimOrder(docId, { name: ses.name || '', code: ses.code || '' }).then(function (r) {
+      if (r && r.ok) toast('الطلب بقى باسمك — قيد التنفيذ');
+      else if (r && r.reason === 'taken') toast('الطلب ده اتنفّذ بواسطة ' + (r.by || 'حد تاني') + ' — حالته ' + statusLabel(r.status));
+    }).catch(function () {});
+  }
+  function setOrderStatusNow(docId, val) {
+    if (!window.OGCloud || !window.OGCloud.setOrderStatus) return;
+    var ses = session() || {};
+    window.OGCloud.setOrderStatus(docId, val, { name: ses.name || '', code: ses.code || '' }).catch(function () {});
   }
   function boot() {
     splash();
@@ -111,7 +204,9 @@
       quranArm();
     } catch (e) {}
     if (!window.OGCloud) return;
-    window.OGCloud.ready.then(function () { cloudStart(); syncStaff(); }).catch(function () {});
+    window.OGCloud.ready.then(function () {
+      cloudStart(); syncStaff(); ordersLiveStart(); customerOrdersLiveStart();
+    }).catch(function () {});
   }
 
   /* ---------------- icons ---------------- */
@@ -618,6 +713,7 @@
     }
     var right = '';
     if (opts.right) right = opts.right;
+    if (isShop() && opts.bell !== false) right = bellBtn() + right;
     return '<header class="og-top"><div class="og-wrap">' +
       (opts.back ? actions : '') +
       '<a class="og-brand" href="#/">' +
@@ -629,6 +725,12 @@
   }
   function ordersBtn() {
     return '<a class="og-iconbtn" href="#/orders" aria-label="طلباتي">' + ic('orders') + '</a>';
+  }
+  function bellBtn() {
+    var n = unreadOrders();
+    var href = isManager() ? '#/manager/orders' : '#/staff/orders';
+    return '<a class="og-iconbtn og-bell" href="' + href + '" aria-label="طلبات العملاء">' + ic('bell') +
+      (n ? '<i class="og-bell-n">' + arDigits(n) + '</i>' : '') + '</a>';
   }
   function footer() {
     return '<footer class="og-foot"><div>نسخة تجريبية · ' + esc(settings().brand) +
@@ -1111,12 +1213,11 @@
       html += '<div class="og-note">' + ic('info') + '<span>المبلغ هيتحدد من المحل ويتبعتلك على واتساب قبل التنفيذ.</span></div>';
     }
     html += '</div>';
-    if (waReady()) {
-      html += '<div class="og-note">' + ic('wa') + '<span>الطلب هيتفتح في واتساب ' + esc(s.brand) + ' كرسالة جاهزة، ابعت الرسالة عشان الطلب يوصل.</span></div>';
-    } else {
-      html += '<div class="og-warn">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط في الإعدادات. الطلب هيتحفظ في «طلباتي»، بس مش هيتبعت لحد. قول للمسؤول يحط الرقم من شاشة الإعدادات.</span></div>';
+    html += '<div class="og-note">' + ic('bell') + '<span>الطلب بيروح للمحل جوه الأبليكيشن على طول، وكل الموظفين والمدير بيشوفوه في نفس اللحظة. تقدر تتابع حالته من «طلباتي».</span></div>';
+    if (settings().waOrders !== false && waReady()) {
+      html += '<div class="og-note">' + ic('wa') + '<span>الواتساب شغال كاحتياطي: الرسالة هتفتح كمان في واتساب ' + esc(s.brand) + ' عشان تبعتها.</span></div>';
     }
-    html += '<div class="og-cta-bar"><button class="og-btn og-btn--wa" data-act="confirm">' + ic('wa') + (waReady() ? 'إرسال الطلب على واتساب' : 'حفظ الطلب') + '</button>' +
+    html += '<div class="og-cta-bar"><button class="og-btn og-btn--primary" data-act="confirm">' + ic('check') + 'تأكيد الطلب</button>' +
       '<button class="og-btn og-btn--ghost" data-act="edit" style="margin-top:8px">تعديل البيانات</button></div>';
     html += '</div></main>';
     return html;
@@ -1128,48 +1229,178 @@
     var o = null;
     for (var i = 0; i < list.length; i++) if (list[i].id === orderId) o = list[i];
     if (!o) return renderMissing();
+    var useWa = settings().waOrders !== false && waReady();
     var html = topbar({ right: ordersBtn() });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<div class="og-card og-done">' +
       '<div class="og-done-ic">' + ic('check') + '</div>' +
-      '<h1 class="og-h1">الطلب اتحفظ في «طلباتي»</h1>' +
-      (waReady()
-        ? '<p class="og-sub">فاضل خطوة واحدة: افتح واتساب وابعت الرسالة الجاهزة، كده الطلب يوصل للمحل.</p>'
-        : '<p class="og-sub">الطلب محفوظ عندك، بس لسه مش هيتبعت للمحل.</p>') +
+      '<h1 class="og-h1">الطلب وصل للمحل</h1>' +
+      '<p class="og-sub">الطلب ظهر عند الموظفين والمدير على طول. تقدر تتابع حالته من «طلباتي».</p>' +
       '<div class="og-code">' + codeHTML(o.id) + '</div>' +
-      (waReady()
-        ? '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'فتح واتساب تاني</a></div>'
-        : '<div class="og-warn" style="margin-top:16px">' + ic('info') + '<span>رقم واتساب المحل لسه مش متظبط، فالطلب مش هيوصل لحد دلوقتي. قول للمسؤول يحط الرقم من شاشة الإعدادات، وبعدها ابعت الطلب من «طلباتي».</span></div>') +
+      (useWa
+        ? '<div style="margin-top:18px"><a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">' + ic('wa') + 'إرسال نسخة على واتساب</a></div>'
+        : '') +
+      '<div style="margin-top:8px"><a class="og-btn og-btn--primary" href="#/orders">تابع طلبك في «طلباتي»</a></div>' +
       '<div style="margin-top:8px"><a class="og-btn og-btn--ghost" href="#/">العودة للرئيسية</a></div>' +
       '</div>';
-    if (waReady()) html += '<div class="og-note">' + ic('info') + '<span>لو الواتساب مفتحش، اضغط «فتح واتساب تاني». الطلب محفوظ في «طلباتي» على الجهاز ده.</span></div>';
     html += '</div></main>';
     return html;
   }
 
   /* ---------------- customer orders ---------------- */
   function renderOrders() {
-    var ses = session();
-    var list = orders().filter(function (o) {
-      return !ses || !ses.phone || digits(o.customer.phone) === digits(ses.phone);
-    });
+    var list = myOrders();
     var html = topbar({ back: true });
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
-    html += '<h1 class="og-h1">طلباتي</h1><p class="og-sub">الطلبات اللي اتعملت من الجهاز ده.</p>';
+    html += '<h1 class="og-h1">طلباتي</h1><p class="og-sub">حالة طلباتك بتتحدّث لحظة بلحظة من المحل.</p>';
     if (!list.length) {
       html += '<div class="og-empty" style="margin-top:24px">' + ic('orders') + 'مفيش طلبات لسه.<br><a href="#/" style="color:#021E18;font-weight:700">اختار خدمة وابدأ</a></div>';
     } else {
       html += '<div class="og-list" style="margin-top:16px">' + list.map(function (o) {
-        var cls = o.status === 'done' ? 'done' : o.status === 'cancel' ? 'cancel' : 'new';
-        var label = o.status === 'done' ? 'تم' : o.status === 'cancel' ? 'ملغي' : 'جديد';
-        return '<div class="og-order"><div class="og-order-top"><b>' + esc(o.serviceName) + '</b>' +
-          '<span class="og-pill og-pill--' + cls + '">' + label + '</span></div>' +
+        var st = statusInfo(o.status);
+        return '<a class="og-order og-order-link" href="#/orders/' + esc(o.docId || o.id) + '"><div class="og-order-top"><b>' + esc(o.serviceName) + '</b>' +
+          '<span class="og-pill og-pill--' + st.cls + '">' + st.label + '</span></div>' +
           '<div class="og-small">' + esc(o.catTitle) + ' · ' + codeHTML(o.id) + '</div>' +
           '<div class="og-spread" style="margin-top:8px"><span class="og-small og-muted">' + fmtDateHTML(o.ts) + '</span>' +
-          '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div></div>';
+          '<b style="font-size:14px">' + (o.total != null ? egp(o.total) : 'حسب المحل') + '</b></div>' +
+          (o.status === 'inprogress' ? '<div class="og-small og-live">' + ic('bolt') + 'المحل بيشتغل على طلبك دلوقتي</div>' : '') +
+          '</a>';
       }).join('') + '</div>';
     }
     html += footer() + '</div></main>';
+    return html;
+  }
+
+  function renderCustomerOrder(docId) {
+    var o = null, list = myOrders();
+    for (var i = 0; i < list.length; i++) if ((list[i].docId || list[i].id) === docId || list[i].id === docId) o = list[i];
+    var html = topbar({ right: ordersBtn() });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    if (!o) {
+      html += '<div class="og-empty">الطلب مش موجود. <a href="#/orders">ارجع لطلباتي</a></div></div></main>';
+      return html;
+    }
+    var st = statusInfo(o.status);
+    html += '<h1 class="og-h1">' + esc(o.serviceName) + '</h1>';
+    html += '<p class="og-sub">' + esc(o.catTitle) + ' · ' + codeHTML(o.id) + '</p>';
+    html += '<div class="og-card og-pad" style="margin-top:14px"><div class="og-spread"><span class="og-small og-muted">حالة الطلب</span>' +
+      '<span class="og-pill og-pill--' + st.cls + '">' + st.label + '</span></div>' +
+      (o.status === 'inprogress' ? '<div class="og-small og-live" style="margin-top:10px">' + ic('bolt') + 'الموظف ' + esc(o.takenByName || '') + ' بيشتغل على طلبك دلوقتي.</div>' : '') +
+      (o.status === 'done' ? '<div class="og-small og-live" style="margin-top:10px">' + ic('check') + 'الطلب اتسلّم' + (o.doneByName ? ' — ' + esc(o.doneByName) : '') + '.</div>' : '') +
+      '<dl class="og-rows" style="margin-top:12px">' +
+      (o.fields || []).map(function (f) {
+        return '<div class="og-rowline"><dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd></div>';
+      }).join('') +
+      '<div class="og-rowline"><dt>التاريخ</dt><dd>' + fmtDateHTML(o.ts) + '</dd></div>' +
+      '</dl>' +
+      (o.total != null && o.total > 0 ? '<div class="og-total"><span>الإجمالي</span><b>' + egp(o.total) + '</b></div>' : '') +
+      '</div>';
+    html += '<a class="og-btn og-btn--ghost" href="#/orders" style="margin-top:12px">رجوع لطلباتي</a>';
+    html += '</div></main>';
+    return html;
+  }
+
+  /* ---------------- v136: لوحة طلبات الموظف والمدير ---------------- */
+  var boardFilter = 'active';
+  function statusInfo(st) {
+    if (st === 'done') return { cls: 'done', label: 'تم التسليم' };
+    if (st === 'inprogress') return { cls: 'prog', label: 'قيد التنفيذ' };
+    if (st === 'cancel') return { cls: 'cancel', label: 'ملغي' };
+    return { cls: 'new', label: 'جديد' };
+  }
+  function boardList() {
+    var all = orders();
+    if (boardFilter === 'active') return all.filter(function (o) { return o.status === 'new' || o.status === 'inprogress'; });
+    if (boardFilter === 'all') return all;
+    return all.filter(function (o) { return o.status === boardFilter; });
+  }
+  function renderOrdersBoard() {
+    var isMgr = isManager();
+    var base = isMgr ? '#/manager' : '#/staff';
+    var all = orders();
+    var counts = {
+      new: all.filter(function (o) { return o.status === 'new'; }).length,
+      inprogress: all.filter(function (o) { return o.status === 'inprogress'; }).length,
+      done: all.filter(function (o) { return o.status === 'done'; }).length,
+      cancel: all.filter(function (o) { return o.status === 'cancel'; }).length
+    };
+    var html = topbar({ right: '<a class="og-iconbtn" href="' + base + '" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap">';
+    html += '<h1 class="og-h1">طلبات العملاء</h1><p class="og-sub">الطلبات بتوصل لحظياً على كل الأجهزة. أول واحد يفتح الطلب بيبقى باسمه.</p>';
+    html += '<div class="og-stats" style="grid-template-columns:repeat(4,1fr)">' +
+      '<div class="og-stat"><span>جديد</span><b>' + arDigits(counts.new) + '</b></div>' +
+      '<div class="og-stat"><span>قيد التنفيذ</span><b>' + arDigits(counts.inprogress) + '</b></div>' +
+      '<div class="og-stat"><span>تم التسليم</span><b>' + arDigits(counts.done) + '</b></div>' +
+      '<div class="og-stat"><span>ملغي</span><b>' + arDigits(counts.cancel) + '</b></div>' +
+      '</div>';
+    html += '<div class="og-filters" style="margin-top:14px">' + [['active', 'المفتوحة'], ['new', 'جديد'], ['inprogress', 'قيد التنفيذ'], ['done', 'تم'], ['cancel', 'ملغي'], ['all', 'الكل']].map(function (f) {
+      return '<button class="og-chip' + (boardFilter === f[0] ? ' is-on' : '') + '" data-act="oboard-filter" data-val="' + f[0] + '">' + f[1] + '</button>';
+    }).join('') + '</div>';
+    var list = boardList();
+    if (!list.length) {
+      html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات في الفلتر ده.</div>';
+    } else {
+      html += list.map(function (o) {
+        var st = statusInfo(o.status);
+        return '<a class="og-ocard og-ocard--' + st.cls + '" href="' + base + '/ord/' + esc(o.docId) + '">' +
+          '<div class="og-ocard-top"><b>' + esc(o.serviceName) + '</b><span class="og-pill og-pill--' + st.cls + '">' + st.label + '</span></div>' +
+          '<div class="og-ocard-meta">' + codeHTML(o.id) + ' · ' + fmtDateHTML(o.ts) + '</div>' +
+          '<div class="og-ocard-line"><span>' + esc(o.customer.name || 'عميل') + '</span><b>' + (o.total ? egp(o.total) : 'حسب المحل') + '</b></div>' +
+          (o.status === 'inprogress' && o.takenByName ? '<div class="og-ocard-by">' + ic('user') + 'بيتنفذ بواسطة ' + esc(o.takenByName) + '</div>' : '') +
+          '</a>';
+      }).join('');
+    }
+    html += '</div></main>';
+    markOrdersSeen();
+    document.title = settings().brand;
+    return html;
+  }
+
+  function renderOrderDetail(docId) {
+    var isMgr = isManager();
+    var base = isMgr ? '#/manager' : '#/staff';
+    var all = orders();
+    var o = null;
+    for (var i = 0; i < all.length; i++) if (all[i].docId === docId || all[i].id === docId) o = all[i];
+    var html = topbar({ right: '<a class="og-iconbtn" href="' + base + '/orders" aria-label="رجوع">' + ic('back') + '</a>' });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    if (!o) {
+      html += '<div class="og-empty">الطلب مش موجود أو اتشال. <a href="' + base + '/orders">ارجع للطلبات</a></div></div></main>';
+      return html;
+    }
+    if (o.status === 'new' && !isMgr) claimOrderNow(o.docId);
+    var st = statusInfo(o.status);
+    var ses = session() || {};
+    var mine = String(o.takenByCode || '') === String(ses.code || '') && !!o.takenByCode;
+    html += '<h1 class="og-h1">' + esc(o.serviceName) + '</h1>';
+    html += '<p class="og-sub">' + esc(o.catTitle) + ' · ' + codeHTML(o.id) + '</p>';
+    html += '<div class="og-card og-pad" style="margin-top:14px">';
+    html += '<div class="og-spread"><span class="og-small og-muted">حالة الطلب</span><span class="og-pill og-pill--' + st.cls + '">' + st.label + '</span></div>';
+    if (o.takenByName) {
+      html += '<div class="og-ocard-by" style="margin-top:10px">' + ic('user') + (mine ? 'الطلب باسمك انت' : 'بيتنفذ بواسطة ' + esc(o.takenByName)) + '</div>';
+    }
+    html += '<dl class="og-rows" style="margin-top:12px">' +
+      '<div class="og-rowline"><dt>العميل</dt><dd>' + esc(o.customer.name || '—') + '</dd></div>' +
+      '<div class="og-rowline"><dt>الموبايل</dt><dd dir="ltr" data-latin>' + esc(o.customer.phone || '—') + '</dd></div>' +
+      (o.fields || []).map(function (f) {
+        return '<div class="og-rowline"><dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd></div>';
+      }).join('') +
+      (o.note ? '<div class="og-rowline"><dt>ملاحظات</dt><dd>' + esc(o.note) + '</dd></div>' : '') +
+      '<div class="og-rowline"><dt>التاريخ</dt><dd>' + fmtDateHTML(o.ts) + '</dd></div>' +
+      '</dl>';
+    if (o.total) html += '<div class="og-total"><span>الإجمالي</span><b>' + egp(o.total) + '</b></div>';
+    html += '</div>';
+    html += '<div class="og-status-actions">' +
+      (o.status !== 'inprogress' ? '<button class="og-btn og-btn--primary" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="inprogress">استلم وابدأ التنفيذ</button>' : '') +
+      (o.status !== 'done' ? '<button class="og-btn og-btn--dark" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="done">تم التسليم</button>' : '') +
+      (o.status !== 'cancel' ? '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="cancel">إلغاء الطلب</button>' : '') +
+      (o.status === 'done' || o.status === 'cancel' ? '<button class="og-btn og-btn--ghost" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="new">رجّع الطلب جديد</button>' : '') +
+      '</div>';
+    if (settings().waOrders !== false && waReady()) {
+      html += '<a class="og-btn og-btn--wa" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener" style="margin-top:10px">' + ic('wa') + 'إرسال نسخة على واتساب</a>';
+    }
+    html += '<a class="og-btn og-btn--ghost" href="' + base + '/orders" style="margin-top:10px">رجوع للطلبات</a>';
+    html += '</div></main>';
     return html;
   }
 
@@ -1864,9 +2095,15 @@
       '<span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' + ic('refresh') + 'إعادة تهيئة</a>' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' + ic('gear') + 'المدير</a></span></div>';
-    html += '<div class="og-stats" style="grid-template-columns:repeat(2,1fr)">' +
+    html += '<a class="og-newbar' + (news.length ? ' is-on' : '') + '" href="#/staff/orders">' +
+      '<span class="og-newbar-ic">' + ic('bell') + '</span>' +
+      '<span class="og-newbar-tx"><b>' + (news.length ? arDigits(news.length) + ' طلب جديد مستني' : 'مفيش طلبات جديدة') + '</b>' +
+      '<small>' + (news.length ? 'افتح الطلبات، أول واحد يفتح الطلب بيبقى باسمه' : 'كل الطلبات المفتوحة على شاشة الطلبات') + '</small></span>' +
+      '<span class="og-newbar-cta">كل الطلبات</span></a>';
+    html += '<div class="og-stats" style="grid-template-columns:repeat(3,1fr)">' +
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news.length + '</b></div>' +
-      '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div></div>';
+      '<div class="og-stat"><span>قيد التنفيذ</span><b>' + all.filter(function (o) { return o.status === 'inprogress'; }).length + '</b></div>' +
+      '<div class="og-stat"><span>تم تسليمها</span><b>' + done.length + '</b></div></div>';
     var todayT = opsTotals(opsOfDay(new Date()));
     var sh = currentShift();
     if (!sh) {
@@ -1901,39 +2138,43 @@
       '<span class="og-cash-tile-nums"><span>داخل <b>' + egp(todayT.in) + '</b></span><span>خارج <b>' + egp(todayT.out) + '</b></span><span>الصافي <b>' + egp(todayT.net) + '</b></span></span>' +
       '</a>';
     if (!all.length) {
-      html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات لسه على الجهاز ده.<br>الطلبات بتوصل كمان على واتساب المحل.</div>';
+      html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات لسه.<br>أول ما عميل يعمل طلب هتلاقي إشعار فوق على طول.</div>';
     } else {
-      html += all.map(orderCard).join('');
+      html += '<div class="og-section-title" style="margin-top:18px"><h2>آخر الطلبات</h2>' +
+        '<a class="og-mini-btn" href="#/staff/orders">كل الطلبات</a></div>';
+      html += all.slice(0, 5).map(orderCard).join('');
     }
     html += '</div></main>';
     return html;
   }
 
   function statusLabel(st) {
-    return st === 'done' ? 'تم التنفيذ' : (st === 'cancel' ? 'ملغي' : (st === 'new' ? 'جديد' : (st || '')));
+    return st === 'done' ? 'تم التسليم' : (st === 'inprogress' ? 'قيد التنفيذ' : (st === 'cancel' ? 'ملغي' : (st === 'new' ? 'جديد' : (st || ''))));
   }
   function orderCard(o) {
     var pill = pillFor(o);
     var cls = pill.cls, label = pill.label;
+    var base = isManager() ? '#/manager' : '#/staff';
     var details = '<div class="og-oc-more" hidden>' +
       '<div class="og-oc-line"><span>العميل</span><b>' + esc(o.customer.name) + '</b></div>' +
       '<div class="og-oc-line"><span>الموبايل</span><b dir="ltr" data-latin>' + esc(o.customer.phone || '-') + '</b></div>' +
-      (o.executedBy ? '<div class="og-oc-line"><span>نُفّذ بواسطة</span><b>' + esc(o.executedBy) + '</b></div>' : '') +
+      (o.takenByName ? '<div class="og-oc-line"><span>بيتنفذ بواسطة</span><b>' + esc(o.takenByName) + '</b></div>' : '') +
       ((o.fields || []).length ? '<dl class="og-rows">' + (o.fields || []).map(function (f) {
           return '<div class="og-rowline"><dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd></div>';
         }).join('') + '</dl>' : '') +
       (o.amount != null ? '<div class="og-oc-line"><span>المبلغ</span><b>' + egp(o.amount) + '</b></div>' : '') +
       (o.commission > 0 ? '<div class="og-oc-line"><span>العمولة</span><b>' + egp(o.commission) + '</b></div>' : '') +
       '<div class="og-oc-acts">' +
-        (waReady()
+        '<a class="og-mini-btn" href="' + base + '/ord/' + esc(o.docId) + '">فتح الطلب</a>' +
+        (settings().waOrders !== false && waReady()
           ? '<a class="og-mini-btn" href="' + esc(waLink(orderText(o))) + '" target="_blank" rel="noopener">إرسال على واتساب</a>'
-          : '<span class="og-small og-muted">رقم واتساب المحل مش متظبط</span>') +
-        (isManager() ? '<a class="og-mini-btn" href="#/manager/order/' + esc(o.id) + '">تعديل الطلب</a>' : '') +
+          : '') +
+        (isManager() && o.docId ? '<a class="og-mini-btn" href="#/manager/order/' + esc(o.id) + '">تعديل الطلب</a>' : '') +
       '</div>' +
       '<div class="og-status-btns">' +
-        '<button class="og-chip' + (o.status === 'new' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="new">جديد</button>' +
-        '<button class="og-chip' + (o.status === 'done' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="done">تم التنفيذ</button>' +
-        '<button class="og-chip' + (o.status === 'cancel' ? ' is-on' : '') + '" data-act="status" data-id="' + esc(o.id) + '" data-val="cancel">ملغي</button>' +
+        '<button class="og-chip' + (o.status === 'inprogress' ? ' is-on' : '') + '" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="inprogress">قيد التنفيذ</button>' +
+        '<button class="og-chip' + (o.status === 'done' ? ' is-on' : '') + '" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="done">تم التسليم</button>' +
+        '<button class="og-chip' + (o.status === 'cancel' ? ' is-on' : '') + '" data-act="ostatus" data-doc="' + esc(o.docId) + '" data-val="cancel">ملغي</button>' +
       '</div></div>';
     return '<div class="og-oc">' +
       '<div class="og-oc-row">' +
@@ -2007,19 +2248,21 @@
     html += '<div class="og-spread"><div><h1 class="og-h1">لوحة المدير</h1>' +
       '<p class="og-sub">كل الطلبات اللي جت واتنفذت، ومين نفّذها.</p></div>' +
       '<span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
-      '<a class="og-btn og-btn--ghost og-btn--sm og-bell" href="#/manager/notifs">' + ic('bell') + 'الإشعارات' +
-        (unreadNotifs() ? '<i class="og-bell-n">' + arDigits(unreadNotifs()) + '</i>' : '') + '</a>' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/orders">' + ic('orders') + 'طلبات العملاء' +
+        (unreadOrders() ? '<i class="og-bell-n">' + arDigits(unreadOrders()) + '</i>' : '') + '</a>' +
+      '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/notifs">' + ic('info') + 'تنبيهات الإدارة</a>' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' + ic('refresh') + 'إعادة تهيئة</a>' +
       '<button class="og-btn og-btn--ghost og-btn--sm" data-act="export-excel" type="button">' + ic('chart') + 'تصدير Excel</button>' +
       '<a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' + ic('gear') + 'الإعدادات</a></span></div>';
     html += '<div class="og-banner" style="margin-top:14px">' + ic('info') +
-      '<div>رقم واتساب استقبال الطلبات: <code data-latin>+' + esc(digits(s.whatsapp)) + '</code>' +
+      '<div>الطلبات بتوصل جوه الأبليكيشن لكل الموظفين والمدير لحظياً. الواتساب احتياطي' + (s.waOrders !== false ? ' (شغال)' : ' (مقفول)') + ': <code data-latin>+' + esc(digits(s.whatsapp)) + '</code>' +
       (digits(s.whatsapp) === digits(CFG.whatsapp || '') ? '، الرقم مؤقت (من إعدادات التطبيق).' : '، متغيّر على الجهاز ده.') +
       '</div></div>';
     html += '<div class="og-stats">' +
       '<div class="og-stat"><span>إجمالي الطلبات</span><b>' + all.length + '</b></div>' +
       '<div class="og-stat"><span>طلبات جديدة</span><b>' + news + '</b></div>' +
-      '<div class="og-stat"><span>تم تنفيذها</span><b>' + done.length + '</b></div>' +
+      '<div class="og-stat"><span>قيد التنفيذ</span><b>' + all.filter(function (o) { return o.status === 'inprogress'; }).length + '</b></div>' +
+      '<div class="og-stat"><span>تم تسليمها</span><b>' + done.length + '</b></div>' +
       '<div class="og-stat"><span>عمولات محصّلة</span><b style="font-size:17px">' + egp(comm) + '</b></div>' +
       '</div>';
     html += fixturesCard();
@@ -2039,7 +2282,7 @@
       tile('#/machines','bolt','أرصدة الماكينات','تحديث الأرصدة'));
     html += '<div class="og-search" style="margin:6px 0 12px">' + ic('search') +
       '<input id="aq" type="search" placeholder="دوّر برقم الطلب أو اسم العميل أو الموظف" value="' + esc(adminState.q) + '"></div>';
-    html += '<div class="og-filters">' + [['all', 'الكل'], ['new', 'جديد'], ['done', 'تم'], ['cancel', 'ملغي']].map(function (f) {
+    html += '<div class="og-filters">' + [['all', 'الكل'], ['new', 'جديد'], ['inprogress', 'قيد التنفيذ'], ['done', 'تم'], ['cancel', 'ملغي']].map(function (f) {
       return '<button class="og-chip' + (adminState.filter === f[0] ? ' is-on' : '') + '" data-act="filter" data-val="' + f[0] + '">' + f[1] + '</button>';
     }).join('') + '</div>';
     if (!list.length) html += '<div class="og-empty">' + ic('orders') + 'مفيش طلبات في الفلتر ده.</div>';
@@ -2058,6 +2301,9 @@
       '<input class="og-input" id="st_wa" type="tel" inputmode="numeric" dir="ltr" value="' + esc(s.whatsapp) + '">' +
       '<div class="og-err" id="err_wa" hidden></div>' +
       '<div class="og-hint">اكتبه محلي <span dir="ltr" data-latin>01227372220</span> أو دولي <span dir="ltr" data-latin>201227372220</span> — التطبيق بيحوّله لوحده للصيغة الدولية. افتح نفس الرقم على واتساب الويب في المحل عشان الإشعار ييجي على الكمبيوتر. الرقم الافتراضي لكل الأجهزة في <b>config.js</b>.</div></div>';
+    html += '<div class="og-field"><label>رسالة واتساب مع كل طلب (احتياطي)</label>' +
+      '<label class="og-check"><input type="checkbox" id="st_waorders"' + (s.waOrders !== false ? ' checked' : '') + '> شغّل الواتساب كمان كنسخة احتياطية</label>' +
+      '<div class="og-hint">الطلبات بتوصل للموظفين والمدير جوه الأبليكيشن لحظياً على كل الأجهزة. لو الخيار ده مقفول، مفيش رسالة واتساب هتفتح للعميل.</div></div>';
     html += '<div class="og-field"><label>نسبة العمولة على المدفوعات (٪)</label>' +
       '<input class="og-input" id="st_pct" type="text" inputmode="decimal" value="' + esc(arDigits(s.commissionPercent)) + '">' +
       '<div class="og-hint">٠ = مفيش عمولة. لو كتبت نسبة، بتتحسب على مبلغ الطلب وتظهر في المراجعة.</div></div>';
@@ -2189,9 +2435,7 @@
   function pillFor(o) {
     if (o.paid === false && !o.settledAt) return { cls: 'credit', label: 'آجل' };
     if (o.paid === false && o.settledAt) return { cls: 'done', label: 'آجل، مسدد' };
-    if (o.status === 'done') return { cls: 'done', label: 'تم' };
-    if (o.status === 'cancel') return { cls: 'cancel', label: 'ملغي' };
-    return { cls: 'new', label: 'جديد' };
+    return statusInfo(o.status);
   }
 
   /* ---- عمليات الكاش ---- */
@@ -3307,6 +3551,8 @@
       else if (parts[1] === 'settings') html = renderManagerSettings();
       else if (parts[1] === 'accounts') html = renderAccounts();
       else if (parts[1] === 'notifs') html = renderManagerNotifs();
+      else if (parts[1] === 'orders') html = renderOrdersBoard();
+      else if (parts[1] === 'ord') html = renderOrderDetail(parts[2]);
       else if (parts[1] === 'debts') html = renderManagerDebts();
       else if (parts[1] === 'handover') html = renderHandoverForm();
       else html = renderManagerHome();
@@ -3333,6 +3579,8 @@
       else if (parts[1] === 'op-new') html = renderUnifiedOp();
       else if (parts[1] === 'shift') html = renderShiftStart();
       else if (parts[1] === 'payments') html = renderPayClaims();
+      else if (parts[1] === 'orders') html = renderOrdersBoard();
+      else if (parts[1] === 'ord') html = renderOrderDetail(parts[2]);
       else html = renderStaffHome();
     } else if (view === 'customer' && parts[1] === 'pay') {
       if (role !== 'customer') html = renderCustomerAuth('login');
@@ -3358,7 +3606,7 @@
     } else if (view === 'done') {
       html = renderDone(parts[1]);
     } else if (view === 'orders') {
-      html = renderOrders();
+      html = parts[1] ? renderCustomerOrder(parts[1]) : renderOrders();
     } else {
       html = renderMissing();
     }
@@ -3403,30 +3651,35 @@
     location.hash = '#/review';
   }
 
+  /* v136: كود الطلب = تاريخ + وقت، فريد ومقروء */
+  function orderCode() {
+    var d = new Date();
+    return 'OG-' + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
+      pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  }
   function confirmOrder() {
     var d = read(K.draft, null);
     if (!d || !d.catId) { toast('مفيش طلب'); return; }
     var p = buildPreview(d.catId, d.svcId, d.values);
     var ses = session();
     var list = orders();
+    var useWa = settings().waOrders !== false && waReady();
     var o = {
-      id: 'OG-' + (1001 + list.length),
+      id: orderCode(),
       ts: nowISO(),
       customer: { name: ses.name, phone: ses.phone },
       catId: p.catId, catTitle: p.catTitle, serviceId: p.serviceId, serviceName: p.serviceName,
       fields: p.rows.filter(function (r) { return !r.strong; }).map(function (r) { return { label: r.label, value: r.value }; }),
       note: p.note || '', amount: p.amount, commission: p.commission, total: p.total,
-      status: 'new'
+      status: 'new', waMode: useWa ? 'whatsapp' : 'app'
     };
     list.unshift(o);
     saveOrders(list);
     cloudAddOrder(o);
     write(K.draft, null);
-    if (waReady()) {
+    if (useWa) {
       var url = waLink(orderText(o));
       try { window.open(url, '_blank'); } catch (e) {}
-    } else {
-      toast('الطلب اتحفظ. رقم واتساب المحل ناقص، فالمحل لازم يظبطه من الإعدادات.');
     }
     location.hash = '#/done/' + o.id;
   }
@@ -3734,6 +3987,36 @@
     if (a === 'edit') { var d = read(K.draft, null); if (d) location.hash = '#/svc/' + d.catId + '/' + d.svcId; else location.hash = '#/'; return; }
     if (a === 'confirm') { confirmOrder(); return; }
     if (a === 'filter') { adminState.filter = act.getAttribute('data-val'); render(); return; }
+    if (a === 'oboard-filter') { boardFilter = act.getAttribute('data-val'); render(); return; }
+    if (a === 'ostatus') {
+      var odoc = act.getAttribute('data-doc'), oval = act.getAttribute('data-val');
+      var oTarget = null;
+      orders().forEach(function (o) { if (o.docId === odoc) oTarget = o; });
+      setOrderStatusNow(odoc, oval);
+      if (oval === 'done' && oTarget) {
+        var oid = oTarget.id;
+        var alreadyDone = ops().some(function (x) { return x.orderId === oid; });
+        if (alreadyDone) {
+          toast('العملية مسجلة قبل كده على الطلب ده، مش هتتكرر');
+        } else {
+          addOp({
+            type: 'credit',
+            customer: (oTarget.customer || {}).name || 'عميل',
+            phone: (oTarget.customer || {}).phone || '',
+            service: oTarget.serviceName || '',
+            catTitle: oTarget.catTitle || '',
+            amount: Number(oTarget.total != null ? oTarget.total : (oTarget.amount || 0)),
+            commission: Number(oTarget.commission || 0),
+            note: 'تنفيذ طلب ' + oid,
+            orderId: oid,
+            dir: 'none'
+          });
+        }
+      }
+      toast(oval === 'done' ? 'تم تسليم الطلب' : oval === 'cancel' ? 'الطلب اتلغى' : oval === 'new' ? 'الطلب رجع جديد' : 'الطلب بقى قيد التنفيذ');
+      render();
+      return;
+    }
     if (a === 'status') {
       var id = act.getAttribute('data-id'), val = act.getAttribute('data-val');
       var who = (session() || {}).name || '';
@@ -4090,7 +4373,9 @@
         .split(',')
         .map(function (x) { return Number(latinDigits(String(x).trim())); })
         .filter(function (n) { return n > 0; });
+      var waOrdersEl = document.getElementById('st_waorders');
       var patch = {
+        waOrders: waOrdersEl ? !!waOrdersEl.checked : (settings().waOrders !== false),
         whatsapp: waNorm,
         commissionPercent: numVal('st_pct'),
         commissionFixed: numVal('st_fixed'),
@@ -4544,7 +4829,7 @@
       html += '<div class="og-note og-resetwarn">' +
         '<b>تحذير قبل ما تكمّل</b>' +
         'العملية دي بتصفّر كل حاجة جوه التطبيق: قايمة العمليات، دفتر الآجل، رصيد الدرج، أرصدة المحافظ والخدمات، والطلبات المعلقة. ' +
-        'مفيش رجوع بعد التأكيد، والصفوف القديمة بتفضل محفوظة في الشيت.</div>';
+        'مفيش رجوع بعد التأكيد، والصفوف القديمة بتفضل محفوظة في الشيت. ملاحظة: الطلبات المحفوظة في السحابة بتفضل موجودة للرجوع ليها في «طلبات العملاء».</div>';
       html += '<div class="og-stats">' +
         '<div class="og-stat"><span>عمليات</span><b>' + arDigits(snap.ops) + '</b></div>' +
         '<div class="og-stat"><span>طلبات</span><b>' + arDigits(snap.orders) + '</b></div>' +

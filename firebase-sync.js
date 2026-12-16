@@ -1,7 +1,8 @@
 /* عمر جروب — طبقة المزامنة مع Firebase
-   فكرة العمل: كل بيانات المحل بتتخزن في مستند واحد data/main في Firestore،
+   فكرة العمل: كل بيانات المحل بتتخزن في مستند واحد لكل نوع (settings/main …) في Firestore،
    والمتصفح بيفضل شغال من الذاكرة المحلية زي الأول (عشان يشتغل بدون نت)،
-   وأي تعديل بيتبعت للمستند، وأي تعديل جاي من جهاز تاني بيوصل فوراً. */
+   وأي تعديل بيتبعت للمستند، وأي تعديل جاي من جهاز تاني بيوصل فوراً.
+   v136: الطلبات بقت مستند لكل طلب في مجموعة orders، وكل الأجهزة بتسمعها لحظياً. */
 (function () {
   var firebaseConfig = {
     apiKey: "AIzaSyAdWLW8MhrJ53xCOEHXqJuRpjDrnhtCaGk",
@@ -42,17 +43,31 @@
   // عميل: دخول مجهول تلقائي، والاسم والرقم بيتسجلوا في users/{uid}
   function ensureCustomer(name, phone) {
     init();
+    if (auth.currentUser && auth.currentUser.isAnonymous) {
+      state.uid = auth.currentUser.uid;
+      state.role = "customer";
+      var ref0 = db.collection("users").doc(state.uid);
+      var patch0 = { role: "customer" };
+      if (name) patch0.name = name;
+      if (phone) patch0.phone = phone;
+      return ref0.set(patch0, { merge: true }).then(function () { return state; }).catch(function () { return state; });
+    }
     return auth.signInAnonymously().then(function (cred) {
       state.uid = cred.user.uid;
       state.role = "customer";
       var ref = db.collection("users").doc(state.uid);
-      return ref.set({
-        role: "customer",
-        name: name || "",
-        phone: phone || "",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true }).then(function () { return state; });
+      var patch = { role: "customer" };
+      if (name) patch.name = name;
+      if (phone) patch.phone = phone;
+      return ref.set(patch, { merge: true }).then(function () { return state; });
     });
+  }
+
+  // ضمان وجود مستخدم (مجهول للعميل) قبل أي قراءة أو كتابة
+  function ensureAnon() {
+    init();
+    if (auth.currentUser) { state.uid = auth.currentUser.uid; return Promise.resolve(auth.currentUser); }
+    return auth.signInAnonymously().then(function (c) { state.uid = c.user.uid; return c.user; });
   }
 
   // موظف/مسؤول/مدير: إيميل وباسورد، والدور بيتقرأ من users/{uid}
@@ -66,7 +81,7 @@
         state.role = d.role || "staff";
         state.profile = d;
         return state;
-      });
+      }).catch(function () { state.role = state.role || "staff"; return state; });
     });
   }
 
@@ -185,26 +200,141 @@
     }, function () {});
   }
 
-  /* ---------- طلبات العملاء ---------- */
-  function addOrder(o) {
-    init();
-    var u = auth.currentUser;
-    var ref = db.collection("orders").doc(String(o.id || ("ord-" + Date.now())));
-    return ref.set({
-      orderId: o.id || "",
-      customerUid: u ? u.uid : null,
+  /* =========================================================
+     v136: الطلبات — مستند لكل طلب في مجموعة orders
+     ========================================================= */
+  function ordersCol() { init(); return db.collection("orders"); }
+
+  function cleanOrder(o) {
+    var out = {
+      orderId: String(o.id || o.orderId || ""),
+      customerUid: state.uid || null,
       customerName: (o.customer || {}).name || "",
       customerPhone: (o.customer || {}).phone || "",
-      serviceName: o.serviceName || "",
+      catId: o.catId || "",
       catTitle: o.catTitle || "",
-      fields: o.fields || [],
+      serviceId: o.serviceId || "",
+      serviceName: o.serviceName || "",
+      fields: (o.fields || []).map(function (f) { return { label: String(f.label || ""), value: String(f.value || "") }; }),
       note: o.note || "",
-      amount: o.amount || 0,
-      total: o.total || 0,
+      amount: Number(o.amount || 0),
+      commission: Number(o.commission || 0),
+      total: Number(o.total || 0),
       status: o.status || "new",
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      clientTs: o.ts || ""
-    }, { merge: true });
+      sortKey: o.ts || new Date().toISOString(),
+      clientTs: o.ts || new Date().toISOString(),
+      waMode: o.waMode || "app",
+      takenByName: "", takenByCode: "", takenByUid: "", takenAtIso: "",
+      doneByName: "", doneAtIso: "", cancelByName: "", cancelAtIso: "",
+      log: [{ status: o.status || "new", by: (o.customer || {}).name || "", code: "", at: o.ts || new Date().toISOString() }]
+    };
+    return out;
+  }
+
+  // إنشاء طلب جديد: بيرجع { docId, orderId }
+  function addOrder(o) {
+    init();
+    return ensureAnon().then(function () {
+      var data = cleanOrder(o);
+      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      var ref = ordersCol().doc();
+      return ref.set(data).then(function () { return { docId: ref.id, orderId: data.orderId }; });
+    });
+  }
+
+  function mapDocs(snap) {
+    var out = [];
+    snap.forEach(function (doc) {
+      var d = doc.data() || {};
+      if (!d || !d.orderId) return;      // مستندات مساعدة (orders/main) مش طلبات
+      d.docId = doc.id;
+      out.push(d);
+    });
+    return out;
+  }
+
+  // كل الطلبات (موظف/مدير): تحديث لحظي
+  function watchOrders(cb, onErr) {
+    init();
+    return ordersCol().onSnapshot(function (snap) {
+      if (cb) cb(mapDocs(snap));
+    }, function (err) { if (onErr) onErr(err); });
+  }
+
+  // طلبات عميل واحد: تحديث لحظي (بيتابع تغيّر المستخدم كمان)
+  function watchCustomerOrders(cb, onErr) {
+    init();
+    var unsub = null, uid = null;
+    function start(u) {
+      if (u === uid) return;
+      uid = u;
+      if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
+      if (!u) { if (cb) cb([]); return; }
+      unsub = ordersCol().where("customerUid", "==", u).onSnapshot(function (snap) {
+        if (cb) cb(mapDocs(snap));
+      }, function (err) { if (onErr) onErr(err); });
+    }
+    ensureAnon().then(function (u) { start(u.uid); }).catch(function () {});
+    try { auth.onAuthStateChanged(function (u) { start(u ? u.uid : null); }); } catch (e) {}
+    return function () { if (unsub) { try { unsub(); } catch (e) {} } };
+  }
+
+  // استلام الطلب: أول واحد بس اللي ياخده (transaction)
+  function claimOrder(docId, by) {
+    init();
+    var ref = ordersCol().doc(docId);
+    var who = by || {};
+    var now = new Date().toISOString();
+    return db.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        if (!snap.exists) return { ok: false, reason: "missing" };
+        var d = snap.data() || {};
+        if (d.status && d.status !== "new") {
+          return { ok: false, reason: "taken", status: d.status, by: d.takenByName || d.doneByName || "" };
+        }
+        tx.update(ref, {
+          status: "inprogress",
+          takenByName: who.name || "",
+          takenByCode: String(who.code || ""),
+          takenByUid: state.uid || null,
+          takenAtIso: now,
+          takenAt: firebase.firestore.FieldValue.serverTimestamp(),
+          log: (d.log || []).concat([{ status: "inprogress", by: who.name || "", code: String(who.code || ""), at: now }])
+        });
+        return { ok: true };
+      });
+    });
+  }
+
+  // تغيير الحالة: تم التسليم / ملغي / رجوع جديد
+  function setOrderStatus(docId, status, by) {
+    init();
+    var ref = ordersCol().doc(docId);
+    var who = by || {};
+    var now = new Date().toISOString();
+    return db.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        if (!snap.exists) return { ok: false, reason: "missing" };
+        var d = snap.data() || {};
+        var patch = {
+          status: status,
+          log: (d.log || []).concat([{ status: status, by: who.name || "", code: String(who.code || ""), at: now }])
+        };
+        if (status === "done") {
+          patch.doneByName = who.name || "";
+          patch.doneAtIso = now;
+          patch.doneAt = firebase.firestore.FieldValue.serverTimestamp();
+          if (!d.takenByName) { patch.takenByName = who.name || ""; patch.takenByCode = String(who.code || ""); patch.takenByUid = state.uid || null; }
+        } else if (status === "cancel") {
+          patch.cancelByName = who.name || "";
+          patch.cancelAtIso = now;
+        } else if (status === "new") {
+          patch.takenByName = ""; patch.takenByCode = ""; patch.takenByUid = ""; patch.takenAtIso = "";
+        }
+        tx.update(ref, patch);
+        return { ok: true, prev: d.status || "new" };
+      });
+    });
   }
 
   /* ---------- الاعتراضات ---------- */
@@ -246,8 +376,11 @@
 
   window.OGCloud = {
     init: init, ready: ready,
-    ensureCustomer: ensureCustomer, signInStaff: signInStaff, signOut: signOut, current: current,
+    ensureCustomer: ensureCustomer, ensureAnon: ensureAnon,
+    signInStaff: signInStaff, signOut: signOut, current: current,
     pull: pull, push: push, watch: watch, addOrder: addOrder,
+    watchOrders: watchOrders, watchCustomerOrders: watchCustomerOrders,
+    claimOrder: claimOrder, setOrderStatus: setOrderStatus,
     pushStaff: pushStaff, pullStaff: pullStaff, watchStaff: watchStaff,
     createDispute: createDispute, listDisputes: listDisputes, resolveDispute: resolveDispute
   };
