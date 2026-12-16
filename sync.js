@@ -23,15 +23,38 @@
     l.push({ at: new Date().toISOString(), payload: payload });
     saveQueue(l);
   }
+  /* v115: أي رد مش {ok:true} = فشل، مهما كان كود الحالة */
+  var failNotified = false;
+  function notifyFail(reason) {
+    try {
+      document.dispatchEvent(new CustomEvent('og-sheet-fail', { detail: { reason: reason || '' } }));
+    } catch (e) {}
+    failNotified = true;
+  }
   function post(payload) {
     var u = cfgUrl();
     if (!u) return Promise.reject(new Error('no-url'));
+    var ctrl = null, timer = null;
+    try { ctrl = new AbortController(); timer = setTimeout(function () { ctrl.abort(); }, 20000); } catch (e) {}
     return fetch(u, {
       method: 'POST',
-      mode: 'no-cors',
       cache: 'no-store',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.text().then(function (txt) {
+        var j = null;
+        try { j = JSON.parse(String(txt || '').trim()); } catch (e2) { j = null; }
+        if (!j) throw new Error('bad-json');
+        if (j.ok !== true) throw new Error('rejected:' + (j.error || j.message || 'ok=false'));
+        return j;
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
     });
   }
   function flush() {
@@ -48,14 +71,15 @@
       saveQueue(cur);
       sending = false;
       if (cur.length) setTimeout(flush, 400);
-    }).catch(function () {
+    }).catch(function (err) {
       sending = false; /* هيتعاد في المحاولة الجاية */
+      notifyFail(err && err.message);
     });
   }
   function push(payload) {
     if (!cfgUrl()) return;
-    if (navigator.onLine === false) { enqueue(payload); return; }
-    post(payload).catch(function () { enqueue(payload); });
+    if (navigator.onLine === false) { enqueue(payload); notifyFail('offline'); return; }
+    post(payload).catch(function (err) { enqueue(payload); notifyFail(err && err.message); });
   }
 
   window.OG_SHEET = {
