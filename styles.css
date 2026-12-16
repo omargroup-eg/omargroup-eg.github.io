@@ -983,7 +983,7 @@ main.og-main .og-wrap{padding-bottom:26px}
 /* عرض كل خانة على قد اللي بيتكتب فيها */
 #cu_name,#db_name,#cr_name,#nu_name{width:64% !important}
 #cu_phone,#db_phone,#cr_phone,#nu_phone{width:52% !important;max-width:210px;letter-spacing:.5px}
-#db_code,#cr_code,#nu_code,#cu_code{width:128px !important;max-width:128px;text-align:center;letter-spacing:1px;font-size:13px !important;font-weight:700}
+#db_code,#cr_code,#nu_code,#cu_code,#emp_code{width:128px !important;max-width:128px;text-align:center;letter-spacing:1px;font-size:13px !important;font-weight:700}
 #db_amount,#dp_amount,#cr_amount,#nu_amount{width:58% !important;max-width:230px;font-weight:700}
 #db_note,#cr_note{width:100% !important}
 #db_date{width:56% !important;max-width:200px}
