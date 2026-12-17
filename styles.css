@@ -1198,5 +1198,43 @@ select.og-code-ltr{text-align-last:center}
   background:rgba(255,255,255,.16);color:#FFF0CF;border-radius:999px;padding:2px 8px;margin-bottom:6px}
 .og-ad-credit{display:block;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);
   font-size:10.5px;line-height:1.7;color:rgba(255,255,255,.78);font-weight:600}
-.og-ad-credit span[dir=ltr]{unicode-bidi:isolate;letter-spacing:.2px}
+.og-ad-credit{direction:rtl !important;unicode-bidi:isolate !important;text-align:right !important}
+.og-ad-credit span[dir=ltr]{unicode-bidi:isolate;letter-spacing:.2px;direction:ltr}
+.og-ad-credit .og-ad-credit-b{white-space:nowrap}
 @media(max-width:700px){.og-ad-credit{font-size:11px}}
+
+/* ================= v150: شاشة بداية الوردية — الدرج بالمصادر + الإجمالي ================= */
+.og-drawer-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0 4px}
+@media(min-width:720px){.og-drawer-grid{grid-template-columns:1.3fr 1fr;align-items:stretch}}
+.og-dcard{background:#fff;border:1px solid #E3E7F2;border-radius:18px;padding:13px 14px;
+  box-shadow:0 10px 24px -22px rgba(20,28,110,.55);display:flex;flex-direction:column;min-width:0}
+.og-dcard-h{display:flex;align-items:baseline;gap:7px;margin-bottom:9px;flex-wrap:wrap}
+.og-dcard-h b{font-size:14.5px;font-weight:800;color:#141C6E}
+.og-dcard-h span{font-size:11px;color:#7A8798}
+.og-src-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #F1F3F9}
+.og-src-row:first-of-type{border-top:0}
+.og-src-n{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#2A3550;line-height:1.35}
+.og-src-in{width:88px !important;flex:none;text-align:center;padding:7px 6px !important;font-size:13.5px !important;
+  font-weight:800;color:#141C6E;border-radius:10px !important}
+.og-src-u{font-size:10.5px;color:#8B97A8;flex:none;width:24px;text-align:left}
+.og-src-sims{display:flex;gap:8px;margin-top:9px;padding-top:8px;border-top:1px dashed #E3E7F2}
+.og-src-sims label{flex:1;min-width:0;display:flex;align-items:center;gap:5px}
+.og-src-sims span{font-size:10.5px;color:#7A8798;flex:none}
+.og-src-sims select{font-size:11.5px !important;padding:5px 6px !important;height:auto !important;border-radius:9px !important}
+.og-tot-card{background:linear-gradient(160deg,#141C6E,#1E2A8C 60%,#243093);border-color:#141C6E;color:#fff;
+  align-items:center;justify-content:center;text-align:center;gap:2px}
+.og-tot-lbl{font-size:11.5px;color:#C7CEF0;font-weight:700}
+.og-tot-num{font-size:27px;font-weight:800;color:#fff;line-height:1.25;letter-spacing:-.5px}
+.og-tot-rows{display:flex;gap:10px;margin-top:7px;flex-wrap:wrap;justify-content:center}
+.og-tot-rows > div{display:flex;flex-direction:column;gap:1px;min-width:52px}
+.og-tot-rows span{font-size:10px;color:#B7BFE6}
+.og-tot-rows b{font-size:12px;font-weight:800;color:#fff}
+.og-tot-rows b.og-in{color:#8BE3B0}
+.og-tot-rows b.og-out{color:#FFB3BE}
+.og-tot-note{font-size:10px;color:#AEB6DD;margin-top:7px;line-height:1.5;max-width:190px}
+.og-shift-line--tot{border-bottom:1px solid rgba(20,28,110,.12);padding-bottom:7px;margin-bottom:5px}
+.og-shift-line--tot b{color:#C42439}
+@media(max-width:700px){
+  .og-tot-num{font-size:24px}
+  .og-src-in{width:78px !important}
+}
