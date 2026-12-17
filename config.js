@@ -12,6 +12,30 @@ window.OG_CONFIG = {
   /* اللوجو: المكان الوحيد اللي بيتغيّر فيه. لما اللوجو النهائي يخلص،
      حط الملف في icons/ وغيّر السطر ده وبس. */
   logo: "./icons/logo-omar.svg?v=93",
+  /* v146: الإعلانات — من هنا بس، من غير كود. سطر لكل إعلان لو حبيت تكتبها كنص. */
+  ads: [
+    {
+      t: 'Three \u2691 \u2014 \u0623\u0628\u0644\u064a\u0643\u064a\u0634\u0646 \u0663',
+      d: '\u0645\u0646\u0635\u0627\u062a \u062a\u0639\u0644\u064a\u0645\u064a\u0629: \u0627\u0644\u0632\u0645\u0643\u0627\u0646 \u00b7 \u0641\u0648\u0644\u062a \u00b7 \u062f\u0648\u064a\u062a\u0634 \u0623\u0643\u0627\u062f\u064a\u0645\u064a',
+      url: 'https://three-eg.github.io',
+      c: 'a',
+      logo: './icons/three-icon.svg',
+      cta: '\u0627\u0641\u062a\u062d \u0627\u0644\u0623\u0628\u0644\u064a\u0643\u064a\u0634\u0646',
+      row: [
+        { img: './icons/spacetime-icon.png', t: '\u0627\u0644\u0632\u0645\u0643\u0627\u0646' },
+        { img: './icons/plat-volt.jpg', t: '\u0641\u0648\u0644\u062a' },
+        { img: './icons/plat-deutsch.jpg', t: '\u062f\u0648\u064a\u062a\u0634 \u0623\u0643\u0627\u062f\u064a\u0645\u064a' }
+      ]
+    },
+    {
+      t: '\u0645\u0630\u0643\u0631\u0627\u062a \u0627\u0644\u0632\u0645\u0643\u0627\u0646',
+      d: '\u0645\u0630\u0643\u0631\u0627\u062a \u0648\u0645\u0631\u0627\u062c\u0639\u0627\u062a \u0648\u0646\u0645\u0627\u0630\u062c \u0627\u0645\u062a\u062d\u0627\u0646\u0627\u062a',
+      url: 'https://thespacetime.basata.shop',
+      c: 'b',
+      logo: './icons/spacetime-icon.png',
+      cta: '\u0627\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631'
+    }
+  ],
   /* رابط جوجل شيت (Apps Script Web App). POST بـ text/plain والجسم JSON نصي. */
   sheetUrl: "https://script.google.com/macros/s/AKfycbzDD_gYfzTTjk1QpVjOuRgyQSYfo1mHrvMRjjOCh560wLyNH3qEQQmtopK2VoRUvGf6Hw/exec"
 };
