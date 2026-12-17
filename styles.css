@@ -1238,3 +1238,13 @@ select.og-code-ltr{text-align-last:center}
   .og-tot-num{font-size:24px}
   .og-src-in{width:78px !important}
 }
+
+/* v151: كارت المصادر أبيض في كل المقاسات + الشرائح متزحلقش */
+.og-src-card{background:#fff !important;border:1px solid #E3E7F2 !important;color:#2A3550 !important}
+.og-src-card .og-src-n{color:#2A3550 !important}
+.og-src-card .og-src-u{color:#8B97A8 !important}
+.og-src-sims{flex-wrap:wrap}
+.og-src-sims label{min-width:0;flex:1 1 46%}
+.og-src-sims select{width:100% !important;min-width:0 !important;max-width:100% !important;font-size:11px !important}
+.og-src-sims span{display:none}
+@media(min-width:720px){.og-src-sims span{display:inline}}
