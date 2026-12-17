@@ -1248,3 +1248,17 @@ select.og-code-ltr{text-align-last:center}
 .og-src-sims select{width:100% !important;min-width:0 !important;max-width:100% !important;font-size:11px !important}
 .og-src-sims span{display:none}
 @media(min-width:720px){.og-src-sims span{display:inline}}
+
+/* v152: شريط أيام الأسبوع أوضح — الرقم كبير وفوقه/تحته اسم اليوم، والنهارده مكتوب «اليوم» */
+.og-dc-week{gap:2px !important}
+.og-dc-week .og-dc-day{gap:3px}
+.og-dc-week .og-dc-day b{font-size:15px !important;font-weight:800 !important;color:#fff !important;
+  width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.og-dc-week .og-dc-day span{font-size:9.5px !important;color:rgba(255,255,255,.72) !important;font-weight:700 !important}
+.og-dc-week .is-today span{color:#fff !important;font-size:9px !important}
+.og-dc-week .is-today b{background:radial-gradient(circle at 30% 25%,#E4566B,#C42439) !important;color:#fff !important;
+  box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+/* v152: خانات رقم الشريحة */
+.og-src-sims input{width:100% !important;min-width:0 !important;font-size:11.5px !important;
+  padding:7px 8px !important;border-radius:10px !important;text-align:center;height:auto !important}
+.og-src-sims input::placeholder{font-size:10.5px;color:#9AA6B6}
