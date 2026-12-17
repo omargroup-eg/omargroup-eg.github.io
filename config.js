@@ -34,6 +34,15 @@ window.OG_CONFIG = {
       c: 'b',
       logo: './icons/spacetime-icon.png',
       cta: '\u0627\u0641\u062a\u062d \u0627\u0644\u0645\u062a\u062c\u0631'
+    },
+    {
+      t: '\u0623\u0648\u0644\u0627\u062f \u0631\u062d\u064a\u0644 \u0644\u0644\u062a\u062c\u0627\u0631\u0629 \u0648\u0627\u0644\u062a\u0648\u0632\u064a\u0639',
+      d: '\u0623\u062c\u0647\u0632\u0629 \u0643\u0647\u0631\u0628\u0627\u0626\u064a\u0629 \u0648\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a\u0629 \u0628\u0627\u0644\u062a\u0642\u0633\u064a\u0637',
+      url: 'https://awlad-rahil.github.io/',
+      c: 'b',
+      partner: true,
+      logo: './icons/rahil-logo-mark.svg',
+      cta: '\u0627\u0641\u062a\u062d \u0627\u0644\u0645\u0648\u0642\u0639'
     }
   ],
   /* رابط جوجل شيت (Apps Script Web App). POST بـ text/plain والجسم JSON نصي. */
