@@ -4,7 +4,7 @@
     e = {
       brand: t.brand || "عمر جروب",
       tagline: t.tagline || "شحن · فواتير · تحويل · تكنولوجيا",
-      whatsapp: t.whatsapp || "201000000000",
+      whatsapp: t.whatsapp || "201227372220",
       waOrders: !0,
       commissionPercent: 0,
       commissionFixed: 0,
@@ -9339,6 +9339,13 @@
               return (
                 Zt.unshift(Xt),
                 f(Zt),
+                (function () {
+                  try {
+                    window.OGCloud &&
+                      window.OGCloud.addOrder &&
+                      window.OGCloud.addOrder(Xt).catch(function () {});
+                  } catch (e) {}
+                })(),
                 (function () {
                   var chSel = (document.getElementById("cr_ch") || {}).value || "drawer",
                     isDrawer = ogCashChannel(chSel);
