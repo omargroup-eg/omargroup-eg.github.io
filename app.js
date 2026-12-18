@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v154 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v155 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -5062,14 +5062,13 @@
                     z("gear") +
                     '</span><div><h1 class="og-h1">دخول المدير</h1><p class="og-sub">' +
                     (t
-                      ? "أول دخول: اكتب الكود، وبعدها هتعمل الباسورد بتاعك."
+                      ? "اكتب كود المدير والباسورد. لو الجهاز جديد هنجيب بياناتك من السحابة، ولو مفيش باسورد لسه هتعمل واحد."
                       : "الكود والباسورد بتوعك.") +
                     "</p></div></div>"),
                   (e +=
                     '<form class="og-form" id="mgr-form" novalidate><div class="og-field"><label for="mgr_code">كود المدير</label><input class="og-input" id="mgr_code" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••••"></div>'),
-                  t ||
-                    (e +=
-                      '<div class="og-field"><label for="mgr_pass">الباسورد</label><input class="og-input" id="mgr_pass" type="password" autocomplete="current-password" dir="ltr"></div>'),
+                  (e +=
+                    '<div class="og-field"><label for="mgr_pass">الباسورد</label><input class="og-input" id="mgr_pass" type="password" autocomplete="current-password" dir="ltr"><div class="og-hint">لو أول مرة على الجهاز ده، سيب الباسورد فاضي واضغط «تأكيد الكود» وهتعمل واحد جديد.</div></div>'),
                   (e +=
                     ''),
                   (e +=
