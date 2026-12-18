@@ -985,6 +985,12 @@
   }
   /* v169: كتالوج المدير — منتجات وخدمات مضافة من الإعدادات ومتزامنة من السحابة */
   var OG_CAT = "og_catalog_v1";
+  function ogCashChannel(id) {
+    if (!id || "drawer" === id) return !0;
+    var list = _a() || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return "cash" === list[i].kind;
+    return !1;
+  }
   function catItems() {
     return s(OG_CAT, []) || [];
   }
@@ -1338,7 +1344,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v170 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v171 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -6475,7 +6481,7 @@
                   (a +=
                     '<div class="og-field"><label>الآجل اتصرف منين <span style="color:#C0392B">*</span></label><select class="og-select" id="cr_ch">' +
                     '<option value="drawer">كاش الدرج</option>' +
-                    _a().map(function (t) { return '<option value="' + W(t.id) + '">' + W(t.name) + "</option>"; }).join("") +
+                    _a().filter(function (t) { return t && "drawer" !== t.id && "cash" !== t.kind; }).map(function (t) { return '<option value="' + W(t.id) + '">' + W(t.name) + "</option>"; }).join("") +
                     "</select><div class=\"og-hint\">الرصيد بينزل من المكان اللي اتصرف منه الآجل، والدرج ما بيتحركش لو اخترت مكنة أو محفظة.</div></div>"),
                   (a +=
                     '<div class="og-field"><label>مين خد الآجل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_who" type="text" placeholder="اسم اللي خد الآجل" value="' +
@@ -9338,8 +9344,7 @@
                 f(Zt),
                 (function () {
                   var chSel = (document.getElementById("cr_ch") || {}).value || "drawer",
-                    chObj = Ea(chSel),
-                    isDrawer = "drawer" === chSel || !chObj || "cash" === chObj.kind;
+                    isDrawer = ogCashChannel(chSel);
                   Ga({
                     type: "credit",
                     customer: Ft,
