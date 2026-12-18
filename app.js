@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v163 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v165 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3108,26 +3108,27 @@
     return keys.length ? all[keys[0]] : null;
   }
   function debtsForDay(day) {
-    var list = Wn() || [], took = [], paid = [], open = [],
-      tTook = 0, tPaid = 0, tOpen = 0;
-    list.forEach(function (d) {
-      var dDay = d.date || dayOf(d.ts) || "",
+    var mk = function () { return { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 }; },
+      out = { debt: mk(), loan: mk() };
+    (Wn() || []).forEach(function (d) {
+      var bucket = out["loan" === d.kind ? "loan" : "debt"],
+        dDay = d.date || dayOf(d.ts) || "",
         amt = Number(d.amount || 0),
         pays = d.payments || [];
-      if (dDay === day) {
-        (took.push({ name: d.name || "", code: d.code || "", amount: money2(amt), note: d.note || "" }), (tTook += amt));
-      }
+      if (dDay === day) (bucket.took.push({ name: d.name || "", code: d.code || "", amount: money2(amt), note: d.note || "" }), (bucket.totalTook += amt));
       pays.forEach(function (p) {
-        if (dayOf(p.ts) === day) {
-          (paid.push({ name: d.name || "", code: d.code || "", amount: money2(p.amount), by: p.by || "", method: p.method || "" }), (tPaid += Number(p.amount || 0)));
-        }
+        if (dayOf(p.ts) === day) (bucket.paid.push({ name: d.name || "", code: d.code || "", amount: money2(p.amount), by: p.by || "", method: p.method || "" }), (bucket.totalPaid += Number(p.amount || 0)));
       });
       var paidToDay = pays.reduce(function (a, p) { return a + (dayOf(p.ts) <= day ? Number(p.amount || 0) : 0); }, 0),
         rem = money2((dDay && dDay <= day ? amt : 0) - paidToDay);
-      if (rem > 0.009) (open.push({ name: d.name || "", code: d.code || "", remaining: rem }), (tOpen += rem));
+      if (rem > 0.009) (bucket.open.push({ name: d.name || "", code: d.code || "", remaining: rem }), (bucket.totalOpen += rem));
     });
-    open.sort(function (a, b) { return b.remaining - a.remaining; });
-    return { took: took, paid: paid, open: open, totalTook: money2(tTook), totalPaid: money2(tPaid), totalOpen: money2(tOpen) };
+    ["debt", "loan"].forEach(function (k) {
+      var b = out[k];
+      (b.open.sort(function (x, y) { return y.remaining - x.remaining; }),
+        (b.totalTook = money2(b.totalTook)), (b.totalPaid = money2(b.totalPaid)), (b.totalOpen = money2(b.totalOpen)));
+    });
+    return out;
   }
   function reportData(day) {
     var list = m().filter(function (o) { return dayOf(o.at || o.ts) === day; }),
@@ -3167,22 +3168,27 @@
     document.head.appendChild(st);
   }
   function debtsBlock(d) {
-    var b = d.debts || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 },
-      rows = function (list, cols) {
-        if (!list.length) return '<tr><td colspan="' + cols.length + '">مفيش</td></tr>';
-        return list.map(function (r) {
-          return "<tr>" + cols.map(function (c) { return "<td>" + W(r[c.k] == null ? "" : r[c.k]) + "</td>"; }).join("") + "</tr>";
-        }).join("");
+    var all = d.debts || { debt: {}, loan: {} },
+      part = function (b, title, openTitle) {
+        b = b || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 };
+        var rows = function (list, cols) {
+          if (!list.length) return '<tr><td colspan="' + cols.length + '">مفيش</td></tr>';
+          return list.map(function (r) {
+            return "<tr>" + cols.map(function (c) { return "<td>" + W(r[c.k] == null ? "" : r[c.k]) + "</td>"; }).join("") + "</tr>";
+          }).join("");
+        };
+        return '<h3 style="font-size:15px;margin:16px 0 6px">' + title + "</h3>" +
+          '<div class="og-small og-muted" style="margin-bottom:6px">' + openTitle + " لحد آخر اليوم: <b>" + et(b.totalOpen) + "</b></div>" +
+          '<table class="og-rep-table"><thead><tr><th>خد ' + title.replace("النهاردة", "") + ' النهاردة</th><th>الكود</th><th>المبلغ</th></tr></thead><tbody>' +
+          rows(b.took, [{ k: "name" }, { k: "code" }, { k: "amount" }]) + "</tbody></table>" +
+          '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>سدّد النهاردة</th><th>الكود</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>' +
+          rows(b.paid, [{ k: "name" }, { k: "code" }, { k: "amount" }, { k: "by" }]) + "</tbody></table>" +
+          '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>اللي عليهم</th><th>الكود</th><th>المتبقي</th></tr></thead><tbody>' +
+          rows(b.open, [{ k: "name" }, { k: "code" }, { k: "remaining" }]) + "</tbody></table>" +
+          '<div class="og-small og-muted" style="margin-top:8px">اتاخد النهاردة: ' + et(b.totalTook) + " · اتسدد النهاردة: " + et(b.totalPaid) + "</div>";
       };
-    return '<h3 style="font-size:15px;margin:16px 0 6px">المديونيات</h3>' +
-      '<div class="og-small og-muted" style="margin-bottom:6px">إجمالي المديونيات المفتوحة لحد آخر اليوم: <b>' + et(b.totalOpen) + "</b></div>" +
-      '<table class="og-rep-table"><thead><tr><th>خد مديونية النهاردة</th><th>الكود</th><th>المبلغ</th></tr></thead><tbody>' +
-      rows(b.took, [{ k: "name" }, { k: "code" }, { k: "amount" }]) + "</tbody></table>" +
-      '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>سدّد النهاردة</th><th>الكود</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>' +
-      rows(b.paid, [{ k: "name" }, { k: "code" }, { k: "amount" }, { k: "by" }]) + "</tbody></table>" +
-      '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>اللي عليهم فلوس</th><th>الكود</th><th>المتبقي</th></tr></thead><tbody>' +
-      rows(b.open, [{ k: "name" }, { k: "code" }, { k: "remaining" }]) + "</tbody></table>" +
-      '<div class="og-small og-muted" style="margin-top:8px">اتاخد النهاردة: ' + et(b.totalTook) + " · اتسدد النهاردة: " + et(b.totalPaid) + "</div>";
+    return part(all.debt, "مديونيات النهاردة", "إجمالي المديونيات المفتوحة") +
+      part(all.loan, "سلف النهاردة", "إجمالي السلف المفتوحة");
   }
   function reportHtml(d) {
     var rows = d.items.map(function (i) {
@@ -3283,14 +3289,18 @@
     t.push([], ["فتح الوردية", d.drawer.opening], ["داخل", d.drawer.in], ["خارج", d.drawer.out],
       ["الكاش المتوقع", d.drawer.expected], ["المعدود", null == d.drawer.counted ? "" : d.drawer.counted],
       ["الفرق", null == d.drawer.diff ? "" : d.drawer.diff]);
-    var db = d.debts || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 };
-    (t.push([], ["المديونيات"], ["خد مديونية النهاردة", "الكود", "المبلغ"]),
-      db.took.forEach(function (r) { t.push([r.name, r.code, r.amount]); }),
-      t.push(["إجمالي اللي اتاخد النهاردة", "", db.totalTook], [], ["سدّد النهاردة", "الكود", "المبلغ", "الموظف"]),
-      db.paid.forEach(function (r) { t.push([r.name, r.code, r.amount, r.by]); }),
-      t.push(["إجمالي اللي اتسدد النهاردة", "", db.totalPaid], [], ["اللي عليهم فلوس لحد آخر اليوم", "الكود", "المتبقي"]),
-      db.open.forEach(function (r) { t.push([r.name, r.code, r.remaining]); }),
-      t.push(["إجمالي المديونيات المفتوحة", "", db.totalOpen]));
+    var dbAll = d.debts || { debt: {}, loan: {} },
+      dbBlock = function (b, label) {
+        b = b || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 };
+        (t.push([], [label], ["خد " + label + " النهاردة", "الكود", "المبلغ"]),
+          b.took.forEach(function (r) { t.push([r.name, r.code, r.amount]); }),
+          t.push(["إجمالي اللي اتاخد النهاردة", "", b.totalTook], [], ["سدّد النهاردة", "الكود", "المبلغ", "الموظف"]),
+          b.paid.forEach(function (r) { t.push([r.name, r.code, r.amount, r.by]); }),
+          t.push(["إجمالي اللي اتسدد النهاردة", "", b.totalPaid], [], ["اللي عليهم فلوس لحد آخر اليوم", "الكود", "المتبقي"]),
+          b.open.forEach(function (r) { t.push([r.name, r.code, r.remaining]); }),
+          t.push(["إجمالي المفتوح", "", b.totalOpen]));
+      };
+    (dbBlock(dbAll.debt, "المديونيات"), dbBlock(dbAll.loan, "السلف"));
     var csv = "\ufeff" + t.map(function (r) { return r.map(function (c) { return Ze(c); }).join(","); }).join("\r\n"),
       blob = new Blob([csv], { type: "text/csv;charset=utf-8;" }),
       a = document.createElement("a");
@@ -5857,7 +5867,8 @@
                                                   new Date(t.ts || 0)
                                                 );
                                               });
-                                            var t = Qn(),
+                                            var t = Qn("debt"),
+                                              tln = Qn("loan"),
                                               e = mt({ back: !0 });
                                             ((e +=
                                               '<main class="og-main"><div class="og-wrap">'),
@@ -5868,19 +5879,22 @@
                                                 et(t.total) +
                                                 '</b></div><div class="og-stat"><span>اتسدد</span><b style="font-size:16px">' +
                                                 et(t.paid) +
-                                                '</b></div><div class="og-stat"><span>المتبقي</span><b style="font-size:16px">' +
+                                                '</b></div><div class="og-stat"><span>متبقي المديونيات</span><b style="font-size:16px">' +
                                                 et(t.remaining) +
+                                                '</b></div><div class="og-stat"><span>متبقي السلف</span><b style="font-size:16px">' +
+                                                et(tln.remaining) +
                                                 "</b></div></div>"),
                                               (e +=
-                                                '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تسجيل مديونية</h2><form class="og-form" id="debt-add" novalidate><div class="og-field"><label for="db_name">اسم العميل</label><input class="og-input" id="db_name" type="text" autocomplete="off"></div><div class="og-field"><label for="db_code">كود العميل</label><input class="og-input" id="db_code" type="text" dir="ltr" inputmode="numeric" placeholder="مثال: 13"></div><div class="og-field"><label for="db_phone">رقم الموبايل (اختياري، يظهر في حساب العميل)</label><input class="og-input" id="db_phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx"></div><div class="og-field"><label for="db_amount">المبلغ</label><input class="og-input" id="db_amount" type="text" inputmode="decimal" placeholder="10000"></div><div class="og-field"><label for="db_date">التاريخ</label><input class="og-input" id="db_date" type="date" value="' +
+                                                '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تسجيل مديونية أو سلفة</h2><form class="og-form" id="debt-add" novalidate><div class="og-field"><label for="db_kind">النوع</label><select class="og-select" id="db_kind"><option value="debt">مديونية على عميل</option><option value="loan">سلفة</option></select></div><div class="og-field"><label for="db_name">اسم العميل</label><input class="og-input" id="db_name" type="text" autocomplete="off"></div><div class="og-field"><label for="db_code">كود العميل</label><input class="og-input" id="db_code" type="text" dir="ltr" inputmode="numeric" placeholder="مثال: 13"></div><div class="og-field"><label for="db_phone">رقم الموبايل (اختياري، يظهر في حساب العميل)</label><input class="og-input" id="db_phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx"></div><div class="og-field"><label for="db_amount">المبلغ</label><input class="og-input" id="db_amount" type="text" inputmode="decimal" placeholder="10000"></div><div class="og-field"><label for="db_date">التاريخ</label><input class="og-input" id="db_date" type="date" value="' +
                                                 dt().slice(0, 10) +
-                                                '"></div><div class="og-field"><label for="db_note">ملاحظة</label><input class="og-input" id="db_note" type="text" placeholder="تفاصيل المديونية"></div><div class="og-err" id="err_debt" hidden></div><button class="og-btn og-btn--primary" type="submit">حفظ المديونية</button></form></div>'),
-                                              t.list.length
+                                                '"></div><div class="og-field"><label for="db_note">ملاحظة</label><input class="og-input" id="db_note" type="text" placeholder="تفاصيل المديونية"></div><div class="og-err" id="err_debt" hidden></div><button class="og-btn og-btn--primary" type="submit">حفظ</button></form></div>'),
+                                              t.list.length + tln.list.length
                                                 ? ((e +=
-                                                    '<div class="og-section-title" style="margin-top:18px"><h2>مديونية العملاء</h2></div>'),
-                                                  t.list.forEach(function (t) {
+                                                    '<div class="og-section-title" style="margin-top:18px"><h2>مديونيات العملاء</h2></div>'),
+                                                  t.list.concat(tln.list).forEach(function (t) {
                                                     ((e +=
                                                       '<div class="og-order-admin"><div class="og-spread"><div><b>' +
+                                                      ("loan" === t.kind ? "سلفة — " : "") +
                                                       W(t.name || "بدون اسم") +
                                                       '</b><div class="og-small og-muted">كود <span dir="ltr" data-latin>' +
                                                       W(t.code || "—") +
@@ -8675,6 +8689,7 @@
           O = J(document.getElementById("db_phone").value || ""),
           S = tt("db_amount"),
           A = document.getElementById("db_date").value || dt().slice(0, 10),
+          KD = (document.getElementById("db_kind") || {}).value === "loan" ? "loan" : "debt",
           M = (document.getElementById("db_note").value || "").trim(),
           j = document.getElementById("err_debt"),
           q = function (t) {
@@ -8686,6 +8701,7 @@
         var D = {
             id: "D-" + Date.now(),
             ts: dt(),
+            kind: KD,
             name: C,
             code: N,
             phone: O,
@@ -8738,7 +8754,7 @@
             by: Y.name || "المدير",
           }),
           Jn(R),
-          Ga({
+          ("loan" === V.kind ? null : Ga({
             type: "settle",
             customer: V.name || "",
             phone: V.phone || "",
@@ -8746,7 +8762,7 @@
             amount: z,
             channel: F,
             note: "مديونية كود " + V.code,
-          }));
+          })));
         try {
           window.OG_SHEET &&
             window.OG_SHEET.debtPayment &&
@@ -9972,18 +9988,21 @@
       Math.round(
         100 *
           Wn().reduce(function (t, e) {
-            return t + Zn(e);
+            return t + ("loan" === e.kind ? 0 : Zn(e));
           }, 0),
       ) / 100
     );
   }
-  function Qn() {
+  function Qn(kind) {
     var t = {};
     Wn().forEach(function (e) {
+      var kd = "loan" === e.kind ? "loan" : "debt";
+      if (kind && kd !== kind) return;
       var a = ke(e.code || ""),
-        n = X(a) || "n:" + (e.name || "");
+        n = kd + "|" + (X(a) || "n:" + (e.name || ""));
       (t[n] ||
         (t[n] = {
+          kind: kd,
           code: a || e.code || "",
           name: e.name || "",
           amount: 0,
