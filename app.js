@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v166 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v167 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -4009,7 +4009,9 @@
         '<button class="og-btn og-btn--primary" type="submit">حفظ الإعدادات</button>'),
       (a +=
         '<a class="og-btn og-btn--ghost" href="#/manager">رجوع للوحة المدير</a>'),
-      (a += "</form></div></main>")
+      (a += "</form>"),
+      (a += '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تغيير باسورد المدير</h2><form class="og-form" id="mgr-pass-form" novalidate><div class="og-field"><label for="mp_old">الباسورد الحالي</label><input class="og-input" id="mp_old" type="password" autocomplete="current-password" dir="ltr"></div><div class="og-field"><label for="mp_1">الباسورد الجديد</label><input class="og-input" id="mp_1" type="password" autocomplete="new-password" dir="ltr"></div><div class="og-field"><label for="mp_2">اكتب الجديد تاني</label><input class="og-input" id="mp_2" type="password" autocomplete="new-password" dir="ltr"></div><div class="og-hint">٦ حروف أو أرقام على الأقل. الباسورد بيتخزن مشفّر، ومحدش يقدر يشوفه.</div><div class="og-err" id="err_mp" hidden></div><button class="og-btn og-btn--dark" type="submit">حفظ الباسورد الجديد</button></form></div>'),
+      (a += "</div></main>")
     );
   }
   var ta = {
@@ -5241,7 +5243,7 @@
             })();
     else if ("reset" === n)
       e =
-        "manager" === r || "staff" === r || "supervisor" === r
+        "manager" === r
           ? (function () {
               h();
               var t = Yn(),
@@ -6838,9 +6840,8 @@
                                             (o +=
                                               '<div class="og-spread"><div><h1 class="og-h1">طلبات العملاء</h1><p class="og-sub">أهلاً ' +
                                               W(t.name || "") +
-                                              '، نفّذ الطلب وعلّمه «تم».</p></div><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' +
-                                              z("refresh") +
-                                              'إعادة تهيئة</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/reports">' +
+                                              '، نفّذ الطلب وعلّمه «تم».</p></div><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+                                              '<a class="og-btn og-btn--ghost og-btn--sm" href="#/reports">' +
         z("chart") +
         'التقارير</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' +
                                               z("gear") +
@@ -8357,7 +8358,7 @@
                             }
                             if ("export-excel" !== Ht) {
                               if ("reset-step2" === Ht)
-                                return ((Pn = 2), void Gn());
+                                return void (an() ? ((Pn = 2), Gn()) : rt("إعادة التهيئة للمدير بس"));
                               if ("reset-cancel" === Ht)
                                 return (
                                   (Pn = 1),
@@ -8376,7 +8377,8 @@
                                     void Gn()
                                   );
                                 }
-                              } else
+                              } else if (!an()) rt("إعادة التهيئة للمدير بس");
+                              else
                                 !(function () {
                                   var t = document.getElementById("rst_word");
                                   if (
@@ -9029,6 +9031,27 @@
                 rt("باسورد الكود " + wt + " اتغيّر"));
             });
           } else {
+            if ("mgr-pass-form" === a.id) {
+              var mOld = document.getElementById("mp_old").value || "",
+                mNew = document.getElementById("mp_1").value || "",
+                mNew2 = document.getElementById("mp_2").value || "",
+                mErr = document.getElementById("err_mp"),
+                mBad = function (m) { mErr && ((mErr.textContent = m), (mErr.hidden = !1)); };
+              if (!an()) return void mBad("التغيير للمدير بس");
+              if (mNew.length < 6) return void mBad("الباسورد الجديد لازم ٦ حروف أو أرقام على الأقل");
+              if (mNew !== mNew2) return void mBad("الباسوردين الجداد مش زي بعض");
+              var mRec = De();
+              return void Le(mOld, mRec.managerSalt || "").then(function (mh) {
+                if (mh !== mRec.managerHash) return void mBad("الباسورد الحالي مش مظبوط");
+                var mSalt = Ge();
+                Le(mNew, mSalt).then(function (nh) {
+                  (Te({ managerCode: mRec.managerCode, managerHash: nh, managerSalt: mSalt }),
+                    Fe(ze()),
+                    rt("باسورد المدير اتغيّر"),
+                    Gn());
+                });
+              });
+            }
             if ("set-form" === a.id) {
               var Ct = document.getElementById("st_wa").value || "",
                 Nt = ut(Ct),
