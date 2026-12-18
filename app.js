@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v167 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v168 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -5278,7 +5278,10 @@
                       '<button class="og-btn og-btn--ghost" data-act="reset-cancel" type="button" style="margin-top:8px">إلغاء</button>')));
               return ((e += "</div></main>"), e);
             })()
-          : renderGate();
+          : (function () {
+              location.hash = "#/staff";
+              return "";
+            })();
     else if ("quran" === n)
       e = (function () {
         var t = Number(yn().surah) || 1,
