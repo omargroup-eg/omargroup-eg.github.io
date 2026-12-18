@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v159 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v160 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3099,6 +3099,14 @@
     return isNaN(d.getTime()) ? "" : dayStr(d);
   }
   function money2(n) { return Math.round(Number(n || 0) * 100) / 100; }
+  function shiftForDay(day) {
+    var all = Ra() || {},
+      ses = h() || {},
+      pref = (ses.code || "") + "|" + day;
+    if (all[pref]) return all[pref];
+    var keys = Object.keys(all).filter(function (k) { return k.slice(-11) === "|" + day; });
+    return keys.length ? all[keys[0]] : null;
+  }
   function reportData(day) {
     var list = m().filter(function (o) { return dayOf(o.at || o.ts) === day; }),
       sold = list.filter(function (o) { return "done" === o.status; }),
@@ -3112,7 +3120,7 @@
       (items[k].count++, (items[k].total = money2(items[k].total + Number(o.total || o.amount || 0))));
     });
     var ses = h() || {},
-      sh = Ra()[(ses.code || "x") + "|" + day] || null,
+      sh = shiftForDay(day),
       ops = (s(Ma, []) || []).filter(function (o) { return dayOf(o.ts) === day; }),
       inn = 0, out = 0;
     ops.forEach(function (o) { "in" === o.dir ? (inn += Number(o.amount || 0)) : "out" === o.dir && (out += Number(o.amount || 0)); });
@@ -3244,7 +3252,7 @@
   }
   function drawerCsv(d) {
     var ses = h() || {},
-      sh = Ra()[(ses.code || "x") + "|" + d.day] || null,
+      sh = shiftForDay(d.day),
       ops = (s(Ma, []) || [])
         .filter(function (o) { return dayOf(o.ts) === d.day; })
         .sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); }),
