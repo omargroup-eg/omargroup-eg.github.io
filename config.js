@@ -50,8 +50,8 @@ window.OG_CONFIG = {
       cta: '\u0627\u0641\u062a\u062d \u0627\u0644\u0645\u0648\u0642\u0639'
     }
   ],
-  /* رابط جوجل شيت (Apps Script Web App). POST بـ text/plain والجسم JSON نصي. */
-  sheetUrl: "https://script.google.com/macros/s/AKfycbzDD_gYfzTTjk1QpVjOuRgyQSYfo1mHrvMRjjOCh560wLyNH3qEQQmtopK2VoRUvGf6Hw/exec",
+  /* v182: الرابط العام للشيت اتشال نهائيًا (أرشفة النشر). سيبان السطر فاضي = التطبيق مش بيبعت حاجة للشيت. */
+  sheetUrl: "",
   /* قاعدة بيانات المحل: مشروع Firebase بتاعه. نسخة جديدة = مشروع جديد من هنا. */
   firebase: {
     apiKey: "AIzaSyAdWLW8MhrJ53xCOEHXqJuRpjDrnhtCaGk",
