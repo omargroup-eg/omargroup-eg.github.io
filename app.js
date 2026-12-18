@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v158 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v159 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3217,7 +3217,7 @@
     html += '<div class="og-review-head"><span class="og-tile-ic">' + z("chart") + '</span><div><h1 class="og-h1">التقارير اليومية</h1><p class="og-sub">تقرير كل يوم بيتحفظ لوحده، وتقدر ترجع لأي يوم فات.</p></div></div>';
     html += '<form class="og-form" id="rep-form" novalidate><div class="og-field"><label for="rep_day">اختار اليوم</label><input class="og-input" id="rep_day" type="date" dir="ltr" value="' + day + '"></div><div class="og-field"><label for="rep_dev">اسم الجهاز (بيظهر في التقرير)</label><input class="og-input" id="rep_dev" type="text" value="' + W(devName()) + '"></div><button class="og-btn og-btn--ghost og-btn--sm" type="submit">اعرض التقرير</button></form>';
     html += '<div class="og-card og-pad" style="margin-top:14px">' + reportHtml(d) + remoteRows(day) + "</div>";
-    html += '<div class="og-spread" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="og-btn og-btn--primary" data-act="rep-print" type="button">طباعة</button><button class="og-btn og-btn--ghost" data-act="rep-csv" type="button">تصدير ملف</button></div>';
+    html += '<div class="og-spread" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="og-btn og-btn--primary" data-act="rep-print" type="button">طباعة</button><button class="og-btn og-btn--ghost" data-act="rep-csv" type="button">تصدير ملف</button><button class="og-btn og-btn--ghost" data-act="rep-drawer-csv" type="button">تصدير حركات الدرج</button></div>';
     html += '<a class="og-btn og-btn--ghost" href="#/manager" style="margin-top:10px">رجوع للوحة المدير</a>';
     html += "</div></main>";
     setTimeout(function () {
@@ -3241,6 +3241,38 @@
     (document.body.appendChild(a), a.click(), document.body.removeChild(a),
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000));
     rt("تم تصدير تقرير " + d.day);
+  }
+  function drawerCsv(d) {
+    var ses = h() || {},
+      sh = Ra()[(ses.code || "x") + "|" + d.day] || null,
+      ops = (s(Ma, []) || [])
+        .filter(function (o) { return dayOf(o.ts) === d.day; })
+        .sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); }),
+      rows = [["التاريخ والوقت", "الجهاز", "الموظف", "النوع", "الاتجاه", "المبلغ", "الرصيد بعد العملية", "ملاحظة"]],
+      bal = sh ? Number(sh.opening || 0) : 0;
+    function hm(v) { return String(v || "").replace("T", " ").slice(0, 16); }
+    if (sh)
+      rows.push([d.day + (sh.startedAt ? " " + String(sh.startedAt).slice(11, 16) : ""), d.device,
+        sh.by || "", "فتح وردية", "بداية", money2(bal), money2(bal), ""]);
+    ops.forEach(function (o) {
+      var dir = "out" === o.dir ? "خارج" : "in" === o.dir ? "داخل" : "بدون اتجاه";
+      ("in" === o.dir && (bal += Number(o.amount || 0)), "out" === o.dir && (bal -= Number(o.amount || 0)));
+      rows.push([hm(o.ts), d.device, o.employee || "", (ja[o.type] || {}).label || o.type || "حركة", dir,
+        money2(o.amount), money2(bal),
+        o.note || (o.customer ? o.customer + (o.service ? " — " + o.service : "") : "")]);
+    });
+    if (sh && null != sh.counted)
+      rows.push([d.day, d.device, sh.by || "", "قفل وردية", "معدود", money2(sh.counted), money2(sh.counted),
+        "الفرق: " + money2(sh.counted - bal)]);
+    if (rows.length < 2) rows.push([d.day, d.device, "", "مفيش حركات درج في اليوم ده", "", "", "", ""]);
+    var csv = "\ufeff" + rows.map(function (r) { return r.map(function (c) { return Ze(c); }).join(","); }).join("\r\n"),
+      blob = new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+      a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "omar-drawer-" + d.day + ".csv";
+    (document.body.appendChild(a), a.click(), document.body.removeChild(a),
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000));
+    rt("تم تصدير حركات الدرج — " + d.day + " (" + K(Math.max(0, rows.length - 1)) + " سطر)");
   }
   function repPrint(d) {
     ensurePrintCss();
@@ -7593,7 +7625,7 @@
       }
     }),
     document.addEventListener("click", function (t) {
-      var rb = t.target.closest ? t.target.closest('[data-act="rep-print"],[data-act="rep-csv"]') : null;
+      var rb = t.target.closest ? t.target.closest('[data-act="rep-print"],[data-act="rep-csv"],[data-act="rep-drawer-csv"]') : null;
       if (rb) {
         t.preventDefault();
         var rd = reportData(REP_DAY || todayKey());
@@ -7601,6 +7633,7 @@
           window.OGCloud && window.OGCloud.saveReport && window.OGCloud.saveReport(rd.day, rd);
         } catch (e) {}
         if ("rep-print" === rb.getAttribute("data-act")) repPrint(rd);
+        else if ("rep-drawer-csv" === rb.getAttribute("data-act")) drawerCsv(rd);
         else repCsv(rd);
         return;
       }
