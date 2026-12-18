@@ -7475,12 +7475,12 @@
                 o = n;
               (o = (o = (o = o.replace(
                 /([0-9]),(?=[0-9]{3}(?![0-9]))/g,
-                "$1٬",
+                "$1,",
               )).replace(
                 /([\u0660-\u0669]),(?=[\u0660-\u0669]{3}(?![\u0660-\u0669]))/g,
-                "$1٬",
+                "$1,",
               )).replace(/[0-9]/g, function (t) {
-                return Z[+t];
+                return t;
               })) !== n && (t.nodeValue = o);
             }
           }),
@@ -7676,7 +7676,7 @@
         var o = n.selectionStart,
           i = n.value,
           s = i.replace(/[0-9]/g, function (t) {
-            return Z[+t];
+            return t;
           });
         if (s !== i) {
           n.value = s;
