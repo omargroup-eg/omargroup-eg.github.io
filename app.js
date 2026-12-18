@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v161 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v162 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -9429,7 +9429,7 @@
             if ("count-form" === a.id) {
               var Oa = tt("ct_amount");
               return (Dn = Ua())
-                ? ((Dn.counted = Oa), Ya(Dn), rt("الفرق اتحسب"), void Gn())
+                ? ((Dn.counted = Oa), (Dn.closedAt = dt()), Ya(Dn), rt("الفرق اتحسب"), void Gn())
                 : void rt("ابدأ الوردية الأول من «بداية الوردية»");
             }
             if ("op-edit-form" === a.id) {
