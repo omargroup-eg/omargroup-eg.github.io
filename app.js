@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v165 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v166 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3169,7 +3169,7 @@
   }
   function debtsBlock(d) {
     var all = d.debts || { debt: {}, loan: {} },
-      part = function (b, title, openTitle) {
+      part = function (b, title, openTitle, tookTitle) {
         b = b || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 };
         var rows = function (list, cols) {
           if (!list.length) return '<tr><td colspan="' + cols.length + '">مفيش</td></tr>';
@@ -3179,7 +3179,7 @@
         };
         return '<h3 style="font-size:15px;margin:16px 0 6px">' + title + "</h3>" +
           '<div class="og-small og-muted" style="margin-bottom:6px">' + openTitle + " لحد آخر اليوم: <b>" + et(b.totalOpen) + "</b></div>" +
-          '<table class="og-rep-table"><thead><tr><th>خد ' + title.replace("النهاردة", "") + ' النهاردة</th><th>الكود</th><th>المبلغ</th></tr></thead><tbody>' +
+          '<table class="og-rep-table"><thead><tr><th>' + tookTitle + '</th><th>الكود</th><th>المبلغ</th></tr></thead><tbody>' +
           rows(b.took, [{ k: "name" }, { k: "code" }, { k: "amount" }]) + "</tbody></table>" +
           '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>سدّد النهاردة</th><th>الكود</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>' +
           rows(b.paid, [{ k: "name" }, { k: "code" }, { k: "amount" }, { k: "by" }]) + "</tbody></table>" +
@@ -3187,8 +3187,8 @@
           rows(b.open, [{ k: "name" }, { k: "code" }, { k: "remaining" }]) + "</tbody></table>" +
           '<div class="og-small og-muted" style="margin-top:8px">اتاخد النهاردة: ' + et(b.totalTook) + " · اتسدد النهاردة: " + et(b.totalPaid) + "</div>";
       };
-    return part(all.debt, "مديونيات النهاردة", "إجمالي المديونيات المفتوحة") +
-      part(all.loan, "سلف النهاردة", "إجمالي السلف المفتوحة");
+    return part(all.debt, "مديونيات النهاردة", "إجمالي المديونيات المفتوحة", "خد مديونية النهاردة") +
+      part(all.loan, "سلف النهاردة", "إجمالي السلف المفتوحة", "خد سلفة النهاردة");
   }
   function reportHtml(d) {
     var rows = d.items.map(function (i) {
@@ -5887,7 +5887,7 @@
                                               (e +=
                                                 '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تسجيل مديونية أو سلفة</h2><form class="og-form" id="debt-add" novalidate><div class="og-field"><label for="db_kind">النوع</label><select class="og-select" id="db_kind"><option value="debt">مديونية على عميل</option><option value="loan">سلفة</option></select></div><div class="og-field"><label for="db_name">اسم العميل</label><input class="og-input" id="db_name" type="text" autocomplete="off"></div><div class="og-field"><label for="db_code">كود العميل</label><input class="og-input" id="db_code" type="text" dir="ltr" inputmode="numeric" placeholder="مثال: 13"></div><div class="og-field"><label for="db_phone">رقم الموبايل (اختياري، يظهر في حساب العميل)</label><input class="og-input" id="db_phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx"></div><div class="og-field"><label for="db_amount">المبلغ</label><input class="og-input" id="db_amount" type="text" inputmode="decimal" placeholder="10000"></div><div class="og-field"><label for="db_date">التاريخ</label><input class="og-input" id="db_date" type="date" value="' +
                                                 dt().slice(0, 10) +
-                                                '"></div><div class="og-field"><label for="db_note">ملاحظة</label><input class="og-input" id="db_note" type="text" placeholder="تفاصيل المديونية"></div><div class="og-err" id="err_debt" hidden></div><button class="og-btn og-btn--primary" type="submit">حفظ</button></form></div>'),
+                                                '"></div><div class="og-field"><label for="db_note">ملاحظة</label><input class="og-input" id="db_note" type="text" placeholder="تفاصيل المديونية"></div><div class="og-hint">السلفة بتتسجل لوحدها ومش بتتحسب على الدرج لحد ما يتحدد اتجاهها.</div><div class="og-err" id="err_debt" hidden></div><button class="og-btn og-btn--primary" type="submit">حفظ</button></form></div>'),
                                               t.list.length + tln.list.length
                                                 ? ((e +=
                                                     '<div class="og-section-title" style="margin-top:18px"><h2>مديونيات العملاء</h2></div>'),
@@ -8723,7 +8723,7 @@
             before: "—",
             after: "مديونية " + et(S) + " — " + C,
           }),
-          rt("اتسجلت المديونية"),
+          rt("debt" === KD ? "اتسجلت المديونية" : "اتسجلت السلفة"),
           void Gn()
         );
       }
