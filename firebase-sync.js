@@ -416,6 +416,27 @@
     });
   }
 
+  /* ---------- v156: تقرير كل يوم (مستند لكل يوم، وقسم لكل جهاز) ---------- */
+  function reportDoc(day) {
+    init();
+    return db.collection("machines").doc("report-" + String(day || "").replace(/[^0-9-]/g, ""));
+  }
+  function saveReport(day, data) {
+    init();
+    if (!day || !data) return Promise.resolve(false);
+    var patch = { day: day, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: state.uid || null };
+    patch["devices." + String(data.deviceId || "d0")] = data;
+    return reportDoc(day).set(patch, { merge: true }).then(function () { return true; }).catch(function () { return false; });
+  }
+  function pullReport(day) {
+    init();
+    return reportDoc(day).get({ source: "server" }).then(function (s) {
+      return s.exists ? (s.data() || {}) : null;
+    }).catch(function () {
+      return reportDoc(day).get().then(function (s) { return s.exists ? (s.data() || {}) : null; }).catch(function () { return null; });
+    });
+  }
+
   /* ---------- الاعتراضات ---------- */
 
   function createDispute(d) {
@@ -462,6 +483,7 @@
     claimOrder: claimOrder, setOrderStatus: setOrderStatus,
     pushStaff: pushStaff, pullStaff: pullStaff, pullShopStaff: pullShopStaff,
     pullPublic: pullPublic, shopSignIn: shopSignIn, watchStaff: watchStaff,
-    createDispute: createDispute, listDisputes: listDisputes, resolveDispute: resolveDispute
+    createDispute: createDispute, listDisputes: listDisputes, resolveDispute: resolveDispute,
+    saveReport: saveReport, pullReport: pullReport
   };
 })();

@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v155 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v156 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3081,6 +3081,127 @@
       (a += "</div></main>")
     );
   }
+  /* ---------------- v156: التقارير اليومية ---------------- */
+  var RD_NAME = "og_devname_v1", RD_ID = "og_devid_v1", REP_DAY = "";
+  function devId() {
+    var v = s(RD_ID, "");
+    if (!v) { v = "d" + Math.random().toString(36).slice(2, 9); r(RD_ID, v); }
+    return v;
+  }
+  function devName() { return s(RD_NAME, "") || "جهاز المحل"; }
+  function setDevName(v) { r(RD_NAME, String(v || "").slice(0, 40)); }
+  function dayStr(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function todayKey() { return dayStr(new Date()); }
+  function dayOf(ts) {
+    var d = new Date(ts);
+    return isNaN(d.getTime()) ? "" : dayStr(d);
+  }
+  function money2(n) { return Math.round(Number(n || 0) * 100) / 100; }
+  function reportData(day) {
+    var list = m().filter(function (o) { return dayOf(o.at || o.ts) === day; }),
+      sold = list.filter(function (o) { return "done" === o.status; }),
+      cancel = list.filter(function (o) { return "cancel" === o.status; }),
+      open = list.filter(function (o) { return "done" !== o.status && "cancel" !== o.status; }),
+      sum = function (a) { return money2(a.reduce(function (t, o) { return t + Number(o.total || o.amount || 0); }, 0)); },
+      items = {}, order = [];
+    sold.forEach(function (o) {
+      var k = o.serviceName || "خدمة";
+      items[k] || ((items[k] = { name: k, count: 0, total: 0 }), order.push(k));
+      (items[k].count++, (items[k].total = money2(items[k].total + Number(o.total || o.amount || 0))));
+    });
+    var ses = h() || {},
+      sh = Ra()[(ses.code || "x") + "|" + day] || null,
+      ops = (s(Ma, []) || []).filter(function (o) { return dayOf(o.ts) === day; }),
+      inn = 0, out = 0;
+    ops.forEach(function (o) { "in" === o.dir ? (inn += Number(o.amount || 0)) : "out" === o.dir && (out += Number(o.amount || 0)); });
+    var opening = sh ? Number(sh.opening || 0) : 0,
+      expected = money2(opening + inn - out),
+      counted = sh && null != sh.counted ? Number(sh.counted) : null;
+    return {
+      day: day, total: sum(sold), cancelTotal: sum(cancel), openTotal: sum(open),
+      count: list.length, soldCount: sold.length, cancelCount: cancel.length, openCount: open.length,
+      items: order.map(function (k) { return items[k]; }),
+      drawer: { opening: money2(opening), in: money2(inn), out: money2(out), expected: expected,
+                counted: counted, diff: null == counted ? null : money2(counted - expected), ops: ops.length },
+      device: devName(), deviceId: devId(), by: (ses.name || ""), at: new Date().toISOString()
+    };
+  }
+  function ensurePrintCss() {
+    if (document.getElementById("og-print-css")) return;
+    var st = document.createElement("style");
+    st.id = "og-print-css";
+    st.textContent = "@media print{body>*{display:none!important}#og-print{display:block!important;position:static!important;width:100%!important}@page{size:A4;margin:14mm}}#og-print{display:none}";
+    document.head.appendChild(st);
+  }
+  function reportHtml(d) {
+    var rows = d.items.map(function (i) {
+      return "<tr><td>" + W(i.name) + "</td><td>" + K(i.count) + "</td><td>" + et(i.total) + "</td></tr>";
+    }).join("");
+    if (!rows) rows = '<tr><td colspan="3">مفيش مبيعات في اليوم ده</td></tr>';
+    return '<div class="og-rep" id="og-rep-body"><h2 style="font-size:17px;margin:0 0 4px">تقرير يوم ' + K(d.day) + "</h2>" +
+      '<div class="og-small og-muted">' + W(u().brand) + " · " + W(d.device) + " · اتحفظ " + K(new Date().toTimeString().slice(0, 5)) + "</div>" +
+      '<div class="og-stats" style="grid-template-columns:repeat(2,1fr);margin-top:12px">' +
+      '<div class="og-stat"><span>إجمالي المبيعات</span><b>' + et(d.total) + "</b></div>" +
+      '<div class="og-stat"><span>عدد الطلبات</span><b>' + K(d.count) + "</b></div>" +
+      '<div class="og-stat"><span>منفّذ</span><b>' + K(d.soldCount) + "</b></div>" +
+      '<div class="og-stat"><span>ملغي</span><b>' + K(d.cancelCount) + "</b></div>" +
+      "</div>" +
+      '<h3 style="font-size:15px;margin:16px 0 6px">الأصناف والكميات</h3>' +
+      '<table class="og-rep-table"><thead><tr><th>الخدمة</th><th>العدد</th><th>الإجمالي</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<h3 style="font-size:15px;margin:16px 0 6px">الدرج — ' + W(d.device) + "</h3>" +
+      '<table class="og-rep-table"><tbody>' +
+      "<tr><td>فتح الوردية</td><td>" + et(d.drawer.opening) + "</td></tr>" +
+      "<tr><td>داخل</td><td>" + et(d.drawer.in) + "</td></tr>" +
+      "<tr><td>خارج</td><td>" + et(d.drawer.out) + "</td></tr>" +
+      "<tr><td><b>الكاش المتوقع</b></td><td><b>" + et(d.drawer.expected) + "</b></td></tr>" +
+      "<tr><td>المعدود</td><td>" + (null == d.drawer.counted ? "—" : et(d.drawer.counted)) + "</td></tr>" +
+      "<tr><td>الفرق</td><td>" + (null == d.drawer.diff ? "—" : et(d.drawer.diff)) + "</td></tr>" +
+      "</tbody></table>" +
+      '<div class="og-small og-muted" style="margin-top:10px">ملحوظة: الدرج بيتحسب من الجهاز ده بس (' + W(d.device) + ").</div></div>";
+  }
+  function renderReports(day) {
+    day = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : todayKey();
+    REP_DAY = day;
+    var d = reportData(day),
+      html = mt({ back: !0 });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + z("chart") + '</span><div><h1 class="og-h1">التقارير اليومية</h1><p class="og-sub">تقرير كل يوم بيتحفظ لوحده، وتقدر ترجع لأي يوم فات.</p></div></div>';
+    html += '<form class="og-form" id="rep-form" novalidate><div class="og-field"><label for="rep_day">اختار اليوم</label><input class="og-input" id="rep_day" type="date" dir="ltr" value="' + day + '"></div><div class="og-field"><label for="rep_dev">اسم الجهاز (بيظهر في التقرير)</label><input class="og-input" id="rep_dev" type="text" value="' + W(devName()) + '"></div><button class="og-btn og-btn--ghost og-btn--sm" type="submit">اعرض التقرير</button></form>';
+    html += '<div class="og-card og-pad" style="margin-top:14px">' + reportHtml(d) + "</div>";
+    html += '<div class="og-spread" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="og-btn og-btn--primary" data-act="rep-print" type="button">طباعة</button><button class="og-btn og-btn--ghost" data-act="rep-csv" type="button">تصدير ملف</button></div>';
+    html += '<a class="og-btn og-btn--ghost" href="#/manager" style="margin-top:10px">رجوع للوحة المدير</a>';
+    html += "</div></main>";
+    return html;
+  }
+  function repCsv(d) {
+    var t = [["تقرير يوم " + d.day], ["المحل", u().brand], ["الجهاز", d.device], []];
+    t.push(["إجمالي المبيعات", d.total], ["عدد الطلبات", d.count], ["منفذ", d.soldCount], ["ملغي", d.cancelCount], ["قيمة الملغي", d.cancelTotal], []);
+    t.push(["الخدمة", "العدد", "الإجمالي"]);
+    d.items.forEach(function (i) { t.push([i.name, i.count, i.total]); });
+    t.push([], ["فتح الوردية", d.drawer.opening], ["داخل", d.drawer.in], ["خارج", d.drawer.out],
+      ["الكاش المتوقع", d.drawer.expected], ["المعدود", null == d.drawer.counted ? "" : d.drawer.counted],
+      ["الفرق", null == d.drawer.diff ? "" : d.drawer.diff]);
+    var csv = "\ufeff" + t.map(function (r) { return r.map(function (c) { return Ze(c); }).join(","); }).join("\r\n"),
+      blob = new Blob([csv], { type: "text/csv;charset=utf-8;" }),
+      a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "omar-report-" + d.day + ".csv";
+    (document.body.appendChild(a), a.click(), document.body.removeChild(a),
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000));
+    rt("تم تصدير تقرير " + d.day);
+  }
+  function repPrint(d) {
+    ensurePrintCss();
+    var old = document.getElementById("og-print");
+    if (old) old.parentNode.removeChild(old);
+    var box = document.createElement("div");
+    box.id = "og-print";
+    box.innerHTML = reportHtml(d);
+    document.body.appendChild(box);
+    setTimeout(function () { window.print(); }, 120);
+  }
   var je = null,
     qe = "og_auth_v1";
   function De() {
@@ -3430,7 +3551,9 @@
         z("info") +
         'تنبيهات الإدارة</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' +
         z("refresh") +
-        'إعادة تهيئة</a><button class="og-btn og-btn--ghost og-btn--sm" data-act="export-excel" type="button">' +
+        'إعادة تهيئة</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/reports">' +
+        z("chart") +
+        'التقارير اليومية</a><button class="og-btn og-btn--ghost og-btn--sm" data-act="export-excel" type="button">' +
         z("chart") +
         'تصدير Excel</button><a class="og-btn og-btn--ghost og-btn--sm" href="#/manager/settings">' +
         z("gear") +
@@ -4949,7 +5072,15 @@
       n = a[0] || "home",
       o = h(),
       r = o ? o.role || "customer" : null;
-    if ("reset" === n)
+    if ("reports" === n)
+      e =
+        "manager" === r || "staff" === r || "supervisor" === r
+          ? renderReports(a[1] || todayKey())
+          : (function () {
+              location.hash = "#/";
+              return "";
+            })();
+    else if ("reset" === n)
       e =
         "manager" === r || "staff" === r || "supervisor" === r
           ? (function () {
@@ -6546,7 +6677,9 @@
                                               W(t.name || "") +
                                               '، نفّذ الطلب وعلّمه «تم».</p></div><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="og-btn og-btn--ghost og-btn--sm" href="#/reset">' +
                                               z("refresh") +
-                                              'إعادة تهيئة</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' +
+                                              'إعادة تهيئة</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/reports">' +
+        z("chart") +
+        'التقارير</a><a class="og-btn og-btn--ghost og-btn--sm" href="#/manager">' +
                                               z("gear") +
                                               "المدير</a></span></div>"),
                                             (o +=
@@ -7409,6 +7542,17 @@
       }
     }),
     document.addEventListener("click", function (t) {
+      var rb = t.target.closest ? t.target.closest('[data-act="rep-print"],[data-act="rep-csv"]') : null;
+      if (rb) {
+        t.preventDefault();
+        var rd = reportData(REP_DAY || todayKey());
+        try {
+          window.OGCloud && window.OGCloud.saveReport && window.OGCloud.saveReport(rd.day, rd);
+        } catch (e) {}
+        if ("rep-print" === rb.getAttribute("data-act")) repPrint(rd);
+        else repCsv(rd);
+        return;
+      }
       var e = t.target.closest("[data-seg] button");
       if (e) {
         var a = e.parentElement,
@@ -8645,7 +8789,16 @@
                   Gn());
               });
       }
-      if ("mgr-code-form" === a.id) {
+      if (f.id === "rep-form") {
+      var rdEl = document.getElementById("rep_day"),
+        dvEl = document.getElementById("rep_dev"),
+        rdv = rdEl ? (rdEl.value || "") : "";
+      if (dvEl) setDevName((dvEl.value || "").trim() || "جهاز المحل");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rdv)) return void rt("اختار يوم صحيح");
+      location.hash = "#/reports/" + rdv;
+      return void Gn();
+    }
+    if ("mgr-code-form" === a.id) {
         var mcEl = document.getElementById("mc_code"),
           mcVal = He(mcEl ? mcEl.value : ""),
           mcErr = document.getElementById("err_mc"),
