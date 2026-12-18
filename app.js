@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v160 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v161 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3258,9 +3258,17 @@
         .sort(function (a, b) { return new Date(a.ts) - new Date(b.ts); }),
       rows = [["التاريخ والوقت", "الجهاز", "الموظف", "النوع", "الاتجاه", "المبلغ", "الرصيد بعد العملية", "ملاحظة"]],
       bal = sh ? Number(sh.opening || 0) : 0;
-    function hm(v) { return String(v || "").replace("T", " ").slice(0, 16); }
+    function hm(v) {
+      var t = new Date(v);
+      if (!v || isNaN(t)) return String(v || "").replace("T", " ").slice(0, 16);
+      try {
+        return t.toLocaleString("sv-SE", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+      } catch (e) {
+        return String(v).replace("T", " ").slice(0, 16);
+      }
+    }
     if (sh)
-      rows.push([d.day + (sh.startedAt ? " " + String(sh.startedAt).slice(11, 16) : ""), d.device,
+      rows.push([sh.startedAt ? hm(sh.startedAt) : d.day, d.device,
         sh.by || "", "فتح وردية", "بداية", money2(bal), money2(bal), ""]);
     ops.forEach(function (o) {
       var dir = "out" === o.dir ? "خارج" : "in" === o.dir ? "داخل" : "بدون اتجاه";
@@ -3270,7 +3278,7 @@
         o.note || (o.customer ? o.customer + (o.service ? " — " + o.service : "") : "")]);
     });
     if (sh && null != sh.counted)
-      rows.push([d.day, d.device, sh.by || "", "قفل وردية", "معدود", money2(sh.counted), money2(sh.counted),
+      rows.push([sh.closedAt ? hm(sh.closedAt) : d.day, d.device, sh.by || "", "قفل وردية", "معدود", money2(sh.counted), money2(sh.counted),
         "الفرق: " + money2(sh.counted - bal)]);
     if (rows.length < 2) rows.push([d.day, d.device, "", "مفيش حركات درج في اليوم ده", "", "", "", ""]);
     var csv = "\ufeff" + rows.map(function (r) { return r.map(function (c) { return Ze(c); }).join(","); }).join("\r\n"),
