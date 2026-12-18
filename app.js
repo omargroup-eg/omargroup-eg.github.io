@@ -1338,7 +1338,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v169 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v170 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -6473,6 +6473,11 @@
                   (a +=
                     '<div class="og-field"><label>المبلغ <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_amount" type="text" inputmode="decimal" min="0" step="0.5" placeholder="المبلغ بالجنيه"></div>'),
                   (a +=
+                    '<div class="og-field"><label>الآجل اتصرف منين <span style="color:#C0392B">*</span></label><select class="og-select" id="cr_ch">' +
+                    '<option value="drawer">كاش الدرج</option>' +
+                    _a().map(function (t) { return '<option value="' + W(t.id) + '">' + W(t.name) + "</option>"; }).join("") +
+                    "</select><div class=\"og-hint\">الرصيد بينزل من المكان اللي اتصرف منه الآجل، والدرج ما بيتحركش لو اخترت مكنة أو محفظة.</div></div>"),
+                  (a +=
                     '<div class="og-field"><label>مين خد الآجل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_who" type="text" placeholder="اسم اللي خد الآجل" value="' +
                     W(t.name || "") +
                     '"></div>'),
@@ -9331,15 +9336,23 @@
               return (
                 Zt.unshift(Xt),
                 f(Zt),
-                Ga({
-                  type: "credit",
-                  customer: Ft,
-                  phone: X(Pt),
-                  service: Jt.svc.name,
-                  amount: Vt,
-                  note: Yt,
-                  orderId: Xt.id,
-                }),
+                (function () {
+                  var chSel = (document.getElementById("cr_ch") || {}).value || "drawer",
+                    chObj = Ea(chSel),
+                    isDrawer = "drawer" === chSel || !chObj || "cash" === chObj.kind;
+                  Ga({
+                    type: "credit",
+                    customer: Ft,
+                    phone: X(Pt),
+                    service: Jt.svc.name,
+                    amount: Vt,
+                    note: Yt,
+                    orderId: Xt.id,
+                    channel: isDrawer ? "drawer" : chSel,
+                    cashDelta: isDrawer ? -Vt : 0,
+                    channelDelta: isDrawer ? 0 : -Vt,
+                  });
+                })(),
                 rt("الطلب اتسجل آجل، " + et(Vt)),
                 (location.hash = "#/staff"),
                 void Gn()
