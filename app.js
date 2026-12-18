@@ -1344,7 +1344,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v172 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v179 · ' +
       W(u().brand) +
       "</div></footer>"
     );
