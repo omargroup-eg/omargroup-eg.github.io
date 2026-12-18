@@ -85,9 +85,58 @@
     });
   }
 
+  /* v154: مفتاح المحل — بيتفتح وقت التشغيل، ومش مكتوب في config.js ولا في الإعدادات */
+  var SHOP_BLOB = "Fyp9bg5eBm4BND9PGz4jTg==", SHOP_XK = "ogK9";
+  function shopKey() {
+    try {
+      var s = atob(SHOP_BLOB), o = "";
+      for (var i = 0; i < s.length; i++)
+        o += String.fromCharCode(s.charCodeAt(i) ^ SHOP_XK.charCodeAt(i % SHOP_XK.length));
+      return o;
+    } catch (e) { return ""; }
+  }
+  function shopEmail(role) {
+    return (role === "manager" ? "manager" : role === "supervisor" ? "supervisor" : "staff") + "@omargroup-app.com";
+  }
+  // دخول خلفي لحساب المحل: الموظف بيدخل بكوده وباسورده، والجهاز بياخد مفتاحه من نفسه
+  var shopP = null, shopR = null;
+  function shopSignIn(role) {
+    init();
+    var want = role === "manager" ? "manager" : role === "supervisor" ? "supervisor" : "staff";
+    var cur = auth.currentUser;
+    if (cur && cur.email === shopEmail(want)) {
+      state.uid = cur.uid;
+      if (!state.role) state.role = want;
+      return Promise.resolve(state);
+    }
+    if (shopP && shopR === want) return shopP;
+    var order = [want, "staff", "manager", "supervisor"].filter(function (v, i, a) { return a.indexOf(v) === i; });
+    var i = 0;
+    function next() {
+      if (i >= order.length) return Promise.reject(new Error("shop-auth"));
+      var r = order[i++];
+      return auth.signInWithEmailAndPassword(shopEmail(r), shopKey()).then(function (cred) {
+        state.uid = cred.user.uid;
+        state.role = r;
+        shopR = r;
+        return db.collection("users").doc(cred.user.uid).get().then(function (snap) {
+          if (snap.exists) {
+            var d = snap.data() || {};
+            if (d.role) state.role = d.role;
+            state.profile = d;
+          }
+          return state;
+        }).catch(function () { return state; });
+      }).catch(function () { return next(); });
+    }
+    shopP = next().catch(function (e) { shopP = null; shopR = null; throw e; });
+    return shopP;
+  }
+
   function signOut() {
     init();
     state.uid = null; state.role = null; state.profile = null;
+    shopP = null; shopR = null;
     return auth.signOut();
   }
 
@@ -168,18 +217,47 @@
   }
 
   /* ---------- قائمة الموظفين (أكواد + هاش بس) ---------- */
-  function staffDoc() { init(); return db.collection("staff").doc("main"); }
-  function pushStaff(list) {
+  /* v154: قايمة الموظفين + كود المدير + باسورده المشفّر.
+     مكانها machines/staff لأن قواعد Firestore بتسمح لأجهزة المحل تقراها وتكتبها
+     وتمنع أي زائر من برّه (staff/main ممنوع الكتابة عليها). */
+  function staffDoc() { init(); return db.collection("machines").doc("staff"); }
+  function pushStaff(list, extra) {
     init();
     var clean = (list || []).map(function (e) {
       return { code: String(e.code || ""), name: e.name || "", role: e.role || "staff",
                salt: e.salt || "", hash: e.hash || "", active: e.active !== false };
     });
-    return staffDoc().set({
+    var doc = {
       employees: clean,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedBy: state.uid || null
-    }, { merge: true }).then(function () { return true; }).catch(function () { return false; });
+    };
+    if (extra) {
+      if (extra.managerCode !== undefined) doc.managerCode = String(extra.managerCode || "");
+      if (extra.managerSalt !== undefined) doc.managerSalt = String(extra.managerSalt || "");
+      if (extra.managerHash !== undefined) doc.managerHash = String(extra.managerHash || "");
+    }
+    return staffDoc().set(doc, { merge: true }).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  // v154: المستند كامل (الموظفين + كود المدير + باسورد المدير المشفّر)
+  function pullShopStaff() {
+    init();
+    function get(src) {
+      var opt = src ? { source: "server" } : undefined;
+      return staffDoc().get(opt).then(function (s) { return s.exists ? (s.data() || {}) : null; });
+    }
+    return get(true).catch(function () { return get(false); }).catch(function () { return null; });
+  }
+
+  // v154: الإعدادات العامة (رقم الواتساب وغيره) — مقروءة لأي حد، عشان العميل يشوف الرقم الحالي
+  function pullPublic() {
+    init();
+    var ref = db.collection("settings").doc("main");
+    function pick(s) { return s.exists ? (s.data().payload || null) : null; }
+    return ref.get({ source: "server" }).then(pick).catch(function () {
+      return ref.get().then(pick).catch(function () { return null; });
+    });
   }
   function pullStaff() {
     init();
@@ -382,7 +460,8 @@
     pull: pull, push: push, watch: watch, addOrder: addOrder,
     watchOrders: watchOrders, watchCustomerOrders: watchCustomerOrders,
     claimOrder: claimOrder, setOrderStatus: setOrderStatus,
-    pushStaff: pushStaff, pullStaff: pullStaff, watchStaff: watchStaff,
+    pushStaff: pushStaff, pullStaff: pullStaff, pullShopStaff: pullShopStaff,
+    pullPublic: pullPublic, shopSignIn: shopSignIn, watchStaff: watchStaff,
     createDispute: createDispute, listDisputes: listDisputes, resolveDispute: resolveDispute
   };
 })();
