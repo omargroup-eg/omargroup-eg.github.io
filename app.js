@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v156 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v157 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3161,6 +3161,36 @@
       "</tbody></table>" +
       '<div class="og-small og-muted" style="margin-top:10px">ملحوظة: الدرج بيتحسب من الجهاز ده بس (' + W(d.device) + ").</div></div>";
   }
+  var REP_REMOTE = {}, REP_TRIED = "";
+  function remoteRows(day) {
+    var ids = Object.keys(REP_REMOTE[day] || {});
+    if (!ids.length) return "";
+    var html = '<h3 style="font-size:15px;margin:16px 0 6px">كل الأجهزة — ' + K(day) + '</h3><table class="og-rep-table"><thead><tr><th>الجهاز</th><th>الطلبات</th><th>المبيعات</th><th>الفرق</th></tr></thead><tbody>';
+    ids.forEach(function (k) {
+      var d = REP_REMOTE[day][k] || {};
+      html += "<tr><td>" + W(d.device || "جهاز") + "</td><td>" + K(d.count || 0) + "</td><td>" + et(d.total || 0) + "</td><td>" +
+        (d.drawer && null != d.drawer.diff ? et(d.drawer.diff) : "—") + "</td></tr>";
+    });
+    return html + "</tbody></table>";
+  }
+  function loadRemoteReports(day) {
+    if (!window.OGCloud || !window.OGCloud.pullReport) return;
+    if (REP_TRIED === day) return;
+    REP_TRIED = day;
+    window.OGCloud.pullReport(day).then(function (doc) {
+      if (doc && doc.devices && Object.keys(doc.devices).length) {
+        REP_REMOTE[day] = doc.devices;
+        try { Gn(); } catch (e) {}
+      }
+    }).catch(function () {});
+  }
+  function autoSaveReport(day) {
+    if (!window.OGCloud || !window.OGCloud.saveReport) return;
+    try {
+      var d = reportData(day);
+      window.OGCloud.saveReport(d.day, d);
+    } catch (e) {}
+  }
   function renderReports(day) {
     day = /^\d{4}-\d{2}-\d{2}$/.test(day || "") ? day : todayKey();
     REP_DAY = day;
@@ -3169,10 +3199,13 @@
     html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
     html += '<div class="og-review-head"><span class="og-tile-ic">' + z("chart") + '</span><div><h1 class="og-h1">التقارير اليومية</h1><p class="og-sub">تقرير كل يوم بيتحفظ لوحده، وتقدر ترجع لأي يوم فات.</p></div></div>';
     html += '<form class="og-form" id="rep-form" novalidate><div class="og-field"><label for="rep_day">اختار اليوم</label><input class="og-input" id="rep_day" type="date" dir="ltr" value="' + day + '"></div><div class="og-field"><label for="rep_dev">اسم الجهاز (بيظهر في التقرير)</label><input class="og-input" id="rep_dev" type="text" value="' + W(devName()) + '"></div><button class="og-btn og-btn--ghost og-btn--sm" type="submit">اعرض التقرير</button></form>';
-    html += '<div class="og-card og-pad" style="margin-top:14px">' + reportHtml(d) + "</div>";
+    html += '<div class="og-card og-pad" style="margin-top:14px">' + reportHtml(d) + remoteRows(day) + "</div>";
     html += '<div class="og-spread" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="og-btn og-btn--primary" data-act="rep-print" type="button">طباعة</button><button class="og-btn og-btn--ghost" data-act="rep-csv" type="button">تصدير ملف</button></div>';
     html += '<a class="og-btn og-btn--ghost" href="#/manager" style="margin-top:10px">رجوع للوحة المدير</a>';
     html += "</div></main>";
+    setTimeout(function () {
+      (autoSaveReport(day), loadRemoteReports(day));
+    }, 60);
     return html;
   }
   function repCsv(d) {

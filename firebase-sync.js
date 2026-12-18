@@ -425,7 +425,8 @@
     init();
     if (!day || !data) return Promise.resolve(false);
     var patch = { day: day, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: state.uid || null };
-    patch["devices." + String(data.deviceId || "d0")] = data;
+    patch.devices = {};
+    patch.devices[String(data.deviceId || "d0")] = data;
     return reportDoc(day).set(patch, { merge: true }).then(function () { return true; }).catch(function () { return false; });
   }
   function pullReport(day) {
