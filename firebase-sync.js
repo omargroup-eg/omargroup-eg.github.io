@@ -4,7 +4,7 @@
    وأي تعديل بيتبعت للمستند، وأي تعديل جاي من جهاز تاني بيوصل فوراً.
    v136: الطلبات بقت مستند لكل طلب في مجموعة orders، وكل الأجهزة بتسمعها لحظياً. */
 (function () {
-  var firebaseConfig = {
+  var firebaseConfig = (window.OG_CONFIG && window.OG_CONFIG.firebase) || {
     apiKey: "AIzaSyAdWLW8MhrJ53xCOEHXqJuRpjDrnhtCaGk",
     authDomain: "omargroup-app.firebaseapp.com",
     projectId: "omargroup-app",

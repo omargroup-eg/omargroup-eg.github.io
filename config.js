@@ -8,6 +8,11 @@
       ييجي على الكمبيوتر على طول.
    ========================================================== */
 window.OG_CONFIG = {
+  /* v158: كل حاجة خاصة بالمحل من هنا. أي نسخة جديدة = الملف ده + قاعدة بيانات لوحدها. */
+  brand: "عمر جروب",
+  tagline: "شحن · فواتير · تحويل · تكنولوجيا",
+  /* ألوان المحل: نفس المتغيرات اللي في styles.css */
+  theme: { navy: "#141C6E", accent: "#C42439", cream: "#F4F1E9" },
   whatsapp: "201000000000",
   /* اللوجو: المكان الوحيد اللي بيتغيّر فيه. لما اللوجو النهائي يخلص،
      حط الملف في icons/ وغيّر السطر ده وبس. */
@@ -46,5 +51,14 @@ window.OG_CONFIG = {
     }
   ],
   /* رابط جوجل شيت (Apps Script Web App). POST بـ text/plain والجسم JSON نصي. */
-  sheetUrl: "https://script.google.com/macros/s/AKfycbzDD_gYfzTTjk1QpVjOuRgyQSYfo1mHrvMRjjOCh560wLyNH3qEQQmtopK2VoRUvGf6Hw/exec"
+  sheetUrl: "https://script.google.com/macros/s/AKfycbzDD_gYfzTTjk1QpVjOuRgyQSYfo1mHrvMRjjOCh560wLyNH3qEQQmtopK2VoRUvGf6Hw/exec",
+  /* قاعدة بيانات المحل: مشروع Firebase بتاعه. نسخة جديدة = مشروع جديد من هنا. */
+  firebase: {
+    apiKey: "AIzaSyAdWLW8MhrJ53xCOEHXqJuRpjDrnhtCaGk",
+    authDomain: "omargroup-app.firebaseapp.com",
+    projectId: "omargroup-app",
+    storageBucket: "omargroup-app.firebasestorage.app",
+    messagingSenderId: "105776368165",
+    appId: "1:105776368165:web:3391c834db8cdaf5664dcc"
+  }
 };

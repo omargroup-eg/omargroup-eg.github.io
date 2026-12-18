@@ -1,0 +1,56 @@
+rules_version = '2';
+// عمر جروب — قواعد Firestore (المشروع ده).
+// النسخة الجديدة: بدّل دومين الحسابات في shopDomain لو حساباتك مش @omargroup-app.com.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function email() { return signedIn() ? (request.auth.token.email || '') : ''; }
+    // حسابات المحل التلاتة (مدير/موظف/مسؤول)
+    function shopDomain() { return email().matches('^(manager|staff|supervisor)@omargroup-app\\.com$'); }
+    function isShop() { return signedIn() && shopDomain(); }
+
+    // الإعدادات: أي حد يقرا (عشان العميل يشوف اسم المحل ورقم الواتساب)، والكتابة لأجهزة المحل بس
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isShop();
+    }
+
+    // مستندات المحل المساعدة (آلات، عهد، تقارير يومية): أجهزة المحل بس
+    match /machines/{doc} {
+      allow read, write: if isShop();
+    }
+    match /handovers/{doc} {
+      allow read, write: if isShop();
+    }
+
+    // قايمة الموظفين: قراءة لأجهزة المحل، والكتابة ممنوعة (بتتدار من machines/staff)
+    match /staff/{doc} {
+      allow read: if isShop();
+      allow write: if false;
+    }
+
+    // الطلبات: العميل بيعمل طلبه ويشوف طلباته، والمحل بيشوف الكل ويغيّر الحالة
+    match /orders/{id} {
+      allow create: if signedIn();
+      allow read: if isShop() || (signedIn() && resource.data.customerUid == request.auth.uid);
+      allow update, delete: if isShop();
+    }
+
+    // الاعتراضات
+    match /disputes/{id} {
+      allow create: if signedIn();
+      allow read, update: if isShop();
+    }
+
+    // بيانات المستخدم نفسه
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // أي حاجة تانية: مقفولة
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

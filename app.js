@@ -2,8 +2,8 @@
   "use strict";
   var t = window.OG_CONFIG || {},
     e = {
-      brand: "عمر جروب",
-      tagline: "شحن · فواتير · تحويل · تكنولوجيا",
+      brand: t.brand || "عمر جروب",
+      tagline: t.tagline || "شحن · فواتير · تحويل · تكنولوجيا",
       whatsapp: t.whatsapp || "201000000000",
       waOrders: !0,
       commissionPercent: 0,
@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v157 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v158 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3160,6 +3160,23 @@
       "<tr><td>الفرق</td><td>" + (null == d.drawer.diff ? "—" : et(d.drawer.diff)) + "</td></tr>" +
       "</tbody></table>" +
       '<div class="og-small og-muted" style="margin-top:10px">ملحوظة: الدرج بيتحسب من الجهاز ده بس (' + W(d.device) + ").</div></div>";
+  }
+  /* ---------------- v158: إعداد أول مرة (للنسخ الفاضية) ---------------- */
+  function renderSetup() {
+    var html = mt({});
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<div class="og-review-head"><span class="og-tile-ic">' + z("gear") + '</span><div><h1 class="og-h1">إعداد المحل</h1><p class="og-sub">مرة واحدة في أول تشغيل: اسم المحل، رقم الواتساب، وحساب المدير.</p></div></div>';
+    html += '<form class="og-form" id="setup-form" novalidate>' +
+      '<div class="og-field"><label for="su_brand">اسم المحل</label><input class="og-input" id="su_brand" type="text" value="' + W(u().brand || "") + '"></div>' +
+      '<div class="og-field"><label for="su_wa">رقم الواتساب (محلي أو دولي)</label><input class="og-input" id="su_wa" type="tel" dir="ltr" value="' + W(u().whatsapp || "") + '"></div>' +
+      '<div class="og-field"><label for="su_logo">رابط اللوجو (اختياري)</label><input class="og-input" id="su_logo" type="text" dir="ltr" value="' + W((window.OG_CONFIG || {}).logo || "") + '"></div>' +
+      '<div class="og-field"><label for="su_code">كود المدير (٤ أرقام أو أكتر)</label><input class="og-input" id="su_code" type="tel" inputmode="numeric" dir="ltr" placeholder="••••"></div>' +
+      '<div class="og-field"><label for="su_pass">باسورد المدير (٦ حروف أو أرقام على الأقل)</label><input class="og-input" id="su_pass" type="password" dir="ltr"></div>' +
+      '<div class="og-err" id="err_setup" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">تمّم الإعداد</button></form>';
+    html += '<div class="og-note">' + z("info") + '<span>بعد الإعداد هتدخل كمدير وتضيف موظفينك من «الموظفين والأكواد».</span></div>';
+    html += "</div></main>";
+    return html;
   }
   var REP_REMOTE = {}, REP_TRIED = "";
   function remoteRows(day) {
@@ -5105,7 +5122,8 @@
       n = a[0] || "home",
       o = h(),
       r = o ? o.role || "customer" : null;
-    if ("reports" === n)
+    if ("setup" === n) e = renderSetup();
+    else if ("reports" === n)
       e =
         "manager" === r || "staff" === r || "supervisor" === r
           ? renderReports(a[1] || todayKey())
@@ -8822,7 +8840,33 @@
                   Gn());
               });
       }
-      if (f.id === "rep-form") {
+      if ("setup-form" === a.id) {
+      var suErr = document.getElementById("err_setup"),
+        suBad = function (m) { suErr && ((suErr.textContent = m), (suErr.hidden = !1)); },
+        suBrand = (document.getElementById("su_brand").value || "").trim(),
+        suWa = ut(document.getElementById("su_wa").value || ""),
+        suLogo = (document.getElementById("su_logo").value || "").trim(),
+        suCode = He(document.getElementById("su_code").value),
+        suPass = document.getElementById("su_pass").value || "";
+      if (suBrand.length < 2) return void suBad("اكتب اسم المحل");
+      if (!pt(suWa)) return void suBad("رقم الواتساب ناقص أو مش مظبوط");
+      if (suCode.length < 4) return void suBad("كود المدير لازم ٤ أرقام على الأقل");
+      if (suPass.length < 6) return void suBad("باسورد المدير لازم ٦ حروف أو أرقام على الأقل");
+      var suSalt = Ge();
+      return void Le(suPass, suSalt).then(function (h) {
+        (p({ brand: suBrand, whatsapp: suWa, logo: suLogo || u().logo }),
+          Te({ managerCode: suCode, managerHash: h, managerSalt: suSalt }),
+          Fe(ze()),
+          b({ role: "manager", name: "المدير", phone: "" }));
+        try {
+          window.OGCloud && window.OGCloud.shopSignIn && window.OGCloud.shopSignIn("manager").then(function () {
+            try { window.OGCloud.push({ settings: cleanSettings(s("og_settings_v1", {})) }); } catch (e) {}
+          });
+        } catch (e) {}
+        (B("manager"), yt(), (Xe = { filter: "all", q: "" }), (location.hash = "#/manager"), rt("المحل اتهيّأ"), Gn());
+      });
+    }
+    if (f.id === "rep-form") {
       var rdEl = document.getElementById("rep_day"),
         dvEl = document.getElementById("rep_dev"),
         rdv = rdEl ? (rdEl.value || "") : "";
@@ -9902,6 +9946,15 @@
             document.addEventListener("keydown", e, !0),
             document.addEventListener("touchstart", e, !0));
         })());
+    } catch (t) {}
+    try {
+      var th = (window.OG_CONFIG || {}).theme;
+      if (th && (th.navy || th.accent || th.cream)) {
+        var rt0 = document.documentElement.style;
+        (th.navy && (rt0.setProperty("--navy", th.navy), rt0.setProperty("--navy-2", th.navy), rt0.setProperty("--ink", th.navy), rt0.setProperty("--green", th.navy), rt0.setProperty("--amber-deep", th.navy)),
+          th.accent && (rt0.setProperty("--amber", th.accent), rt0.setProperty("--red", th.accent)),
+          th.cream && rt0.setProperty("--cream", th.cream));
+      }
     } catch (t) {}
     try {
       var st0 = s("og_settings_v1", null);
