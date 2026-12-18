@@ -38,6 +38,7 @@
             mlog: s("og_mlog_v1", []),
             notifs: s("og_notifs_v1", []),
             debts: s("og_debts_v1", []),
+            catalog: s("og_catalog_v1", []),
             savedAt: new Date().toISOString(),
           });
         } catch (t) {}
@@ -200,6 +201,7 @@
       og_ops_v1: 1,
       og_notifs_v1: 1,
       og_debts_v1: 1,
+      og_catalog_v1: 1,
     };
   function _() {
     var t = (h() || {}).role;
@@ -215,7 +217,8 @@
           t.machines && r("og_machines_v1", t.machines),
           t.mlog && r("og_mlog_v1", t.mlog),
           t.notifs && r("og_notifs_v1", t.notifs),
-          t.debts && r("og_debts_v1", t.debts));
+          t.debts && r("og_debts_v1", t.debts),
+          t.catalog && (r("og_catalog_v1", t.catalog), syncCustomCatalog()));
       } finally {
         y = !1;
       }
@@ -980,6 +983,71 @@
     for (var e = 0; e < P.length; e++) if (P[e].id === t) return P[e];
     return null;
   }
+  /* v169: كتالوج المدير — منتجات وخدمات مضافة من الإعدادات ومتزامنة من السحابة */
+  var OG_CAT = "og_catalog_v1";
+  function catItems() {
+    return s(OG_CAT, []) || [];
+  }
+  function catSave(list) {
+    r(OG_CAT, list || []);
+  }
+  function catAdminHtml() {
+    var items = catItems(),
+      cats = P.filter(function (c) { return !c.__customCat; }).map(function (c) { return { id: c.id, title: c.title }; }),
+      h = '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">المنتجات والخدمات</h2>' +
+        '<p class="og-small og-muted">أي منتج تضيفه هنا بيظهر في شاشة العميل على كل الأجهزة فوراً، من غير تحديث ولا نشر.</p>';
+    if (items.length) {
+      h += '<div style="margin-top:10px">' + items.map(function (it, i) {
+        return '<div class="og-order-admin" style="margin-bottom:8px"><div class="og-small og-muted">' +
+          W((V(it.catId) || {}).title || it.catTitle || "منتجات المحل") + (it.hidden ? " · مخفي" : "") + "</div>" +
+          '<div class="og-emprow"><input class="og-input" id="cn_' + i + '" type="text" value="' + W(it.name || "") + '" placeholder="اسم المنتج">' +
+          '<input class="og-input" id="cp_' + i + '" type="text" inputmode="decimal" value="' + W(String(it.price == null ? "" : it.price)) + '" placeholder="السعر" style="max-width:110px"></div>' +
+          '<div class="og-spread" style="gap:6px;margin-top:6px"><button type="button" class="og-mini-btn" data-act="cat-save" data-i="' + i + '">حفظ</button>' +
+          '<button type="button" class="og-mini-btn" data-act="cat-hide" data-i="' + i + '">' + (it.hidden ? "إظهار" : "إخفاء") + "</button>" +
+          '<button type="button" class="og-mini-btn og-mini-btn--del" data-act="cat-del" data-i="' + i + '">مسح</button></div></div>';
+      }).join("") + "</div>";
+    } else h += '<div class="og-small og-muted" style="margin-top:8px">مفيش منتجات مضافة لحد دلوقتي.</div>';
+    h += '<form class="og-form" id="cat-add" novalidate style="margin-top:12px">' +
+      '<div class="og-field"><label for="ca_name">اسم المنتج أو الخدمة</label><input class="og-input" id="ca_name" type="text" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="ca_price">السعر (ج.م)</label><input class="og-input" id="ca_price" type="text" inputmode="decimal" placeholder="اتركه فاضي لو السعر بيتحدد وقت الطلب"></div>' +
+      '<div class="og-field"><label for="ca_cat">القسم</label><select class="og-input" id="ca_cat">' +
+      cats.map(function (c) { return '<option value="' + W(c.id) + '">' + W(c.title) + "</option>"; }).join("") +
+      '<option value="__new">قسم جديد</option></select></div>' +
+      '<div class="og-field"><label for="ca_newcat">اسم القسم الجديد (لو اخترت «قسم جديد»)</label><input class="og-input" id="ca_newcat" type="text" placeholder="مثال: إكسسوارات"></div>' +
+      '<div class="og-err" id="err_cat" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">إضافة المنتج</button></form></div>';
+    return h;
+  }
+  function syncCustomCatalog() {
+    var items = catItems();
+    (P.forEach(function (c) {
+      c.services && (c.services = c.services.filter(function (x) { return !x.__custom; }));
+    }),
+      (function () {
+        for (var i = P.length - 1; i >= 0; i--) P[i].__customCat && P.splice(i, 1);
+      })());
+    items.forEach(function (it) {
+      if (!it || it.hidden || !it.name) return;
+      var cid = it.catId || "store",
+        cat = V(cid);
+      (cat ||
+        ((cat = { id: cid, title: it.catTitle || "منتجات المحل", icon: "box", desc: it.catDesc || "", services: [], __customCat: !0 }),
+        P.push(cat)),
+        cat.services.push({
+          id: it.id,
+          name: it.name,
+          icon: it.icon || "box",
+          kind: "custom",
+          price: Number(it.price || 0),
+          __custom: !0,
+          fields: [
+            F("qty", "الكمية", "number", { placeholder: "1" }),
+            F("amount", "المبلغ", "amount", { presets: Number(it.price || 0) > 0 ? [Number(it.price)] : [] }),
+            F("note", "ملاحظات", "textarea", { optional: !0 }),
+          ],
+        }));
+    });
+  }
   var U = [
     {
       title: "شحن رصيد",
@@ -1270,7 +1338,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v168 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v169 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -4010,6 +4078,7 @@
       (a +=
         '<a class="og-btn og-btn--ghost" href="#/manager">رجوع للوحة المدير</a>'),
       (a += "</form>"),
+      (a += catAdminHtml()),
       (a += '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تغيير باسورد المدير</h2><form class="og-form" id="mgr-pass-form" novalidate><div class="og-field"><label for="mp_old">الباسورد الحالي</label><input class="og-input" id="mp_old" type="password" autocomplete="current-password" dir="ltr"></div><div class="og-field"><label for="mp_1">الباسورد الجديد</label><input class="og-input" id="mp_1" type="password" autocomplete="new-password" dir="ltr"></div><div class="og-field"><label for="mp_2">اكتب الجديد تاني</label><input class="og-input" id="mp_2" type="password" autocomplete="new-password" dir="ltr"></div><div class="og-hint">٦ حروف أو أرقام على الأقل. الباسورد بيتخزن مشفّر، ومحدش يقدر يشوفه.</div><div class="og-err" id="err_mp" hidden></div><button class="og-btn og-btn--dark" type="submit">حفظ الباسورد الجديد</button></form></div>'),
       (a += "</div></main>")
     );
@@ -7834,6 +7903,26 @@
             void Gn()
           );
         }
+        var catBtn = t.target.closest('[data-act="cat-save"],[data-act="cat-hide"],[data-act="cat-del"]');
+        if (catBtn) {
+          if (!an()) return;
+          var catAct = catBtn.getAttribute("data-act"),
+            catI = Number(catBtn.getAttribute("data-i")),
+            catL = catItems(),
+            catIt = catL[catI];
+          if (!catIt) return;
+          if ("cat-save" === catAct) {
+            var cnEl = document.getElementById("cn_" + catI),
+              cpEl = document.getElementById("cp_" + catI);
+            (cnEl && (catIt.name = (cnEl.value || "").trim() || catIt.name),
+              cpEl && (catIt.price = Q((cpEl.value || "").trim()) || 0));
+          } else if ("cat-hide" === catAct) catIt.hidden = !catIt.hidden;
+          else if ("cat-del" === catAct) {
+            if (!window.confirm("مسح المنتج نهائي؟")) return;
+            catL.splice(catI, 1);
+          }
+          return (catSave(catL), syncCustomCatalog(), rt("اتحفظ"), void Gn());
+        }
         var B = t.target.closest('[data-act="paynum-add"]');
         if (B) {
           if (!an()) return;
@@ -9034,6 +9123,21 @@
                 rt("باسورد الكود " + wt + " اتغيّر"));
             });
           } else {
+            if ("cat-add" === a.id) {
+              var caN = (document.getElementById("ca_name").value || "").trim(),
+                caP = Q((document.getElementById("ca_price").value || "").trim()),
+                caC = (document.getElementById("ca_cat") || {}).value || "store",
+                caNew = (document.getElementById("ca_newcat").value || "").trim(),
+                caErr = document.getElementById("err_cat"),
+                caBad = function (m) { caErr && ((caErr.textContent = m), (caErr.hidden = !1)); };
+              if (!an()) return void caBad("الإضافة للمدير بس");
+              if (caN.length < 2) return void caBad("اكتب اسم المنتج");
+              var caCatId = "__new" === caC ? "cat" + Date.now() : caC,
+                caCatTitle = "__new" === caC ? (caNew || "منتجات المحل") : ((V(caC) || {}).title || "منتجات المحل"),
+                caList = catItems();
+              return (caList.push({ id: "c" + Date.now(), catId: caCatId, catTitle: caCatTitle, name: caN, price: caP > 0 ? caP : 0, hidden: !1, at: dt() }),
+                catSave(caList), syncCustomCatalog(), rt("المنتج اتضاف وبيتزامن على كل الأجهزة"), void Gn());
+            }
             if ("mgr-pass-form" === a.id) {
               var mOld = document.getElementById("mp_old").value || "",
                 mNew = document.getElementById("mp_1").value || "",
@@ -10068,7 +10172,7 @@
     } catch (t) {}
   }
   !(function () {
-    (yt(), Gn());
+    (syncCustomCatalog(), yt(), Gn());
     try {
       (Mn(),
         !1 !== yn().on && Sn(),

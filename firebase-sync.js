@@ -154,7 +154,8 @@
     machines: "machines/main",
     handovers: "handovers/main",
     debts: "machines/debts",
-    amana: "machines/amana"
+    amana: "machines/amana",
+    catalog: "machines/catalog"
   };
   var cache = {};
   function docRef(path) {
