@@ -1,4 +1,4 @@
-const CACHE = 'omargroup-v179';
+const CACHE = 'omargroup-v180';
 const SHELL = [
   './', './index.html', './styles.css', './app.min.js', './icons3d.js', './sync.js', './update.js', './config.js', './firebase-sync.js', './surahs.js', './fixtures.js',
   './manifest.webmanifest',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(req, { cache: 'no-store' }).then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy));
         return res;
