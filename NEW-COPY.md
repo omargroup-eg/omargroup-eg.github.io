@@ -19,7 +19,7 @@
 
 ## إنشاء نسخة بأمر واحد
 ```bash
-node tools/new-copy.mjs \
+node new-copy.mjs \
   --slug acme --brand "أكمي" --whatsapp 201012345678 \
   --key "ShopKey2026" --firebase ./acme-firebase.json --out ./copies/acme
 ```
