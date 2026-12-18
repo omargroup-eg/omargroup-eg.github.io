@@ -152,7 +152,9 @@
     settings: "settings/main",
     orders: "orders/main",
     machines: "machines/main",
-    handovers: "handovers/main"
+    handovers: "handovers/main",
+    debts: "machines/debts",
+    amana: "machines/amana"
   };
   var cache = {};
   function docRef(path) {

@@ -1270,7 +1270,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v162 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v163 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -3107,6 +3107,28 @@
     var keys = Object.keys(all).filter(function (k) { return k.slice(-11) === "|" + day; });
     return keys.length ? all[keys[0]] : null;
   }
+  function debtsForDay(day) {
+    var list = Wn() || [], took = [], paid = [], open = [],
+      tTook = 0, tPaid = 0, tOpen = 0;
+    list.forEach(function (d) {
+      var dDay = d.date || dayOf(d.ts) || "",
+        amt = Number(d.amount || 0),
+        pays = d.payments || [];
+      if (dDay === day) {
+        (took.push({ name: d.name || "", code: d.code || "", amount: money2(amt), note: d.note || "" }), (tTook += amt));
+      }
+      pays.forEach(function (p) {
+        if (dayOf(p.ts) === day) {
+          (paid.push({ name: d.name || "", code: d.code || "", amount: money2(p.amount), by: p.by || "", method: p.method || "" }), (tPaid += Number(p.amount || 0)));
+        }
+      });
+      var paidToDay = pays.reduce(function (a, p) { return a + (dayOf(p.ts) <= day ? Number(p.amount || 0) : 0); }, 0),
+        rem = money2((dDay && dDay <= day ? amt : 0) - paidToDay);
+      if (rem > 0.009) (open.push({ name: d.name || "", code: d.code || "", remaining: rem }), (tOpen += rem));
+    });
+    open.sort(function (a, b) { return b.remaining - a.remaining; });
+    return { took: took, paid: paid, open: open, totalTook: money2(tTook), totalPaid: money2(tPaid), totalOpen: money2(tOpen) };
+  }
   function reportData(day) {
     var list = m().filter(function (o) { return dayOf(o.at || o.ts) === day; }),
       sold = list.filter(function (o) { return "done" === o.status; }),
@@ -3133,6 +3155,7 @@
       items: order.map(function (k) { return items[k]; }),
       drawer: { opening: money2(opening), in: money2(inn), out: money2(out), expected: expected,
                 counted: counted, diff: null == counted ? null : money2(counted - expected), ops: ops.length },
+      debts: debtsForDay(day),
       device: devName(), deviceId: devId(), by: (ses.name || ""), at: new Date().toISOString()
     };
   }
@@ -3142,6 +3165,24 @@
     st.id = "og-print-css";
     st.textContent = "@media print{body>*{display:none!important}#og-print{display:block!important;position:static!important;width:100%!important}@page{size:A4;margin:14mm}}#og-print{display:none}";
     document.head.appendChild(st);
+  }
+  function debtsBlock(d) {
+    var b = d.debts || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 },
+      rows = function (list, cols) {
+        if (!list.length) return '<tr><td colspan="' + cols.length + '">مفيش</td></tr>';
+        return list.map(function (r) {
+          return "<tr>" + cols.map(function (c) { return "<td>" + W(r[c.k] == null ? "" : r[c.k]) + "</td>"; }).join("") + "</tr>";
+        }).join("");
+      };
+    return '<h3 style="font-size:15px;margin:16px 0 6px">المديونيات</h3>' +
+      '<div class="og-small og-muted" style="margin-bottom:6px">إجمالي المديونيات المفتوحة لحد آخر اليوم: <b>' + et(b.totalOpen) + "</b></div>" +
+      '<table class="og-rep-table"><thead><tr><th>خد مديونية النهاردة</th><th>الكود</th><th>المبلغ</th></tr></thead><tbody>' +
+      rows(b.took, [{ k: "name" }, { k: "code" }, { k: "amount" }]) + "</tbody></table>" +
+      '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>سدّد النهاردة</th><th>الكود</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>' +
+      rows(b.paid, [{ k: "name" }, { k: "code" }, { k: "amount" }, { k: "by" }]) + "</tbody></table>" +
+      '<table class="og-rep-table" style="margin-top:8px"><thead><tr><th>اللي عليهم فلوس</th><th>الكود</th><th>المتبقي</th></tr></thead><tbody>' +
+      rows(b.open, [{ k: "name" }, { k: "code" }, { k: "remaining" }]) + "</tbody></table>" +
+      '<div class="og-small og-muted" style="margin-top:8px">اتاخد النهاردة: ' + et(b.totalTook) + " · اتسدد النهاردة: " + et(b.totalPaid) + "</div>";
   }
   function reportHtml(d) {
     var rows = d.items.map(function (i) {
@@ -3167,7 +3208,8 @@
       "<tr><td>المعدود</td><td>" + (null == d.drawer.counted ? "—" : et(d.drawer.counted)) + "</td></tr>" +
       "<tr><td>الفرق</td><td>" + (null == d.drawer.diff ? "—" : et(d.drawer.diff)) + "</td></tr>" +
       "</tbody></table>" +
-      '<div class="og-small og-muted" style="margin-top:10px">ملحوظة: الدرج بيتحسب من الجهاز ده بس (' + W(d.device) + ").</div></div>";
+      '<div class="og-small og-muted" style="margin-top:10px">ملحوظة: الدرج بيتحسب من الجهاز ده بس (' + W(d.device) + ").</div>" +
+      debtsBlock(d) + "</div>";
   }
   /* ---------------- v158: إعداد أول مرة (للنسخ الفاضية) ---------------- */
   function renderSetup() {
@@ -3241,6 +3283,14 @@
     t.push([], ["فتح الوردية", d.drawer.opening], ["داخل", d.drawer.in], ["خارج", d.drawer.out],
       ["الكاش المتوقع", d.drawer.expected], ["المعدود", null == d.drawer.counted ? "" : d.drawer.counted],
       ["الفرق", null == d.drawer.diff ? "" : d.drawer.diff]);
+    var db = d.debts || { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 };
+    (t.push([], ["المديونيات"], ["خد مديونية النهاردة", "الكود", "المبلغ"]),
+      db.took.forEach(function (r) { t.push([r.name, r.code, r.amount]); }),
+      t.push(["إجمالي اللي اتاخد النهاردة", "", db.totalTook], [], ["سدّد النهاردة", "الكود", "المبلغ", "الموظف"]),
+      db.paid.forEach(function (r) { t.push([r.name, r.code, r.amount, r.by]); }),
+      t.push(["إجمالي اللي اتسدد النهاردة", "", db.totalPaid], [], ["اللي عليهم فلوس لحد آخر اليوم", "الكود", "المتبقي"]),
+      db.open.forEach(function (r) { t.push([r.name, r.code, r.remaining]); }),
+      t.push(["إجمالي المديونيات المفتوحة", "", db.totalOpen]));
     var csv = "\ufeff" + t.map(function (r) { return r.map(function (c) { return Ze(c); }).join(","); }).join("\r\n"),
       blob = new Blob([csv], { type: "text/csv;charset=utf-8;" }),
       a = document.createElement("a");
