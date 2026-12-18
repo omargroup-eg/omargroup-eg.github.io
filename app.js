@@ -39,6 +39,7 @@
             notifs: s("og_notifs_v1", []),
             debts: s("og_debts_v1", []),
             catalog: s("og_catalog_v1", []),
+            amana: s("og_amana_v1", []),
             savedAt: new Date().toISOString(),
           });
         } catch (t) {}
@@ -202,6 +203,7 @@
       og_notifs_v1: 1,
       og_debts_v1: 1,
       og_catalog_v1: 1,
+      og_amana_v1: 1,
     };
   function _() {
     var t = (h() || {}).role;
@@ -218,7 +220,8 @@
           t.mlog && r("og_mlog_v1", t.mlog),
           t.notifs && r("og_notifs_v1", t.notifs),
           t.debts && r("og_debts_v1", t.debts),
-          t.catalog && (r("og_catalog_v1", t.catalog), syncCustomCatalog()));
+          t.catalog && (r("og_catalog_v1", t.catalog), syncCustomCatalog()),
+          t.amana && r("og_amana_v1", t.amana));
       } finally {
         y = !1;
       }
@@ -3178,6 +3181,107 @@
     var keys = Object.keys(all).filter(function (k) { return k.slice(-11) === "|" + day; });
     return keys.length ? all[keys[0]] : null;
   }
+  var OG_MQ = "", OG_AQ = "";
+  var OG_AMANA_TYPES = ["كهرباء", "غاز", "تأمينات", "تاني"];
+  function amanaList() { return s("og_amana_v1", []) || []; }
+  function amanaSave(l) { r("og_amana_v1", l || []); }
+  function amanaPaid(it) {
+    return Math.round(100 * (it.payments || []).reduce(function (a, p) { return a + Number(p.amount || 0); }, 0)) / 100;
+  }
+  function renderAmana() {
+    var q = String(OG_AQ || "").trim().toLowerCase(),
+      all = amanaList(),
+      rows = all.filter(function (it) {
+        if (!q) return !0;
+        return String(it.name || "").toLowerCase().indexOf(q) > -1 ||
+          String(it.ref || "").toLowerCase().indexOf(q) > -1 ||
+          String(it.phone || "").indexOf(q) > -1;
+      }),
+      ses = h() || {},
+      isMgr = an(),
+      html = mt({ back: !0 });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">أمانات العملاء</h1><p class="og-sub">أرقام الكهرباء والغاز والتأمينات.</p>';
+    html += '<form class="og-form" id="amana-search" novalidate><div class="og-field"><label for="aq">بحث بالاسم أو بالرقم</label>' +
+      '<input class="og-input" id="aq" type="search" value="' + W(OG_AQ) + '" placeholder="اسم العميل أو رقم الاشتراك"></div>' +
+      '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">ابحث</button></form>';
+    html += '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">إضافة أمانة</h2>' +
+      '<form class="og-form" id="amana-add" novalidate>' +
+      '<div class="og-field"><label for="am_name">اسم العميل</label><input class="og-input" id="am_name" type="text" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="am_phone">رقم التليفون</label><input class="og-input" id="am_phone" type="tel" dir="ltr" inputmode="numeric"></div>' +
+      '<div class="og-field"><label for="am_type">النوع</label><select class="og-select" id="am_type">' +
+      OG_AMANA_TYPES.map(function (t) { return '<option value="' + W(t) + '">' + W(t) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="og-field"><label for="am_ref">رقم الاشتراك أو العداد أو الوثيقة</label><input class="og-input" id="am_ref" type="text" dir="ltr" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="am_note">ملاحظة</label><input class="og-input" id="am_note" type="text"></div>' +
+      '<div class="og-err" id="err_amana" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">حفظ الأمانة</button></form></div>';
+    html += '<div class="og-section-title" style="margin-top:18px"><h2>' + (q ? "نتيجة البحث (" + K(rows.length) + ")" : "كل الأمانات (" + K(rows.length) + ")") + "</h2></div>";
+    if (!rows.length) html += '<div class="og-empty">مفيش أمانات مسجلة.</div>';
+    else {
+      html += '<div class="og-list">' + rows.map(function (it, idx) {
+        var paid = amanaPaid(it),
+          last = (it.payments || []).slice(-1)[0];
+        return '<div class="og-order-admin"><div class="og-spread"><div><b>' + W(it.name || "بدون اسم") + "</b>" +
+          '<div class="og-small og-muted">' + W(it.type || "") + " · رقم <span dir=\"ltr\" data-latin>" + W(it.ref || "—") + "</span>" +
+          (it.phone ? " · " + W(it.phone) : "") + "</div></div>" +
+          '<span class="og-pill">' + (paid > 0 ? "اتدفع " + et(paid) : "لسه") + "</span></div>" +
+          (it.note ? '<div class="og-small" style="margin-top:6px">' + W(it.note) + "</div>" : "") +
+          (last ? '<div class="og-small og-muted" style="margin-top:4px">آخر دفعة ' + et(last.amount) + " — " + W(last.by || "") + "</div>" : "") +
+          '<form class="og-form og-debt-pay" data-amana-id="' + W(it.id) + '" style="margin-top:8px"><div class="og-debt-payrow">' +
+          '<input class="og-input" data-ap-amount type="text" inputmode="decimal" placeholder="مبلغ الدفع"><button class="og-btn og-btn--ghost og-btn--sm" type="submit">تسجيل دفع</button>' +
+          (isMgr ? '<button class="og-mini-btn og-mini-btn--del" type="button" data-act="amana-del" data-id="' + W(it.id) + '">مسح</button>' : "") +
+          "</div></form></div>";
+      }).join("") + "</div>";
+    }
+    html += '<a class="og-btn og-btn--ghost" href="#/' + ("manager" === (ses.role || "") ? "manager" : "staff") + '" style="margin-top:12px">رجوع</a>';
+    html += "</div></main>";
+    return html;
+  }
+  function moneyRows() {
+    var q = String(OG_MQ || "").trim().toLowerCase(),
+      agg = Qn().list.slice();
+    return agg.filter(function (r) {
+      if (!q) return !0;
+      return String(r.code || "").toLowerCase().indexOf(q) > -1 || String(r.name || "").toLowerCase().indexOf(q) > -1;
+    });
+  }
+  function renderMoney() {
+    var ses = h() || {},
+      rows = moneyRows(),
+      all = Qn(),
+      html = mt({ back: !0 });
+    html += '<main class="og-main"><div class="og-wrap og-wrap--narrow">';
+    html += '<h1 class="og-h1">المديونيات</h1><p class="og-sub">دوّر بالكود أو بالاسم، وسجّل مديونية أو سلفة.</p>';
+    html += '<div class="og-stats"><div class="og-stat"><span>إجمالي المديونيات</span><b style="font-size:15px">' + et(all.total) + "</b></div>" +
+      '<div class="og-stat"><span>المتبقي</span><b style="font-size:15px">' + et(all.remaining) + "</b></div></div>";
+    html += '<form class="og-form" id="money-search" novalidate style="margin-top:12px"><div class="og-field"><label for="mq">بحث بالكود أو الاسم</label>' +
+      '<input class="og-input" id="mq" type="search" value="' + W(OG_MQ) + '" placeholder="مثال: 15 أو عصام"></div>' +
+      '<button class="og-btn og-btn--ghost og-btn--sm" type="submit">ابحث</button></form>';
+    html += '<div class="og-card og-pad" style="margin-top:14px"><h2 class="og-h2" style="font-size:15px">تسجيل مديونية أو سلفة</h2>' +
+      '<form class="og-form" id="money-add" novalidate>' +
+      '<div class="og-field"><label for="m_kind">النوع</label><select class="og-select" id="m_kind"><option value="debt">مديونية على عميل</option><option value="loan">سلفة</option></select></div>' +
+      '<div class="og-field"><label for="m_name">اسم العميل</label><input class="og-input" id="m_name" type="text" autocomplete="off"></div>' +
+      '<div class="og-field"><label for="m_code">كود العميل (اختياري)</label><input class="og-input" id="m_code" type="text" dir="ltr" inputmode="numeric" placeholder="سيبها فاضية لو ملوش كود"></div>' +
+      '<div class="og-field"><label for="m_phone">رقم الموبايل (اختياري)</label><input class="og-input" id="m_phone" type="tel" dir="ltr" inputmode="numeric"></div>' +
+      '<div class="og-field"><label for="m_amount">المبلغ</label><input class="og-input" id="m_amount" type="text" inputmode="decimal"></div>' +
+      '<div class="og-field"><label for="m_date">التاريخ</label><input class="og-input" id="m_date" type="date" value="' + dt().slice(0, 10) + '"></div>' +
+      '<div class="og-field"><label for="m_note">ملاحظة</label><input class="og-input" id="m_note" type="text"></div>' +
+      '<div class="og-err" id="err_money" hidden></div>' +
+      '<button class="og-btn og-btn--primary" type="submit">حفظ</button></form></div>';
+    html += '<div class="og-section-title" style="margin-top:18px"><h2>' + (OG_MQ ? "نتيجة البحث (" + K(rows.length) + ")" : "كل المديونيات") + "</h2></div>";
+    if (!rows.length) html += '<div class="og-empty">مفيش نتائج.</div>';
+    else {
+      html += '<div class="og-list">' + rows.map(function (r) {
+        return '<div class="og-order-admin"><div class="og-spread"><div><b>' + ("loan" === r.kind ? "سلفة — " : "") + W(r.name || "بدون اسم") +
+          '</b><div class="og-small og-muted">كود <span dir="ltr" data-latin>' + W(r.code || "—") + "</span></div></div>" +
+          '<span class="og-pill' + (r.remaining <= 0.01 ? " og-pill--done" : "") + '">' + (r.remaining <= 0.01 ? "متسدد" : "متبقي " + et(r.remaining)) + "</span></div>" +
+          '<div class="og-small" style="margin-top:6px">الإجمالي ' + et(r.amount) + " · اتسدد " + et(r.paid) + "</div></div>";
+      }).join("") + "</div>";
+    }
+    html += '<a class="og-btn og-btn--ghost" href="#/' + ("manager" === (ses.role || "") ? "manager" : "staff") + '" style="margin-top:12px">رجوع</a>';
+    html += "</div></main>";
+    return html;
+  }
   function debtsForDay(day) {
     var mk = function () { return { took: [], paid: [], open: [], totalTook: 0, totalPaid: 0, totalOpen: 0 }; },
       out = { debt: mk(), loan: mk() };
@@ -4536,7 +4640,7 @@
         "</p>"),
       e ||
         (i +=
-          '<a class="og-btn og-btn--primary" href="#/staff/op-new" style="margin-bottom:14px">عملية جديدة</a>'),
+          '<a class="og-btn og-btn--primary" href="#/staff/op-new" style="margin-bottom:14px">عملية جديدة</a><a class="og-btn og-btn--ghost" href="#/money" style="margin-bottom:14px;margin-inline-start:8px">المديونيات والسلف</a><a class="og-btn og-btn--ghost" href="#/amana" style="margin-bottom:14px;margin-inline-start:8px">أمانات العملاء</a>'),
       (i +=
         '<div class="og-cash"><div class="og-cash-cell"><span>داخل</span><b>' +
         et(o.in) +
@@ -5354,6 +5458,14 @@
               location.hash = "#/staff";
               return "";
             })();
+    else if ("amana" === n)
+      e = "manager" === r || "staff" === r || "supervisor" === r
+        ? renderAmana()
+        : (function () { location.hash = "#/"; return ""; })();
+    else if ("money" === n)
+      e = "manager" === r || "staff" === r || "supervisor" === r
+        ? renderMoney()
+        : (function () { location.hash = "#/"; return ""; })();
     else if ("quran" === n)
       e = (function () {
         var t = Number(yn().surah) || 1,
@@ -6480,6 +6592,8 @@
                     '<option value="drawer">كاش الدرج</option>' +
                     _a().filter(function (t) { return t && "drawer" !== t.id && "cash" !== t.kind; }).map(function (t) { return '<option value="' + W(t.id) + '">' + W(t.name) + "</option>"; }).join("") +
                     "</select><div class=\"og-hint\">الرصيد بينزل من المكان اللي اتصرف منه الآجل، والدرج ما بيتحركش لو اخترت مكنة أو محفظة.</div></div>"),
+                  (a +=
+                    '<div class="og-field"><label for="cr_code">كود العميل (اختياري)</label><input class="og-input" id="cr_code" type="text" dir="ltr" inputmode="numeric" placeholder="سيبها فاضية لو ملوش كود"></div>'),
                   (a +=
                     '<div class="og-field"><label>مين خد الآجل <span style="color:#C0392B">*</span></label><input class="og-input" id="cr_who" type="text" placeholder="اسم اللي خد الآجل" value="' +
                     W(t.name || "") +
@@ -7911,6 +8025,14 @@
             void Gn()
           );
         }
+        var amDel = t.target.closest('[data-act="amana-del"]');
+        if (amDel) {
+          if (!an()) return rt("المسح للمدير بس");
+          if (!window.confirm("مسح الأمانة نهائي؟")) return;
+          var amDelId = amDel.getAttribute("data-id"),
+            amKeep = amanaList().filter(function (x) { return String(x.id) !== String(amDelId); });
+          return (amanaSave(amKeep), rt("اتمسحت"), void Gn());
+        }
         var catBtn = t.target.closest('[data-act="cat-save"],[data-act="cat-hide"],[data-act="cat-del"]');
         if (catBtn) {
           if (!an()) return;
@@ -9131,6 +9253,62 @@
                 rt("باسورد الكود " + wt + " اتغيّر"));
             });
           } else {
+            if ("amana-search" === a.id) {
+              OG_AQ = (document.getElementById("aq").value || "").trim();
+              return void Gn();
+            }
+            if ("amana-add" === a.id) {
+              var amName = (document.getElementById("am_name").value || "").trim(),
+                amPhone = J(document.getElementById("am_phone").value || ""),
+                amType = (document.getElementById("am_type") || {}).value || "كهرباء",
+                amRef = (document.getElementById("am_ref").value || "").trim(),
+                amNote = (document.getElementById("am_note").value || "").trim(),
+                amErrEl = document.getElementById("err_amana"),
+                amErr = function (t) { amErrEl && ((amErrEl.textContent = t), (amErrEl.hidden = !1)); };
+              if (!amName) return void amErr("اكتب اسم العميل");
+              if (!amRef) return void amErr("اكتب رقم الاشتراك أو العداد");
+              var amRec = { id: "A-" + Date.now(), ts: dt(), name: amName, phone: amPhone, type: amType, ref: amRef,
+                note: amNote, payments: [], by: (h() || {}).name || "" },
+                amAll = amanaList();
+              return (amAll.unshift(amRec), amanaSave(amAll),
+                Ka({ action: "أمانات", target: amRef, before: "—", after: amType + " — " + amName }),
+                rt("اتحفظت الأمانة"), void Gn());
+            }
+            if (a.getAttribute && a.getAttribute("data-amana-id")) {
+              var amId = a.getAttribute("data-amana-id"),
+                amInp = a.querySelector("[data-ap-amount]"),
+                amVal = Number(String((amInp || {}).value || "").replace(/[^0-9.]/g, ""));
+              if (!amVal || amVal <= 0) return void rt("اكتب مبلغ الدفع");
+              var amList = amanaList(), amHit = null;
+              amList.forEach(function (x) { if (String(x.id) === String(amId)) amHit = x; });
+              if (!amHit) return void rt("الأمانة مش موجودة");
+              return ((amHit.payments = amHit.payments || []),
+                amHit.payments.push({ ts: dt(), amount: amVal, by: (h() || {}).name || "" }),
+                amanaSave(amList), rt("اتسجل الدفع " + et(amVal)), void Gn());
+            }
+            if ("money-search" === a.id) {
+              OG_MQ = (document.getElementById("mq").value || "").trim();
+              return void Gn();
+            }
+            if ("money-add" === a.id) {
+              var mKind = (document.getElementById("m_kind") || {}).value === "loan" ? "loan" : "debt",
+                mName = (document.getElementById("m_name").value || "").trim(),
+                mCode = (document.getElementById("m_code").value || "").trim(),
+                mPhone = J(document.getElementById("m_phone").value || ""),
+                mAmt = tt("m_amount"),
+                mDate = document.getElementById("m_date").value || dt().slice(0, 10),
+                mNote = (document.getElementById("m_note").value || "").trim(),
+                mErrEl = document.getElementById("err_money"),
+                mErr = function (t) { mErrEl && ((mErrEl.textContent = t), (mErrEl.hidden = !1)); };
+              if (!mName) return void mErr("اكتب اسم العميل");
+              if (!mAmt || mAmt <= 0) return void mErr("اكتب مبلغ صحيح");
+              var mRec2 = { id: "D-" + Date.now(), ts: dt(), kind: mKind, name: mName, code: mCode || "بدون كود",
+                phone: mPhone, amount: mAmt, date: mDate, note: mNote, payments: [], by: (h() || {}).name || "" },
+                mAll = Wn();
+              return (mAll.unshift(mRec2), Jn(mAll), to(),
+                Ka({ action: "مديونيات", target: mRec2.code, before: "—", after: (mKind === "loan" ? "سلفة " : "مديونية ") + et(mAmt) + " — " + mName }),
+                rt(mKind === "loan" ? "اتسجلت السلفة" : "اتسجلت المديونية"), void Gn());
+            }
             if ("cat-add" === a.id) {
               var caN = (document.getElementById("ca_name").value || "").trim(),
                 caP = Q((document.getElementById("ca_price").value || "").trim()),
@@ -9331,6 +9509,7 @@
                   status: "done",
                   paid: !1,
                   creditName: Ut,
+                  customerCode: (document.getElementById("cr_code").value || "").trim(),
                   payments: [],
                   executedBy: (h() || {}).name || "",
                   executedAt: dt(),
