@@ -1141,11 +1141,8 @@
   }
   var Z = "٠١٢٣٤٥٦٧٨٩";
   function K(t) {
-    return String(null == t ? "" : t)
-      .replace(/[0-9]/g, function (t) {
-        return Z[+t];
-      })
-      .replace(/,/g, "٬");
+    /* v172: الأرقام في كل الشاشات بالأرقام الإنجليزية (0-9) زي ما محمد طلب */
+    return String(null == t ? "" : t);
   }
   function Q(t) {
     return String(null == t ? "" : t)
@@ -1344,7 +1341,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v171 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v172 · ' +
       W(u().brand) +
       "</div></footer>"
     );
