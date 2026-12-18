@@ -100,6 +100,23 @@
   }
   window.OG_SHEET = {
     pull: pull,
+    /* v181: شبكة أمان — كل طلب بيتكتب في الشيت لو الرابط متظبط */
+    order: function (o) {
+      push({
+        type: 'order',
+        order: {
+          ts: String(o.ts || new Date().toISOString()),
+          id: String(o.id || ''),
+          customer: String(o.customer || ''),
+          phone: String(o.phone || ''),
+          service: String(o.service || ''),
+          amount: Number(o.amount || 0),
+          status: String(o.status || ''),
+          device: String(o.device || ''),
+          staff: String(o.staff || '')
+        }
+      });
+    },
     /* العملية بالعقد المتفق عليه */
     op: function (o) {
       push({

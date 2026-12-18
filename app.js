@@ -1344,7 +1344,7 @@
   }
   function ht() {
     return (
-      '<footer class="og-foot"><div>نسخة تجريبية · v179 · ' +
+      '<footer class="og-foot"><div>نسخة تجريبية · v181 · ' +
       W(u().brand) +
       "</div></footer>"
     );
@@ -7727,6 +7727,15 @@
       if (
         (n.unshift(l),
         f(n),
+        (function (o1) {
+          try {
+            window.OG_SHEET && window.OG_SHEET.order && window.OG_SHEET.order({
+              ts: o1.ts, id: o1.id, customer: (o1.customer || {}).name || "", phone: (o1.customer || {}).phone || "",
+              service: o1.serviceName || "", amount: o1.total || o1.amount || 0, status: "جديد",
+              device: devName(), staff: ((h() || {}).name || "")
+            });
+          } catch (e) {}
+        })(l),
         (function (t) {
           window.OGCloud &&
             window.OGCloud.addOrder &&
@@ -9519,6 +9528,12 @@
                 Zt.unshift(Xt),
                 f(Zt),
                 (function () {
+                  try {
+                    window.OG_SHEET && window.OG_SHEET.order && window.OG_SHEET.order({
+                      ts: Xt.ts, id: Xt.id, customer: Ft, phone: X(Pt), service: "آجل — " + Jt.svc.name,
+                      amount: Vt, status: "آجل", device: devName(), staff: ((h() || {}).name || "")
+                    });
+                  } catch (e) {}
                   try {
                     window.OGCloud &&
                       window.OGCloud.addOrder &&
